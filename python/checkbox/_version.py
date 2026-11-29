@@ -1,2 +1,2 @@
 #: Version of this SDK (kept equal to pyproject.toml; a test checks it).
-VERSION = "0.4.13"
+VERSION = "0.4.14"

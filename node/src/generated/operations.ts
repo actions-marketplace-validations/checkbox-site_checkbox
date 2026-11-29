@@ -1230,6 +1230,142 @@ export const OPERATIONS = {
     paginated: false,
     summary: "Set the Stripe email answer",
   },
+  retrieveNoticeProvider: {
+    operationId: "retrieveNoticeProvider",
+    namespace: "noticeProviders",
+    method: "retrieve",
+    httpMethod: "GET",
+    path: "/v1/notices/provider",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Retrieve the connected email provider",
+  },
+  connectNoticeProvider: {
+    operationId: "connectNoticeProvider",
+    namespace: "noticeProviders",
+    method: "connect",
+    httpMethod: "POST",
+    path: "/v1/notices/provider",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Connect an email provider",
+  },
+  disconnectNoticeProvider: {
+    operationId: "disconnectNoticeProvider",
+    namespace: "noticeProviders",
+    method: "disconnect",
+    httpMethod: "DELETE",
+    path: "/v1/notices/provider",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Disconnect the email provider",
+  },
+  updateNoticeProvider: {
+    operationId: "updateNoticeProvider",
+    namespace: "noticeProviders",
+    method: "update",
+    httpMethod: "POST",
+    path: "/v1/notices/provider/active",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Pause or resume the connected provider",
+  },
+  createNoticeProviderTest: {
+    operationId: "createNoticeProviderTest",
+    namespace: "noticeProviderTests",
+    method: "create",
+    httpMethod: "POST",
+    path: "/v1/notices/provider/test",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: false,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Send a test email through the provider",
+  },
+  listNoticeApprovals: {
+    operationId: "listNoticeApprovals",
+    namespace: "noticeApprovals",
+    method: "list",
+    httpMethod: "GET",
+    path: "/v1/notices/approvals",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: true,
+    paginated: false,
+    summary: "List cohort send approvals",
+  },
+  approveNoticeCohort: {
+    operationId: "approveNoticeCohort",
+    namespace: "noticeCohorts",
+    method: "approve",
+    httpMethod: "POST",
+    path: "/v1/notices/approvals/{cohort}/approve",
+    pathParams: ["cohort"],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Approve a cohort's sends",
+  },
+  updateNoticeCohortApproval: {
+    operationId: "updateNoticeCohortApproval",
+    namespace: "noticeCohortApprovals",
+    method: "update",
+    httpMethod: "POST",
+    path: "/v1/notices/approvals/{cohort}",
+    pathParams: ["cohort"],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Turn automatic sending on or off for a cohort",
+  },
   listLawUpdates: {
     operationId: "listLawUpdates",
     namespace: "lawUpdates",
@@ -2227,6 +2363,14 @@ export interface OperationTypes {
   exportNoticeRecords: { args: T.ExportNoticeRecordsParams; response: T.CheckboxFile };
   retrieveStripeEmails: { args: T.RetrieveStripeEmailsParams; response: T.StripeEmails };
   setStripeEmails: { args: T.SetStripeEmailsParams; response: T.StripeEmails };
+  retrieveNoticeProvider: { args: T.RetrieveNoticeProviderParams; response: T.NoticeProvider };
+  connectNoticeProvider: { args: T.ConnectNoticeProviderParams; response: T.NoticeProvider };
+  disconnectNoticeProvider: { args: T.DisconnectNoticeProviderParams; response: T.NoticeProvider };
+  updateNoticeProvider: { args: T.UpdateNoticeProviderParams; response: T.NoticeProvider };
+  createNoticeProviderTest: { args: T.CreateNoticeProviderTestParams; response: T.NoticeProviderTest };
+  listNoticeApprovals: { args: T.ListNoticeApprovalsParams; response: T.NoticeCohortApprovalList };
+  approveNoticeCohort: { args: { cohort: string } & T.ApproveNoticeCohortParams; response: T.NoticeCohortApproval };
+  updateNoticeCohortApproval: { args: { cohort: string } & T.UpdateNoticeCohortApprovalParams; response: T.NoticeCohortApproval };
   listLawUpdates: { args: T.ListLawUpdatesParams; response: T.LawUpdateList };
   retrieveLawUpdate: { args: { law_update: string }; response: T.LawUpdate };
   checkDisclosure: { args: T.DisclosureCheckParams; response: T.DisclosureCheckResult };
@@ -3133,6 +3277,18 @@ export class NoticeCohortsResource extends Resource {
     return this._request(OPERATIONS.listNoticeCohorts, [], params, options) as Promise<T.NoticeCohortList>;
   }
 
+  /**
+   * Approve a cohort's sends.
+   *
+   * Approves the held notices of a cohort: they are sent at the next sweep (requested now), then later notices of the cohort go out on their own unless auto is false. Idempotent.
+   *
+   * @param cohort Cohort id (coh_…).
+   * @see POST /v1/notices/approvals/{cohort}/approve (operation `approveNoticeCohort`, scope `notices:write`)
+   */
+  approve(cohort: string, params: T.ApproveNoticeCohortParams, options?: RequestOptions): Promise<T.NoticeCohortApproval> {
+    return this._request(OPERATIONS.approveNoticeCohort, [cohort], params, options) as Promise<T.NoticeCohortApproval>;
+  }
+
 }
 
 /** `checkbox.noticePlans` */
@@ -3222,6 +3378,100 @@ export class StripeEmailsResource extends Resource {
    */
   set(params: T.SetStripeEmailsParams, options?: RequestOptions): Promise<T.StripeEmails> {
     return this._request(OPERATIONS.setStripeEmails, [], params, options) as Promise<T.StripeEmails>;
+  }
+
+}
+
+/** `checkbox.noticeProviders` */
+export class NoticeProvidersResource extends Resource {
+  /**
+   * Retrieve the connected email provider.
+   *
+   * The provider Checkbox sends this site's required notices through, its From address, the last test, the delivery webhook URL to set in the provider, and whether the connected-provider path is available on this deployment. The key is never returned.
+   *
+   * @see GET /v1/notices/provider (operation `retrieveNoticeProvider`, scope `notices:read`)
+   */
+  retrieve(params: T.RetrieveNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.retrieveNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+  /**
+   * Connect an email provider.
+   *
+   * Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. Use the site in "You send" mode (the default). feature_unavailable while the deployment has the connected-provider path off.
+   *
+   * @see POST /v1/notices/provider (operation `connectNoticeProvider`, scope `notices:write`)
+   */
+  connect(params: T.ConnectNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.connectNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+  /**
+   * Disconnect the email provider.
+   *
+   * Deletes the saved key and From address. Notices already sent keep their records; due ones stay due ("You send").
+   *
+   * @see DELETE /v1/notices/provider (operation `disconnectNoticeProvider`, scope `notices:write`)
+   */
+  disconnect(params: T.DisconnectNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.disconnectNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+  /**
+   * Pause or resume the connected provider.
+   *
+   * active: false pauses sending through the provider (due notices stay due and their checks keep counting down); true resumes it.
+   *
+   * @see POST /v1/notices/provider/active (operation `updateNoticeProvider`, scope `notices:write`)
+   */
+  update(params: T.UpdateNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.updateNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+}
+
+/** `checkbox.noticeProviderTests` */
+export class NoticeProviderTestsResource extends Resource {
+  /**
+   * Send a test email through the provider.
+   *
+   * Sends one test email through the connected provider with the saved From address, to the organization owner's verified address only (never a subscriber). Checks the key and that the provider accepts the From domain.
+   *
+   * @see POST /v1/notices/provider/test (operation `createNoticeProviderTest`, scope `notices:write`)
+   */
+  create(params: T.CreateNoticeProviderTestParams, options?: RequestOptions): Promise<T.NoticeProviderTest> {
+    return this._request(OPERATIONS.createNoticeProviderTest, [], params, options) as Promise<T.NoticeProviderTest>;
+  }
+
+}
+
+/** `checkbox.noticeApprovals` */
+export class NoticeApprovalsResource extends Resource {
+  /**
+   * List cohort send approvals.
+   *
+   * Each cohort whose first send waits for approval (status waiting, with how many notices are held and the deadline to approve so none is late), and the cohorts already approved. Applies to the connected-provider path and to Checkbox sends from checkbox.site. Live keys see live subscribers' cohorts, test keys test-mode ones.
+   *
+   * @see GET /v1/notices/approvals (operation `listNoticeApprovals`, scope `notices:read`)
+   */
+  list(params: T.ListNoticeApprovalsParams, options?: RequestOptions): Promise<T.NoticeCohortApprovalList> {
+    return this._request(OPERATIONS.listNoticeApprovals, [], params, options) as Promise<T.NoticeCohortApprovalList>;
+  }
+
+}
+
+/** `checkbox.noticeCohortApprovals` */
+export class NoticeCohortApprovalsResource extends Resource {
+  /**
+   * Turn automatic sending on or off for a cohort.
+   *
+   * auto: true sends later notices of an approved cohort without asking; false makes each new batch wait for approval again.
+   *
+   * @param cohort Cohort id (coh_…).
+   * @see POST /v1/notices/approvals/{cohort} (operation `updateNoticeCohortApproval`, scope `notices:write`)
+   */
+  update(cohort: string, params: T.UpdateNoticeCohortApprovalParams, options?: RequestOptions): Promise<T.NoticeCohortApproval> {
+    return this._request(OPERATIONS.updateNoticeCohortApproval, [cohort], params, options) as Promise<T.NoticeCohortApproval>;
   }
 
 }
@@ -3958,6 +4208,10 @@ export const RESOURCES = {
   noticePlans: NoticePlansResource,
   noticeRecords: NoticeRecordsResource,
   stripeEmails: StripeEmailsResource,
+  noticeProviders: NoticeProvidersResource,
+  noticeProviderTests: NoticeProviderTestsResource,
+  noticeApprovals: NoticeApprovalsResource,
+  noticeCohortApprovals: NoticeCohortApprovalsResource,
   lawUpdates: LawUpdatesResource,
   checks: ChecksResource,
   visitorRegions: VisitorRegionsResource,

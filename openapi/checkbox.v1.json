@@ -14855,9 +14855,10 @@
                 "enum": [
                   "api",
                   "bcc",
-                  "dashboard"
+                  "dashboard",
+                  "provider"
                 ],
-                "description": "How Checkbox learned it was sent: your API call, a matching BCC copy, or the dashboard.",
+                "description": "How Checkbox learned it was sent: your API call, a matching BCC copy, the dashboard, or provider: Checkbox sent it through your connected email provider.",
                 "example": "bcc"
               },
               "late": {
@@ -17063,6 +17064,496 @@
           "site",
           "renewal",
           "trial"
+        ]
+      },
+      "NoticeProvider": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "notice_provider"
+            ],
+            "description": "Always \"notice_provider\".",
+            "example": "notice_provider"
+          },
+          "site": {
+            "type": "string",
+            "description": "Site id.",
+            "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether sending through your own provider is available on this deployment. While false, nothing is sent through a provider.",
+            "example": true
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether a provider is connected.",
+            "example": true
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "resend",
+              "postmark",
+              "sendgrid"
+            ],
+            "description": "resend, postmark or sendgrid; null when none is connected.",
+            "example": "postmark"
+          },
+          "from_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The From address notices are sent with (verify its domain in your provider).",
+            "example": "Your brand <billing@example.com>"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "false: paused (nothing is sent; due notices stay due).",
+            "example": true
+          },
+          "key_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last characters of the saved key, to recognise it. The key itself is never returned.",
+            "example": "…9f2c"
+          },
+          "message_stream": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postmark: the transactional message stream used (default outbound).",
+            "example": "outbound"
+          },
+          "last_test": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "at": {
+                "type": "integer",
+                "description": "When the last test email was sent (unix seconds).",
+                "example": 1795996800
+              },
+              "ok": {
+                "type": "boolean",
+                "description": "Whether the provider accepted it.",
+                "example": true
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the provider answered when it refused.",
+                "example": null
+              }
+            },
+            "required": [
+              "at",
+              "ok",
+              "error"
+            ],
+            "description": "The last test email (createNoticeProviderTest), or null.",
+            "example": {
+              "at": 1795996800,
+              "ok": true,
+              "error": null
+            }
+          },
+          "webhook_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set this as your provider's delivery webhook so delivered and bounced events reach Checkbox (the notice's proof turns delivered).",
+            "example": "https://app.checkbox.site/webhooks/notices/delivery/…/postmark/…"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What to check (a From domain that is not the site's, tracking settings).",
+            "example": []
+          },
+          "next_action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextAction"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "What to do next."
+              }
+            ],
+            "example": {
+              "type": "verify_domain",
+              "message": "Verify your site domain to turn on live mode.",
+              "operation_id": "createDomainVerification",
+              "mcp_tool": "call_api",
+              "endpoint": "POST /v1/sites/{site}/domain_verification",
+              "url": "https://checkbox.site/docs/concepts/activation#verify"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "site",
+          "available",
+          "connected",
+          "provider",
+          "from_address",
+          "active",
+          "key_hint",
+          "message_stream",
+          "last_test",
+          "webhook_url",
+          "warnings",
+          "next_action"
+        ],
+        "description": "The email provider Checkbox sends this site's required notices through (step 4, \"Connected provider\")."
+      },
+      "ConnectNoticeProviderParams": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Site (site_…).",
+            "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "resend",
+              "postmark",
+              "sendgrid"
+            ],
+            "description": "resend, postmark or sendgrid.",
+            "example": "postmark"
+          },
+          "api_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 300,
+            "description": "A send-only key: Resend key with \"Sending access\", Postmark Server API token, or SendGrid restricted key with Mail Send only. Stored encrypted, never returned. Omit to keep the saved key (same provider).",
+            "example": "1a2b3c4d-1234-5678-9abc-def012345678"
+          },
+          "from_address": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "The From address, optionally with a name. Its domain must be verified in your provider.",
+            "example": "Your brand <billing@example.com>"
+          },
+          "message_stream": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Postmark only: the transactional message stream (default outbound). Never a broadcast stream.",
+            "example": "outbound"
+          }
+        },
+        "required": [
+          "site",
+          "provider",
+          "from_address"
+        ]
+      },
+      "UpdateNoticeProviderParams": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Site (site_…).",
+            "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "false pauses sending (due notices stay due); true resumes it.",
+            "example": false
+          }
+        },
+        "required": [
+          "site",
+          "active"
+        ]
+      },
+      "NoticeProviderTest": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "notice_provider_test"
+            ],
+            "description": "Always \"notice_provider_test\".",
+            "example": "notice_provider_test"
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "Whether the provider accepted the test email.",
+            "example": true
+          },
+          "to_masked": {
+            "type": "string",
+            "description": "The organization owner's address it went to, masked (a test never goes to a subscriber).",
+            "example": "o***@example.com"
+          },
+          "provider_message_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The provider's message id.",
+            "example": "b7c9f1d2-…"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the provider answered when it refused.",
+            "example": null
+          }
+        },
+        "required": [
+          "object",
+          "ok",
+          "to_masked",
+          "provider_message_id",
+          "error"
+        ]
+      },
+      "NoticeCohortApproval": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "notice_cohort_approval"
+            ],
+            "description": "Always \"notice_cohort_approval\".",
+            "example": "notice_cohort_approval"
+          },
+          "cohort": {
+            "type": "string",
+            "description": "Cohort id (coh_…): notice kind × plan × requirements.",
+            "example": "coh_3f9a1c2e7b4d"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Notice kind.",
+            "example": "renewal_reminder"
+          },
+          "label": {
+            "type": "string",
+            "description": "Human label of the kind.",
+            "example": "Renewal reminder"
+          },
+          "plan_label": {
+            "type": "string",
+            "description": "The plan in words.",
+            "example": "Pro annual"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "What approving does, in words.",
+            "example": "Send the 212 renewal reminders for Pro annual"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "approved"
+            ],
+            "description": "waiting: notices of this cohort are held until you approve; approved: they are sent.",
+            "example": "waiting"
+          },
+          "waiting": {
+            "type": "integer",
+            "description": "Notices held for this approval at the last sweep.",
+            "example": 212
+          },
+          "approve_before": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The earliest window close among the held notices (unix seconds): approve before it so none is sent late.",
+            "example": 1795996800
+          },
+          "approved_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it was approved (unix seconds).",
+            "example": null
+          },
+          "approved_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who approved it (a user or API key id, never an email address).",
+            "example": null
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "After approval, later notices of the cohort go out without asking (false: each new batch asks again).",
+            "example": true
+          },
+          "last_sent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When notices of this cohort were last sent (unix seconds).",
+            "example": null
+          }
+        },
+        "required": [
+          "object",
+          "cohort",
+          "kind",
+          "label",
+          "plan_label",
+          "prompt",
+          "status",
+          "waiting",
+          "approve_before",
+          "approved_at",
+          "approved_by",
+          "auto",
+          "last_sent"
+        ],
+        "description": "One cohort's send approval."
+      },
+      "NoticeCohortApprovalList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ],
+            "description": "Always \"list\".",
+            "example": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticeCohortApproval"
+            },
+            "description": "Waiting approvals first, soonest deadline first.",
+            "example": [
+              {
+                "object": "notice_cohort_approval",
+                "cohort": "coh_3f9a1c2e7b4d",
+                "kind": "renewal_reminder",
+                "label": "Renewal reminder",
+                "plan_label": "Pro annual",
+                "prompt": "Send the 212 renewal reminders for Pro annual",
+                "status": "waiting",
+                "waiting": 212,
+                "approve_before": 1795996800,
+                "approved_at": null,
+                "approved_by": null,
+                "auto": true,
+                "last_sent": null
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "Always false (every cohort is listed).",
+            "example": false
+          },
+          "next_action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextAction"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "What to do next."
+              }
+            ],
+            "example": {
+              "type": "verify_domain",
+              "message": "Verify your site domain to turn on live mode.",
+              "operation_id": "createDomainVerification",
+              "mcp_tool": "call_api",
+              "endpoint": "POST /v1/sites/{site}/domain_verification",
+              "url": "https://checkbox.site/docs/concepts/activation#verify"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "has_more",
+          "next_action"
+        ]
+      },
+      "ApproveNoticeCohortParams": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Site (site_…).",
+            "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "Send later notices of this cohort without asking (default true).",
+            "example": true
+          }
+        },
+        "required": [
+          "site"
+        ]
+      },
+      "UpdateNoticeCohortApprovalParams": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Site (site_…).",
+            "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "true: later notices go out without asking; false: each new batch waits for approval.",
+            "example": false
+          }
+        },
+        "required": [
+          "site",
+          "auto"
         ]
       },
       "LawChange": {
@@ -35323,6 +35814,670 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StripeEmails"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notices/provider": {
+      "get": {
+        "operationId": "retrieveNoticeProvider",
+        "summary": "Retrieve the connected email provider",
+        "description": "The provider Checkbox sends this site's required notices through, its From address, the last test, the delivery webhook URL to set in the provider, and whether the connected-provider path is available on this deployment. The key is never returned.",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Site (site_…).",
+              "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+            },
+            "required": true,
+            "name": "site",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeProvider"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "connectNoticeProvider",
+        "summary": "Connect an email provider",
+        "description": "Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. Use the site in \"You send\" mode (the default). feature_unavailable while the deployment has the connected-provider path off.",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:write",
+        "x-checkbox-idempotent": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "Makes the POST safe to retry: the same key and body within 24 hours return the stored response.",
+              "example": "7f8c3b0e-setup-site-1"
+            },
+            "required": false,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectNoticeProviderParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeProvider"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disconnectNoticeProvider",
+        "summary": "Disconnect the email provider",
+        "description": "Deletes the saved key and From address. Notices already sent keep their records; due ones stay due (\"You send\").",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:write",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Site (site_…).",
+              "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+            },
+            "required": true,
+            "name": "site",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeProvider"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notices/provider/active": {
+      "post": {
+        "operationId": "updateNoticeProvider",
+        "summary": "Pause or resume the connected provider",
+        "description": "active: false pauses sending through the provider (due notices stay due and their checks keep counting down); true resumes it.",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:write",
+        "x-checkbox-idempotent": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "Makes the POST safe to retry: the same key and body within 24 hours return the stored response.",
+              "example": "7f8c3b0e-setup-site-1"
+            },
+            "required": false,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoticeProviderParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeProvider"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notices/provider/test": {
+      "post": {
+        "operationId": "createNoticeProviderTest",
+        "summary": "Send a test email through the provider",
+        "description": "Sends one test email through the connected provider with the saved From address, to the organization owner's verified address only (never a subscriber). Checks the key and that the provider accepts the From domain.",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:write",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "site": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Site (site_…).",
+                    "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+                  }
+                },
+                "required": [
+                  "site"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeProviderTest"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notices/approvals": {
+      "get": {
+        "operationId": "listNoticeApprovals",
+        "summary": "List cohort send approvals",
+        "description": "Each cohort whose first send waits for approval (status waiting, with how many notices are held and the deadline to approve so none is late), and the cohorts already approved. Applies to the connected-provider path and to Checkbox sends from checkbox.site. Live keys see live subscribers' cohorts, test keys test-mode ones.",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Site (site_…).",
+              "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+            },
+            "required": true,
+            "name": "site",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeCohortApprovalList"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notices/approvals/{cohort}/approve": {
+      "post": {
+        "operationId": "approveNoticeCohort",
+        "summary": "Approve a cohort's sends",
+        "description": "Approves the held notices of a cohort: they are sent at the next sweep (requested now), then later notices of the cohort go out on their own unless auto is false. Idempotent.",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:write",
+        "x-checkbox-idempotent": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^coh_[0-9a-f]{12}$",
+              "description": "Cohort id (coh_…).",
+              "example": "coh_3f9a1c2e7b4d"
+            },
+            "required": true,
+            "name": "cohort",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "Makes the POST safe to retry: the same key and body within 24 hours return the stored response.",
+              "example": "7f8c3b0e-setup-site-1"
+            },
+            "required": false,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveNoticeCohortParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeCohortApproval"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notices/approvals/{cohort}": {
+      "post": {
+        "operationId": "updateNoticeCohortApproval",
+        "summary": "Turn automatic sending on or off for a cohort",
+        "description": "auto: true sends later notices of an approved cohort without asking; false makes each new batch wait for approval again.",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:write",
+        "x-checkbox-idempotent": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^coh_[0-9a-f]{12}$",
+              "description": "Cohort id (coh_…).",
+              "example": "coh_3f9a1c2e7b4d"
+            },
+            "required": true,
+            "name": "cohort",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "Makes the POST safe to retry: the same key and body within 24 hours return the stored response.",
+              "example": "7f8c3b0e-setup-site-1"
+            },
+            "required": false,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoticeCohortApprovalParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeCohortApproval"
                 }
               }
             }

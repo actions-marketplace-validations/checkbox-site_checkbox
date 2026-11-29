@@ -4992,8 +4992,8 @@ DueNoticeSent = TypedDict(
     {
         #: When it was sent. Unix timestamp in seconds.
         "at": int,
-        #: How Checkbox learned it was sent: your API call, a matching BCC copy, or the dashboard.
-        "source": Literal["api", "bcc", "dashboard"],
+        #: How Checkbox learned it was sent: your API call, a matching BCC copy, the dashboard, or provider: Checkbox sent it through your connected email provider.
+        "source": Literal["api", "bcc", "dashboard", "provider"],
         #: Sent after the window closed (it does not satisfy the window).
         "late": bool,
         #: Your email provider's message id, when given.
@@ -5795,6 +5795,177 @@ SetStripeEmailsParams = TypedDict(
         "renewal": "SetStripeEmailsParamsRenewal",
         #: Stripe's trial-ending reminder.
         "trial": "SetStripeEmailsParamsTrial",
+    },
+    total=False,
+)
+
+
+#: The last test email (createNoticeProviderTest), or null.
+NoticeProviderLastTest = TypedDict(
+    "NoticeProviderLastTest",
+    {
+        #: When the last test email was sent (unix seconds).
+        "at": int,
+        #: Whether the provider accepted it.
+        "ok": bool,
+        #: What the provider answered when it refused.
+        "error": Optional[str],
+    },
+    total=False,
+)
+
+
+#: The email provider Checkbox sends this site's required notices through (step 4, "Connected provider").
+NoticeProvider = TypedDict(
+    "NoticeProvider",
+    {
+        #: Always "notice_provider".
+        "object": Literal["notice_provider"],
+        #: Site id.
+        "site": str,
+        #: Whether sending through your own provider is available on this deployment. While false, nothing is sent through a provider.
+        "available": bool,
+        #: Whether a provider is connected.
+        "connected": bool,
+        #: resend, postmark or sendgrid; null when none is connected.
+        "provider": Optional[Literal["resend", "postmark", "sendgrid"]],
+        #: The From address notices are sent with (verify its domain in your provider).
+        "from_address": Optional[str],
+        #: false: paused (nothing is sent; due notices stay due).
+        "active": bool,
+        #: Last characters of the saved key, to recognise it. The key itself is never returned.
+        "key_hint": Optional[str],
+        #: Postmark: the transactional message stream used (default outbound).
+        "message_stream": Optional[str],
+        #: The last test email (createNoticeProviderTest), or null.
+        "last_test": Optional["NoticeProviderLastTest"],
+        #: Set this as your provider's delivery webhook so delivered and bounced events reach Checkbox (the notice's proof turns delivered).
+        "webhook_url": Optional[str],
+        #: What to check (a From domain that is not the site's, tracking settings).
+        "warnings": List[str],
+        "next_action": Optional["NextAction"],
+    },
+    total=False,
+)
+
+
+ConnectNoticeProviderParams = TypedDict(
+    "ConnectNoticeProviderParams",
+    {
+        #: Site (site_…).
+        "site": str,
+        #: resend, postmark or sendgrid.
+        "provider": Literal["resend", "postmark", "sendgrid"],
+        #: A send-only key: Resend key with "Sending access", Postmark Server API token, or SendGrid restricted key with Mail Send only. Stored encrypted, never returned. Omit to keep the saved key (same provider). (optional)
+        "api_key": str,
+        #: The From address, optionally with a name. Its domain must be verified in your provider.
+        "from_address": str,
+        #: Postmark only: the transactional message stream (default outbound). Never a broadcast stream. (optional)
+        "message_stream": str,
+    },
+    total=False,
+)
+
+
+UpdateNoticeProviderParams = TypedDict(
+    "UpdateNoticeProviderParams",
+    {
+        #: Site (site_…).
+        "site": str,
+        #: false pauses sending (due notices stay due); true resumes it.
+        "active": bool,
+    },
+    total=False,
+)
+
+
+NoticeProviderTest = TypedDict(
+    "NoticeProviderTest",
+    {
+        #: Always "notice_provider_test".
+        "object": Literal["notice_provider_test"],
+        #: Whether the provider accepted the test email.
+        "ok": bool,
+        #: The organization owner's address it went to, masked (a test never goes to a subscriber).
+        "to_masked": str,
+        #: The provider's message id.
+        "provider_message_id": Optional[str],
+        #: What the provider answered when it refused.
+        "error": Optional[str],
+    },
+    total=False,
+)
+
+
+#: One cohort's send approval.
+NoticeCohortApproval = TypedDict(
+    "NoticeCohortApproval",
+    {
+        #: Always "notice_cohort_approval".
+        "object": Literal["notice_cohort_approval"],
+        #: Cohort id (coh_…): notice kind × plan × requirements.
+        "cohort": str,
+        #: Notice kind.
+        "kind": str,
+        #: Human label of the kind.
+        "label": str,
+        #: The plan in words.
+        "plan_label": str,
+        #: What approving does, in words.
+        "prompt": str,
+        #: waiting: notices of this cohort are held until you approve; approved: they are sent.
+        "status": Literal["waiting", "approved"],
+        #: Notices held for this approval at the last sweep.
+        "waiting": int,
+        #: The earliest window close among the held notices (unix seconds): approve before it so none is sent late.
+        "approve_before": Optional[int],
+        #: When it was approved (unix seconds).
+        "approved_at": Optional[int],
+        #: Who approved it (a user or API key id, never an email address).
+        "approved_by": Optional[str],
+        #: After approval, later notices of the cohort go out without asking (false: each new batch asks again).
+        "auto": bool,
+        #: When notices of this cohort were last sent (unix seconds).
+        "last_sent": Optional[int],
+    },
+    total=False,
+)
+
+
+NoticeCohortApprovalList = TypedDict(
+    "NoticeCohortApprovalList",
+    {
+        #: Always "list".
+        "object": Literal["list"],
+        #: Waiting approvals first, soonest deadline first.
+        "data": List["NoticeCohortApproval"],
+        #: Always false (every cohort is listed).
+        "has_more": Literal[False],
+        "next_action": Optional["NextAction"],
+    },
+    total=False,
+)
+
+
+ApproveNoticeCohortParams = TypedDict(
+    "ApproveNoticeCohortParams",
+    {
+        #: Site (site_…).
+        "site": str,
+        #: Send later notices of this cohort without asking (default true). (optional)
+        "auto": bool,
+    },
+    total=False,
+)
+
+
+UpdateNoticeCohortApprovalParams = TypedDict(
+    "UpdateNoticeCohortApprovalParams",
+    {
+        #: Site (site_…).
+        "site": str,
+        #: true: later notices go out without asking; false: each new batch waits for approval.
+        "auto": bool,
     },
     total=False,
 )
@@ -9947,6 +10118,50 @@ ExportNoticeRecordsParams = TypedDict(
 #: Parameters of `stripe_emails.retrieve()` (retrieveStripeEmails).
 RetrieveStripeEmailsParams = TypedDict(
     "RetrieveStripeEmailsParams",
+    {
+        #: Site (site_…).
+        "site": str,
+    },
+    total=False,
+)
+
+
+#: Parameters of `notice_providers.retrieve()` (retrieveNoticeProvider).
+RetrieveNoticeProviderParams = TypedDict(
+    "RetrieveNoticeProviderParams",
+    {
+        #: Site (site_…).
+        "site": str,
+    },
+    total=False,
+)
+
+
+#: Parameters of `notice_providers.disconnect()` (disconnectNoticeProvider).
+DisconnectNoticeProviderParams = TypedDict(
+    "DisconnectNoticeProviderParams",
+    {
+        #: Site (site_…).
+        "site": str,
+    },
+    total=False,
+)
+
+
+#: Parameters of `notice_provider_tests.create()` (createNoticeProviderTest).
+CreateNoticeProviderTestParams = TypedDict(
+    "CreateNoticeProviderTestParams",
+    {
+        #: Site (site_…).
+        "site": str,
+    },
+    total=False,
+)
+
+
+#: Parameters of `notice_approvals.list()` (listNoticeApprovals).
+ListNoticeApprovalsParams = TypedDict(
+    "ListNoticeApprovalsParams",
     {
         #: Site (site_…).
         "site": str,

@@ -56,7 +56,7 @@
     {
       "registryType": "npm",
       "identifier": "@checkbox-site/mcp",
-      "version": "0.4.13",
+      "version": "0.4.14",
       "transport": {
         "type": "stdio"
       },

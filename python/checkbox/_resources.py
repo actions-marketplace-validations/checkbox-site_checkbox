@@ -1234,6 +1234,142 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
         "paginated": False,
         "summary": "Set the Stripe email answer",
     },
+    "retrieveNoticeProvider": {
+        "operation_id": "retrieveNoticeProvider",
+        "namespace": "notice_providers",
+        "method": "retrieve",
+        "http_method": "GET",
+        "path": "/v1/notices/provider",
+        "path_params": (),
+        "query_params": ("site", ),
+        "body": False,
+        "idempotent": False,
+        "auth": True,
+        "scope": "notices:read",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Retrieve the connected email provider",
+    },
+    "connectNoticeProvider": {
+        "operation_id": "connectNoticeProvider",
+        "namespace": "notice_providers",
+        "method": "connect",
+        "http_method": "POST",
+        "path": "/v1/notices/provider",
+        "path_params": (),
+        "query_params": (),
+        "body": True,
+        "idempotent": True,
+        "auth": True,
+        "scope": "notices:write",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Connect an email provider",
+    },
+    "disconnectNoticeProvider": {
+        "operation_id": "disconnectNoticeProvider",
+        "namespace": "notice_providers",
+        "method": "disconnect",
+        "http_method": "DELETE",
+        "path": "/v1/notices/provider",
+        "path_params": (),
+        "query_params": ("site", ),
+        "body": False,
+        "idempotent": False,
+        "auth": True,
+        "scope": "notices:write",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Disconnect the email provider",
+    },
+    "updateNoticeProvider": {
+        "operation_id": "updateNoticeProvider",
+        "namespace": "notice_providers",
+        "method": "update",
+        "http_method": "POST",
+        "path": "/v1/notices/provider/active",
+        "path_params": (),
+        "query_params": (),
+        "body": True,
+        "idempotent": True,
+        "auth": True,
+        "scope": "notices:write",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Pause or resume the connected provider",
+    },
+    "createNoticeProviderTest": {
+        "operation_id": "createNoticeProviderTest",
+        "namespace": "notice_provider_tests",
+        "method": "create",
+        "http_method": "POST",
+        "path": "/v1/notices/provider/test",
+        "path_params": (),
+        "query_params": (),
+        "body": True,
+        "idempotent": False,
+        "auth": True,
+        "scope": "notices:write",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Send a test email through the provider",
+    },
+    "listNoticeApprovals": {
+        "operation_id": "listNoticeApprovals",
+        "namespace": "notice_approvals",
+        "method": "list",
+        "http_method": "GET",
+        "path": "/v1/notices/approvals",
+        "path_params": (),
+        "query_params": ("site", ),
+        "body": False,
+        "idempotent": False,
+        "auth": True,
+        "scope": "notices:read",
+        "response": "json",
+        "list": True,
+        "paginated": False,
+        "summary": "List cohort send approvals",
+    },
+    "approveNoticeCohort": {
+        "operation_id": "approveNoticeCohort",
+        "namespace": "notice_cohorts",
+        "method": "approve",
+        "http_method": "POST",
+        "path": "/v1/notices/approvals/{cohort}/approve",
+        "path_params": ("cohort", ),
+        "query_params": (),
+        "body": True,
+        "idempotent": True,
+        "auth": True,
+        "scope": "notices:write",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Approve a cohort's sends",
+    },
+    "updateNoticeCohortApproval": {
+        "operation_id": "updateNoticeCohortApproval",
+        "namespace": "notice_cohort_approvals",
+        "method": "update",
+        "http_method": "POST",
+        "path": "/v1/notices/approvals/{cohort}",
+        "path_params": ("cohort", ),
+        "query_params": (),
+        "body": True,
+        "idempotent": True,
+        "auth": True,
+        "scope": "notices:write",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Turn automatic sending on or off for a cohort",
+    },
     "listLawUpdates": {
         "operation_id": "listLawUpdates",
         "namespace": "law_updates",
@@ -2900,6 +3036,17 @@ class NoticeCohortsResource(Resource):
         """
         return self._call("listNoticeCohorts", (), params, kwargs, request_options)  # type: ignore[no-any-return]
 
+    def approve(self, cohort: str, params: Optional["types.ApproveNoticeCohortParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeCohortApproval":
+        """Approve a cohort's sends.
+
+        Approves the held notices of a cohort: they are sent at the next sweep (requested now), then later notices of the cohort go out on their own unless auto is false. Idempotent.
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``POST /v1/notices/approvals/{cohort}/approve`` (operation ``approveNoticeCohort``, scope ``notices:write``).
+        """
+        return self._call("approveNoticeCohort", (cohort, ), params, kwargs, request_options)  # type: ignore[no-any-return]
+
 
 class NoticePlansResource(Resource):
     """``checkbox.notice_plans``"""
@@ -2984,6 +3131,99 @@ class StripeEmailsResource(Resource):
         ``POST /v1/notices/stripe-emails`` (operation ``setStripeEmails``, scope ``notices:write``).
         """
         return self._call("setStripeEmails", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+
+class NoticeProvidersResource(Resource):
+    """``checkbox.notice_providers``"""
+
+    def retrieve(self, params: Optional["types.RetrieveNoticeProviderParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeProvider":
+        """Retrieve the connected email provider.
+
+        The provider Checkbox sends this site's required notices through, its From address, the last test, the delivery webhook URL to set in the provider, and whether the connected-provider path is available on this deployment. The key is never returned.
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``GET /v1/notices/provider`` (operation ``retrieveNoticeProvider``, scope ``notices:read``).
+        """
+        return self._call("retrieveNoticeProvider", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+    def connect(self, params: Optional["types.ConnectNoticeProviderParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeProvider":
+        """Connect an email provider.
+
+        Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. Use the site in "You send" mode (the default). feature_unavailable while the deployment has the connected-provider path off.
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``POST /v1/notices/provider`` (operation ``connectNoticeProvider``, scope ``notices:write``).
+        """
+        return self._call("connectNoticeProvider", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+    def disconnect(self, params: Optional["types.DisconnectNoticeProviderParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeProvider":
+        """Disconnect the email provider.
+
+        Deletes the saved key and From address. Notices already sent keep their records; due ones stay due ("You send").
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``DELETE /v1/notices/provider`` (operation ``disconnectNoticeProvider``, scope ``notices:write``).
+        """
+        return self._call("disconnectNoticeProvider", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+    def update(self, params: Optional["types.UpdateNoticeProviderParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeProvider":
+        """Pause or resume the connected provider.
+
+        active: false pauses sending through the provider (due notices stay due and their checks keep counting down); true resumes it.
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``POST /v1/notices/provider/active`` (operation ``updateNoticeProvider``, scope ``notices:write``).
+        """
+        return self._call("updateNoticeProvider", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+
+class NoticeProviderTestsResource(Resource):
+    """``checkbox.notice_provider_tests``"""
+
+    def create(self, params: Optional["types.CreateNoticeProviderTestParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeProviderTest":
+        """Send a test email through the provider.
+
+        Sends one test email through the connected provider with the saved From address, to the organization owner's verified address only (never a subscriber). Checks the key and that the provider accepts the From domain.
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``POST /v1/notices/provider/test`` (operation ``createNoticeProviderTest``, scope ``notices:write``).
+        """
+        return self._call("createNoticeProviderTest", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+
+class NoticeApprovalsResource(Resource):
+    """``checkbox.notice_approvals``"""
+
+    def list(self, params: Optional["types.ListNoticeApprovalsParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeCohortApprovalList":
+        """List cohort send approvals.
+
+        Each cohort whose first send waits for approval (status waiting, with how many notices are held and the deadline to approve so none is late), and the cohorts already approved. Applies to the connected-provider path and to Checkbox sends from checkbox.site. Live keys see live subscribers' cohorts, test keys test-mode ones.
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``GET /v1/notices/approvals`` (operation ``listNoticeApprovals``, scope ``notices:read``).
+        """
+        return self._call("listNoticeApprovals", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+
+class NoticeCohortApprovalsResource(Resource):
+    """``checkbox.notice_cohort_approvals``"""
+
+    def update(self, cohort: str, params: Optional["types.UpdateNoticeCohortApprovalParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeCohortApproval":
+        """Turn automatic sending on or off for a cohort.
+
+        auto: true sends later notices of an approved cohort without asking; false makes each new batch wait for approval again.
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``POST /v1/notices/approvals/{cohort}`` (operation ``updateNoticeCohortApproval``, scope ``notices:write``).
+        """
+        return self._call("updateNoticeCohortApproval", (cohort, ), params, kwargs, request_options)  # type: ignore[no-any-return]
 
 
 class LawUpdatesResource(Resource):
@@ -3631,6 +3871,10 @@ class ResourceNamespaces:
     notice_plans: NoticePlansResource
     notice_records: NoticeRecordsResource
     stripe_emails: StripeEmailsResource
+    notice_providers: NoticeProvidersResource
+    notice_provider_tests: NoticeProviderTestsResource
+    notice_approvals: NoticeApprovalsResource
+    notice_cohort_approvals: NoticeCohortApprovalsResource
     law_updates: LawUpdatesResource
     checks: ChecksResource
     visitor_regions: VisitorRegionsResource
@@ -3679,6 +3923,10 @@ RESOURCES = {
     "notice_plans": NoticePlansResource,
     "notice_records": NoticeRecordsResource,
     "stripe_emails": StripeEmailsResource,
+    "notice_providers": NoticeProvidersResource,
+    "notice_provider_tests": NoticeProviderTestsResource,
+    "notice_approvals": NoticeApprovalsResource,
+    "notice_cohort_approvals": NoticeCohortApprovalsResource,
     "law_updates": LawUpdatesResource,
     "checks": ChecksResource,
     "visitor_regions": VisitorRegionsResource,

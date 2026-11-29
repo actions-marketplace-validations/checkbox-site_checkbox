@@ -3237,8 +3237,8 @@ export interface DueNotice {
   sent: {
     /** When it was sent. Unix timestamp in seconds. */
     at: number;
-    /** How Checkbox learned it was sent: your API call, a matching BCC copy, or the dashboard. */
-    source: "api" | "bcc" | "dashboard";
+    /** How Checkbox learned it was sent: your API call, a matching BCC copy, the dashboard, or provider: Checkbox sent it through your connected email provider. */
+    source: "api" | "bcc" | "dashboard" | "provider";
     /** Sent after the window closed (it does not satisfy the window). */
     late: boolean;
     /** Your email provider's message id, when given. */
@@ -3733,6 +3733,129 @@ export interface SetStripeEmailsParams {
     /** Stripe sends its 7-day trial reminder. */
     on: boolean;
   };
+}
+
+/** The email provider Checkbox sends this site's required notices through (step 4, "Connected provider"). */
+export interface NoticeProvider {
+  /** Always "notice_provider". */
+  object: "notice_provider";
+  /** Site id. */
+  site: string;
+  /** Whether sending through your own provider is available on this deployment. While false, nothing is sent through a provider. */
+  available: boolean;
+  /** Whether a provider is connected. */
+  connected: boolean;
+  /** resend, postmark or sendgrid; null when none is connected. */
+  provider: "resend" | "postmark" | "sendgrid" | null;
+  /** The From address notices are sent with (verify its domain in your provider). */
+  from_address: string | null;
+  /** false: paused (nothing is sent; due notices stay due). */
+  active: boolean;
+  /** Last characters of the saved key, to recognise it. The key itself is never returned. */
+  key_hint: string | null;
+  /** Postmark: the transactional message stream used (default outbound). */
+  message_stream: string | null;
+  /** The last test email (createNoticeProviderTest), or null. */
+  last_test: {
+    /** When the last test email was sent (unix seconds). */
+    at: number;
+    /** Whether the provider accepted it. */
+    ok: boolean;
+    /** What the provider answered when it refused. */
+    error: string | null;
+  } | null;
+  /** Set this as your provider's delivery webhook so delivered and bounced events reach Checkbox (the notice's proof turns delivered). */
+  webhook_url: string | null;
+  /** What to check (a From domain that is not the site's, tracking settings). */
+  warnings: Array<string>;
+  next_action: NextAction | null;
+}
+
+export interface ConnectNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+  /** resend, postmark or sendgrid. */
+  provider: "resend" | "postmark" | "sendgrid";
+  /** A send-only key: Resend key with "Sending access", Postmark Server API token, or SendGrid restricted key with Mail Send only. Stored encrypted, never returned. Omit to keep the saved key (same provider). */
+  api_key?: string;
+  /** The From address, optionally with a name. Its domain must be verified in your provider. */
+  from_address: string;
+  /** Postmark only: the transactional message stream (default outbound). Never a broadcast stream. */
+  message_stream?: string;
+}
+
+export interface UpdateNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+  /** false pauses sending (due notices stay due); true resumes it. */
+  active: boolean;
+}
+
+export interface NoticeProviderTest {
+  /** Always "notice_provider_test". */
+  object: "notice_provider_test";
+  /** Whether the provider accepted the test email. */
+  ok: boolean;
+  /** The organization owner's address it went to, masked (a test never goes to a subscriber). */
+  to_masked: string;
+  /** The provider's message id. */
+  provider_message_id: string | null;
+  /** What the provider answered when it refused. */
+  error: string | null;
+}
+
+/** One cohort's send approval. */
+export interface NoticeCohortApproval {
+  /** Always "notice_cohort_approval". */
+  object: "notice_cohort_approval";
+  /** Cohort id (coh_…): notice kind × plan × requirements. */
+  cohort: string;
+  /** Notice kind. */
+  kind: string;
+  /** Human label of the kind. */
+  label: string;
+  /** The plan in words. */
+  plan_label: string;
+  /** What approving does, in words. */
+  prompt: string;
+  /** waiting: notices of this cohort are held until you approve; approved: they are sent. */
+  status: "waiting" | "approved";
+  /** Notices held for this approval at the last sweep. */
+  waiting: number;
+  /** The earliest window close among the held notices (unix seconds): approve before it so none is sent late. */
+  approve_before: number | null;
+  /** When it was approved (unix seconds). */
+  approved_at: number | null;
+  /** Who approved it (a user or API key id, never an email address). */
+  approved_by: string | null;
+  /** After approval, later notices of the cohort go out without asking (false: each new batch asks again). */
+  auto: boolean;
+  /** When notices of this cohort were last sent (unix seconds). */
+  last_sent: number | null;
+}
+
+export interface NoticeCohortApprovalList {
+  /** Always "list". */
+  object: "list";
+  /** Waiting approvals first, soonest deadline first. */
+  data: Array<NoticeCohortApproval>;
+  /** Always false (every cohort is listed). */
+  has_more: false;
+  next_action: NextAction | null;
+}
+
+export interface ApproveNoticeCohortParams {
+  /** Site (site_…). */
+  site: string;
+  /** Send later notices of this cohort without asking (default true). */
+  auto?: boolean;
+}
+
+export interface UpdateNoticeCohortApprovalParams {
+  /** Site (site_…). */
+  site: string;
+  /** true: later notices go out without asking; false: each new batch waits for approval. */
+  auto: boolean;
 }
 
 /** One changed requirement. */
@@ -6484,6 +6607,30 @@ export interface ExportNoticeRecordsParams {
 
 /** Parameters of `stripeEmails.retrieve()` (retrieveStripeEmails). */
 export interface RetrieveStripeEmailsParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `noticeProviders.retrieve()` (retrieveNoticeProvider). */
+export interface RetrieveNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `noticeProviders.disconnect()` (disconnectNoticeProvider). */
+export interface DisconnectNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `noticeProviderTests.create()` (createNoticeProviderTest). */
+export interface CreateNoticeProviderTestParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `noticeApprovals.list()` (listNoticeApprovals). */
+export interface ListNoticeApprovalsParams {
   /** Site (site_…). */
   site: string;
 }
