@@ -4768,6 +4768,102 @@ UpdateNoticeSettingsParams = TypedDict(
 )
 
 
+#: Where to forward each provider's delivery webhooks (secret: do not publish). null when the deployment cannot issue them.
+NoticeDeliveryForwardingUrls = TypedDict(
+    "NoticeDeliveryForwardingUrls",
+    {
+        #: Paste this as the Resend webhook URL.
+        "resend": str,
+        #: Paste this as the Postmark webhook URL.
+        "postmark": str,
+        #: Paste this as the SendGrid webhook URL.
+        "sendgrid": str,
+    },
+    total=False,
+)
+
+
+#: Which providers have a signing secret saved (values are never returned).
+NoticeDeliverySigningSecrets = TypedDict(
+    "NoticeDeliverySigningSecrets",
+    {
+        #: A Resend signing secret is saved.
+        "resend": bool,
+        #: A Postmark signing secret is saved.
+        "postmark": bool,
+        #: A SendGrid signing secret is saved.
+        "sendgrid": bool,
+    },
+    total=False,
+)
+
+
+NoticeDeliveryRecentItem = TypedDict(
+    "NoticeDeliveryRecentItem",
+    {
+        #: Provider.
+        "provider": Literal["resend", "postmark", "sendgrid"],
+        #: Events of the last 30 days matched to a notice by message id.
+        "matched": int,
+        #: Events that matched no notice (other emails, or a message id never reported with markNoticeSent).
+        "unmatched": int,
+        #: The latest event. Unix timestamp in seconds.
+        "last_received": int,
+    },
+    total=False,
+)
+
+
+#: "Your code sends": where to forward your email provider's delivery webhooks so they become proof for your due notices.
+NoticeDelivery = TypedDict(
+    "NoticeDelivery",
+    {
+        #: String representing the object's type.
+        "object": Literal["notice_delivery"],
+        #: The site.
+        "site": str,
+        #: Where to forward each provider's delivery webhooks (secret: do not publish). null when the deployment cannot issue them.
+        "forwarding_urls": Optional["NoticeDeliveryForwardingUrls"],
+        #: Which providers have a signing secret saved (values are never returned).
+        "signing_secrets": "NoticeDeliverySigningSecrets",
+        #: Forwarded events of the last 30 days per provider.
+        "recent": List["NoticeDeliveryRecentItem"],
+        #: Which provider events change a notice: delivered, accepted (Resend email.sent, SendGrid processed), bounced (hard bounces, SendGrid dropped). Complaints and delays are recorded only.
+        "events": List[str],
+    },
+    total=False,
+)
+
+
+UpdateNoticeDeliveryParams = TypedDict(
+    "UpdateNoticeDeliveryParams",
+    {
+        #: The site (site_…).
+        "site": str,
+        #: Resend: the endpoint's signing secret (whsec_…). null or "" removes it. (optional)
+        "resend": Optional[str],
+        #: Postmark: the basic-auth user:password on the webhook URL you set in Postmark. null or "" removes it. (optional)
+        "postmark": Optional[str],
+        #: SendGrid: the Signed Event Webhook verification key (base64 public key). null or "" removes it. (optional)
+        "sendgrid": Optional[str],
+    },
+    total=False,
+)
+
+
+#: The content check of this rendered email, run before Checkbox offers it.
+RenderedNoticeEmailCheck = TypedDict(
+    "RenderedNoticeEmailCheck",
+    {
+        #: ready: passes the content check (POST /v1/checks/email) for its kind; missing_fields: a merge field is unfilled; fails_check: a required element is missing (check.failing); not_checked: no price on record to check against.
+        "status": Literal["ready", "missing_fields", "fails_check", "not_checked"],
+        #: Titles of the failing checks.
+        "failing": List[str],
+    },
+    total=False,
+)
+
+
 #: The email for this subscriber, rendered from Checkbox's template. Ready to send only when missing_fields is empty; it then passes the preflight email check for its kind.
 RenderedNoticeEmail = TypedDict(
     "RenderedNoticeEmail",
@@ -4782,6 +4878,14 @@ RenderedNoticeEmail = TypedDict(
         "html": str,
         #: Merge fields Checkbox could not fill (support_contact until a support email is confirmed, cancel_url when neither the notice settings nor the site name an account page). While this is not empty the email is NOT ready to send: fill each {{field}} first, or a check of the sent copy reopens its task naming the unfilled field.
         "missing_fields": List[str],
+        #: The From to send it with: your brand name and your verified sending domain (notice settings), when one is verified; null otherwise (use your own From).
+        "from": Optional[str],
+        #: The subscriber's email address, from your billing platform. Only on retrieveDueNotice with include=recipient (looked up when you ask, never in list responses or webhook payloads, so it is not stored in event logs); null otherwise or when Checkbox has no address yet: look it up by subscriber.customer.
+        "to": Optional[str],
+        #: true: every merge field is filled and the email passes the content check for its kind (check.status ready). Send it as is. false: see missing_fields and check.failing.
+        "ready": bool,
+        #: The content check of this rendered email, run before Checkbox offers it.
+        "check": "RenderedNoticeEmailCheck",
     },
     total=False,
 )
@@ -4811,8 +4915,28 @@ NoticeProofReopened = TypedDict(
     {
         #: When it was reopened. Unix timestamp in seconds.
         "at": int,
-        #: reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element.
-        "reason": Literal["reported_unconfirmed", "copy_incomplete"],
+        #: reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook).
+        "reason": Literal["reported_unconfirmed", "copy_incomplete", "bounced"],
+    },
+    total=False,
+)
+
+
+NoticeProofEventsItem = TypedDict(
+    "NoticeProofEventsItem",
+    {
+        #: The provider whose webhook you forwarded.
+        "provider": Literal["resend", "postmark", "sendgrid"],
+        #: accepted / delivered / bounced change proof.level; complained and delayed are recorded only.
+        "event": Literal["accepted", "delivered", "bounced", "complained", "delayed"],
+        #: When the provider says it happened. Unix timestamp in seconds.
+        "at": int,
+        #: When Checkbox received the forwarded webhook. Unix timestamp in seconds.
+        "received": int,
+        #: true: the provider's own signature was checked with the signing secret you saved (updateNoticeDelivery). false: accepted on the secret forwarding URL alone.
+        "verified": bool,
+        #: Bounce or complaint detail from the provider (never an address).
+        "detail": Optional[str],
     },
     total=False,
 )
@@ -4834,6 +4958,8 @@ NoticeProof = TypedDict(
         "copies": List["NoticeProofCopiesItem"],
         #: Set when a send was recorded but no longer counts.
         "reopened": Optional["NoticeProofReopened"],
+        #: Delivery events from your email provider matched to this notice by provider_message_id ("Your code sends": forward Resend, Postmark or SendGrid webhooks to the URL from retrieveNoticeDelivery), oldest first.
+        "events": List["NoticeProofEventsItem"],
     },
     total=False,
 )
@@ -4872,6 +4998,8 @@ DueNoticeSent = TypedDict(
         "late": bool,
         #: Your email provider's message id, when given.
         "provider_message_id": Optional[str],
+        #: The email provider you named with the message id (resend, postmark, sendgrid, ses, mailgun, other).
+        "provider": Optional[str],
         #: Evidence record of the BCC copy (ev_…), when matched by BCC.
         "evidence": Optional[str],
     },
@@ -4930,6 +5058,8 @@ DueNotice = TypedDict(
         "requirement_ids": List[str],
         #: Citations of those requirements.
         "citations": List[str],
+        #: Version of Checkbox's rules that computed the window and the email (kept with the notice's record).
+        "rules_version": str,
         "email": "RenderedNoticeEmail",
         #: This notice's own BCC address (it carries a secret token: do not publish it). BCC it when you send the email: Checkbox marks this notice sent with the copy as evidence. A copy that arrives before window_start does not count.
         "bcc": str,
@@ -5116,8 +5246,10 @@ CheckNoticeTemplateParams = TypedDict(
 MarkNoticeSentParams = TypedDict(
     "MarkNoticeSentParams",
     {
-        #: Your email provider's message id (Resend / Postmark / SES), stored as proof. (optional)
+        #: Your email provider's message id (the id Resend, Postmark or SendGrid returned for this email), stored with the record. Forwarded delivery webhooks for this id then upgrade proof.level to accepted or delivered (retrieveNoticeDelivery). (optional)
         "provider_message_id": str,
+        #: The email provider the message id belongs to (resend, postmark, sendgrid, ses, mailgun, other). (optional)
+        "provider": Literal["resend", "postmark", "sendgrid", "ses", "mailgun", "other"],
         #: When it was sent (unix seconds). Default: now. A time after the window closed records the notice as sent late; a time before window_start is refused (too early to count), and so is a time before an overdue notice became overdue. (optional)
         "sent_at": int,
     },
@@ -9097,7 +9229,7 @@ Event = TypedDict(
         "id": str,
         #: String representing the object's type. Always "event".
         "object": Literal["event"],
-        #: Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.
+        #: Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.
         "type": str,
         #: API version used to render data.object.
         "api_version": str,
@@ -9713,6 +9845,17 @@ ListNoticeSendsParams = TypedDict(
 )
 
 
+#: Parameters of `notice_deliveries.retrieve()` (retrieveNoticeDelivery).
+RetrieveNoticeDeliveryParams = TypedDict(
+    "RetrieveNoticeDeliveryParams",
+    {
+        #: The site (site_…).
+        "site": str,
+    },
+    total=False,
+)
+
+
 #: Parameters of `notices.list_due()` (listDueNotices).
 ListDueNoticesParams = TypedDict(
     "ListDueNoticesParams",
@@ -9742,6 +9885,17 @@ ListNoticeTemplatesParams = TypedDict(
     {
         #: Site (site_…) whose BCC addresses to include. (optional)
         "site": str,
+    },
+    total=False,
+)
+
+
+#: Parameters of `notices.retrieve()` (retrieveDueNotice).
+RetrieveDueNoticeParams = TypedDict(
+    "RetrieveDueNoticeParams",
+    {
+        #: recipient: also return email.to, the subscriber's address from your billing platform (looked up for this request only). (optional)
+        "include": Literal["recipient"],
     },
     total=False,
 )
@@ -10096,7 +10250,7 @@ CreateWebhookEndpointParams = TypedDict(
     {
         #: HTTPS URL.
         "url": str,
-        #: Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.
+        #: Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.
         "enabled_events": List[str],
         #: Description. (optional)
         "description": str,
@@ -10128,7 +10282,7 @@ UpdateWebhookEndpointParams = TypedDict(
     {
         #: HTTPS URL. (optional)
         "url": str,
-        #: Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. (optional)
+        #: Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. (optional)
         "enabled_events": List[str],
         #: Description (null clears it). (optional)
         "description": Optional[str],
@@ -10909,6 +11063,106 @@ NoticeOverdueEvent = TypedDict(
         "pending_webhooks": int,
         #: What caused the event.
         "request": "NoticeOverdueEventRequest",
+    },
+    total=False,
+)
+
+
+NoticeDeliveredEventData = TypedDict(
+    "NoticeDeliveredEventData",
+    {
+        "object": "Notice",
+        #: Previous values of changed fields. (optional)
+        "previous_attributes": Dict[str, Any],
+    },
+    total=False,
+)
+
+
+#: What caused the event.
+NoticeDeliveredEventRequest = TypedDict(
+    "NoticeDeliveredEventRequest",
+    {
+        #: API request that caused the event (null for automatic changes).
+        "id": Optional[str],
+        #: Idempotency-Key of that request.
+        "idempotency_key": Optional[str],
+    },
+    total=False,
+)
+
+
+#: notice.delivered: Your email provider reported a due_notice delivered (or accepted), from a delivery webhook you forward to Checkbox ("Your code sends"). data.object is the due_notice; proof.level is now delivered or accepted.
+NoticeDeliveredEvent = TypedDict(
+    "NoticeDeliveredEvent",
+    {
+        #: Unique identifier of the event (evt_…).
+        "id": str,
+        #: String representing the object's type. Always "event".
+        "object": Literal["event"],
+        #: Event type.
+        "type": Literal["notice.delivered"],
+        #: API version used to render data.object.
+        "api_version": str,
+        #: When the event happened. Unix timestamp in seconds.
+        "created": int,
+        #: true for live-mode objects, false for test mode (ck_test_ keys act on an isolated sandbox).
+        "livemode": bool,
+        "data": "NoticeDeliveredEventData",
+        #: Webhook deliveries not yet acknowledged.
+        "pending_webhooks": int,
+        #: What caused the event.
+        "request": "NoticeDeliveredEventRequest",
+    },
+    total=False,
+)
+
+
+NoticeBouncedEventData = TypedDict(
+    "NoticeBouncedEventData",
+    {
+        "object": "Notice",
+        #: Previous values of changed fields. (optional)
+        "previous_attributes": Dict[str, Any],
+    },
+    total=False,
+)
+
+
+#: What caused the event.
+NoticeBouncedEventRequest = TypedDict(
+    "NoticeBouncedEventRequest",
+    {
+        #: API request that caused the event (null for automatic changes).
+        "id": Optional[str],
+        #: Idempotency-Key of that request.
+        "idempotency_key": Optional[str],
+    },
+    total=False,
+)
+
+
+#: notice.bounced: Your email provider reported a due_notice bounced (hard bounce), from a delivery webhook you forward to Checkbox. The notice no longer counts: it is due again (or overdue once its window closed). data.object is the due_notice.
+NoticeBouncedEvent = TypedDict(
+    "NoticeBouncedEvent",
+    {
+        #: Unique identifier of the event (evt_…).
+        "id": str,
+        #: String representing the object's type. Always "event".
+        "object": Literal["event"],
+        #: Event type.
+        "type": Literal["notice.bounced"],
+        #: API version used to render data.object.
+        "api_version": str,
+        #: When the event happened. Unix timestamp in seconds.
+        "created": int,
+        #: true for live-mode objects, false for test mode (ck_test_ keys act on an isolated sandbox).
+        "livemode": bool,
+        "data": "NoticeBouncedEventData",
+        #: Webhook deliveries not yet acknowledged.
+        "pending_webhooks": int,
+        #: What caused the event.
+        "request": "NoticeBouncedEventRequest",
     },
     total=False,
 )
@@ -11765,13 +12019,15 @@ SiteCompliantEvent = TypedDict(
 
 
 #: Every event Checkbox delivers to webhook endpoints, discriminated by ``type``.
-WebhookEvent = Union["PlanUpdatedEvent", "TaskVerifiedEvent", "NoticeDueEvent", "NoticeOverdueEvent", "ReceiptCreatedEvent", "TestRunCompletedEvent", "TestRunFailedEvent", "SiteComplianceChangedEvent", "FindingCreatedEvent", "FindingResolvedEvent", "ScanCompletedEvent", "ScanFailedEvent", "LawChangedEvent", "CheckRecordIssuedEvent", "CertificateIssuedEvent", "CertificateLapsedEvent", "CertificateRevokedEvent", "NoticeSentEvent", "ConsentCreatedEvent", "SiteChecksPassedEvent", "SiteCompliantEvent"]
+WebhookEvent = Union["PlanUpdatedEvent", "TaskVerifiedEvent", "NoticeDueEvent", "NoticeOverdueEvent", "NoticeDeliveredEvent", "NoticeBouncedEvent", "ReceiptCreatedEvent", "TestRunCompletedEvent", "TestRunFailedEvent", "SiteComplianceChangedEvent", "FindingCreatedEvent", "FindingResolvedEvent", "ScanCompletedEvent", "ScanFailedEvent", "LawChangedEvent", "CheckRecordIssuedEvent", "CertificateIssuedEvent", "CertificateLapsedEvent", "CertificateRevokedEvent", "NoticeSentEvent", "ConsentCreatedEvent", "SiteChecksPassedEvent", "SiteCompliantEvent"]
 
 WEBHOOK_EVENT_TYPES = (
     "plan.updated",
     "task.verified",
     "notice.due",
     "notice.overdue",
+    "notice.delivered",
+    "notice.bounced",
     "receipt.created",
     "test_run.completed",
     "test_run.failed",

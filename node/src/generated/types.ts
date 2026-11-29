@@ -3055,6 +3055,56 @@ export interface UpdateNoticeSettingsParams {
   } | null;
 }
 
+/** "Your code sends": where to forward your email provider's delivery webhooks so they become proof for your due notices. */
+export interface NoticeDelivery {
+  /** String representing the object's type. */
+  object: "notice_delivery";
+  /** The site. */
+  site: string;
+  /** Where to forward each provider's delivery webhooks (secret: do not publish). null when the deployment cannot issue them. */
+  forwarding_urls: {
+    /** Paste this as the Resend webhook URL. */
+    resend: string;
+    /** Paste this as the Postmark webhook URL. */
+    postmark: string;
+    /** Paste this as the SendGrid webhook URL. */
+    sendgrid: string;
+  } | null;
+  /** Which providers have a signing secret saved (values are never returned). */
+  signing_secrets: {
+    /** A Resend signing secret is saved. */
+    resend: boolean;
+    /** A Postmark signing secret is saved. */
+    postmark: boolean;
+    /** A SendGrid signing secret is saved. */
+    sendgrid: boolean;
+  };
+  /** Forwarded events of the last 30 days per provider. */
+  recent: Array<{
+    /** Provider. */
+    provider: "resend" | "postmark" | "sendgrid";
+    /** Events of the last 30 days matched to a notice by message id. */
+    matched: number;
+    /** Events that matched no notice (other emails, or a message id never reported with markNoticeSent). */
+    unmatched: number;
+    /** The latest event. Unix timestamp in seconds. */
+    last_received: number;
+  }>;
+  /** Which provider events change a notice: delivered, accepted (Resend email.sent, SendGrid processed), bounced (hard bounces, SendGrid dropped). Complaints and delays are recorded only. */
+  events: Array<string>;
+}
+
+export interface UpdateNoticeDeliveryParams {
+  /** The site (site_…). */
+  site: string;
+  /** Resend: the endpoint's signing secret (whsec_…). null or "" removes it. */
+  resend?: string | null;
+  /** Postmark: the basic-auth user:password on the webhook URL you set in Postmark. null or "" removes it. */
+  postmark?: string | null;
+  /** SendGrid: the Signed Event Webhook verification key (base64 public key). null or "" removes it. */
+  sendgrid?: string | null;
+}
+
 /** The email for this subscriber, rendered from Checkbox's template. Ready to send only when missing_fields is empty; it then passes the preflight email check for its kind. */
 export interface RenderedNoticeEmail {
   /** Checkbox template the email was rendered from (GET /v1/notices/templates). */
@@ -3067,6 +3117,19 @@ export interface RenderedNoticeEmail {
   html: string;
   /** Merge fields Checkbox could not fill (support_contact until a support email is confirmed, cancel_url when neither the notice settings nor the site name an account page). While this is not empty the email is NOT ready to send: fill each {{field}} first, or a check of the sent copy reopens its task naming the unfilled field. */
   missing_fields: Array<string>;
+  /** The From to send it with: your brand name and your verified sending domain (notice settings), when one is verified; null otherwise (use your own From). */
+  from: string | null;
+  /** The subscriber's email address, from your billing platform. Only on retrieveDueNotice with include=recipient (looked up when you ask, never in list responses or webhook payloads, so it is not stored in event logs); null otherwise or when Checkbox has no address yet: look it up by subscriber.customer. */
+  to: string | null;
+  /** true: every merge field is filled and the email passes the content check for its kind (check.status ready). Send it as is. false: see missing_fields and check.failing. */
+  ready: boolean;
+  /** The content check of this rendered email, run before Checkbox offers it. */
+  check: {
+    /** ready: passes the content check (POST /v1/checks/email) for its kind; missing_fields: a merge field is unfilled; fails_check: a required element is missing (check.failing); not_checked: no price on record to check against. */
+    status: "ready" | "missing_fields" | "fails_check" | "not_checked";
+    /** Titles of the failing checks. */
+    failing: Array<string>;
+  };
 }
 
 /** The proof that a notice was sent, and how strong it is. */
@@ -3096,9 +3159,24 @@ export interface NoticeProof {
   reopened: {
     /** When it was reopened. Unix timestamp in seconds. */
     at: number;
-    /** reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element. */
-    reason: "reported_unconfirmed" | "copy_incomplete";
+    /** reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook). */
+    reason: "reported_unconfirmed" | "copy_incomplete" | "bounced";
   } | null;
+  /** Delivery events from your email provider matched to this notice by provider_message_id ("Your code sends": forward Resend, Postmark or SendGrid webhooks to the URL from retrieveNoticeDelivery), oldest first. */
+  events: Array<{
+    /** The provider whose webhook you forwarded. */
+    provider: "resend" | "postmark" | "sendgrid";
+    /** accepted / delivered / bounced change proof.level; complained and delayed are recorded only. */
+    event: "accepted" | "delivered" | "bounced" | "complained" | "delayed";
+    /** When the provider says it happened. Unix timestamp in seconds. */
+    at: number;
+    /** When Checkbox received the forwarded webhook. Unix timestamp in seconds. */
+    received: number;
+    /** true: the provider's own signature was checked with the signing secret you saved (updateNoticeDelivery). false: accepted on the secret forwarding URL alone. */
+    verified: boolean;
+    /** Bounce or complaint detail from the provider (never an address). */
+    detail: string | null;
+  }>;
 }
 
 /** An email the merchant owes a subscriber, legally required (required: true) or recommended ("You send" mode): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent. */
@@ -3150,6 +3228,8 @@ export interface DueNotice {
   requirement_ids: Array<string>;
   /** Citations of those requirements. */
   citations: Array<string>;
+  /** Version of Checkbox's rules that computed the window and the email (kept with the notice's record). */
+  rules_version: string;
   email: RenderedNoticeEmail;
   /** This notice's own BCC address (it carries a secret token: do not publish it). BCC it when you send the email: Checkbox marks this notice sent with the copy as evidence. A copy that arrives before window_start does not count. */
   bcc: string;
@@ -3163,6 +3243,8 @@ export interface DueNotice {
     late: boolean;
     /** Your email provider's message id, when given. */
     provider_message_id: string | null;
+    /** The email provider you named with the message id (resend, postmark, sendgrid, ses, mailgun, other). */
+    provider: string | null;
     /** Evidence record of the BCC copy (ev_…), when matched by BCC. */
     evidence: string | null;
   } | null;
@@ -3293,8 +3375,10 @@ export interface CheckNoticeTemplateParams {
 }
 
 export interface MarkNoticeSentParams {
-  /** Your email provider's message id (Resend / Postmark / SES), stored as proof. */
+  /** Your email provider's message id (the id Resend, Postmark or SendGrid returned for this email), stored with the record. Forwarded delivery webhooks for this id then upgrade proof.level to accepted or delivered (retrieveNoticeDelivery). */
   provider_message_id?: string;
+  /** The email provider the message id belongs to (resend, postmark, sendgrid, ses, mailgun, other). */
+  provider?: "resend" | "postmark" | "sendgrid" | "ses" | "mailgun" | "other";
   /** When it was sent (unix seconds). Default: now. A time after the window closed records the notice as sent late; a time before window_start is refused (too early to count), and so is a time before an overdue notice became overdue. */
   sent_at?: number;
 }
@@ -5916,7 +6000,7 @@ export interface Event {
   id: string;
   /** String representing the object's type. Always "event". */
   object: "event";
-  /** Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
+  /** Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
   type: string;
   /** API version used to render data.object. */
   api_version: string;
@@ -6334,6 +6418,12 @@ export interface ListNoticeSendsParams {
   include_samples?: "true" | "false";
 }
 
+/** Parameters of `noticeDeliveries.retrieve()` (retrieveNoticeDelivery). */
+export interface RetrieveNoticeDeliveryParams {
+  /** The site (site_…). */
+  site: string;
+}
+
 /** Parameters of `notices.listDue()` (listDueNotices). */
 export interface ListDueNoticesParams {
   /** Number of objects to return, 1-100 (default 10). */
@@ -6356,6 +6446,12 @@ export interface ListDueNoticesParams {
 export interface ListNoticeTemplatesParams {
   /** Site (site_…) whose BCC addresses to include. */
   site?: string;
+}
+
+/** Parameters of `notices.retrieve()` (retrieveDueNotice). */
+export interface RetrieveDueNoticeParams {
+  /** recipient: also return email.to, the subscriber's address from your billing platform (looked up for this request only). */
+  include?: "recipient";
 }
 
 /** Parameters of `noticeCohorts.list()` (listNoticeCohorts). */
@@ -6595,7 +6691,7 @@ export interface RetrieveTestRunParams {
 export interface CreateWebhookEndpointParams {
   /** HTTPS URL. */
   url: string;
-  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
+  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
   enabled_events: Array<string>;
   /** Description. */
   description?: string;
@@ -6617,7 +6713,7 @@ export interface ListWebhookEndpointsParams {
 export interface UpdateWebhookEndpointParams {
   /** HTTPS URL. */
   url?: string;
-  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
+  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
   enabled_events?: Array<string>;
   /** Description (null clears it). */
   description?: string | null;
@@ -6685,6 +6781,28 @@ export type NoticeDueEvent = Event & {
 export type NoticeOverdueEvent = Event & {
   /** Event type. */
   type?: "notice.overdue";
+  data?: {
+    object: Notice;
+    /** Previous values of changed fields. */
+    previous_attributes?: Record<string, unknown>;
+  };
+};
+
+/** `notice.delivered`: Your email provider reported a due_notice delivered (or accepted), from a delivery webhook you forward to Checkbox ("Your code sends"). data.object is the due_notice; proof.level is now delivered or accepted. */
+export type NoticeDeliveredEvent = Event & {
+  /** Event type. */
+  type?: "notice.delivered";
+  data?: {
+    object: Notice;
+    /** Previous values of changed fields. */
+    previous_attributes?: Record<string, unknown>;
+  };
+};
+
+/** `notice.bounced`: Your email provider reported a due_notice bounced (hard bounce), from a delivery webhook you forward to Checkbox. The notice no longer counts: it is due again (or overdue once its window closed). data.object is the due_notice. */
+export type NoticeBouncedEvent = Event & {
+  /** Event type. */
+  type?: "notice.bounced";
   data?: {
     object: Notice;
     /** Previous values of changed fields. */
@@ -6885,6 +7003,8 @@ export type WebhookEvent =
   | TaskVerifiedEvent
   | NoticeDueEvent
   | NoticeOverdueEvent
+  | NoticeDeliveredEvent
+  | NoticeBouncedEvent
   | ReceiptCreatedEvent
   | TestRunCompletedEvent
   | TestRunFailedEvent
@@ -6904,7 +7024,7 @@ export type WebhookEvent =
   | SiteCompliantEvent;
 
 /** Every webhook event type. */
-export const WEBHOOK_EVENT_TYPES = ["plan.updated","task.verified","notice.due","notice.overdue","receipt.created","test_run.completed","test_run.failed","site.compliance_changed","finding.created","finding.resolved","scan.completed","scan.failed","law.changed","check_record.issued","certificate.issued","certificate.lapsed","certificate.revoked","notice.sent","consent.created","site.checks_passed","site.compliant"] as const;
+export const WEBHOOK_EVENT_TYPES = ["plan.updated","task.verified","notice.due","notice.overdue","notice.delivered","notice.bounced","receipt.created","test_run.completed","test_run.failed","site.compliance_changed","finding.created","finding.resolved","scan.completed","scan.failed","law.changed","check_record.issued","certificate.issued","certificate.lapsed","certificate.revoked","notice.sent","consent.created","site.checks_passed","site.compliant"] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
 // ---- Errors ----------------------------------------------------------------------------------------------------

@@ -2861,10 +2861,11 @@ const markNoticeSent: ToolDef = {
   name: 'mark_notice_sent',
   title: 'Mark a required email as sent (or missed)',
   description:
-    'Records that the merchant sent a due notice (ntd_…), optionally with the email provider\'s message id: a reported send, which counts only until window end + 6 h unless a copy reaches the notice\'s bcc address (BCC it). Idempotent. Only call after the email was sent: a send before the window opens is refused. For an overdue notice that was not and will not be sent, pass missed: true (with a reason) instead: it is recorded as missed, no send is attested.',
+    'Records that the merchant sent a due notice (ntd_…), optionally with the provider\'s message id: a reported send, counted only until window end + 6 h unless a copy reaches the notice\'s bcc address. Idempotent. Only call after the email was sent: a send before the window opens is refused. For an overdue notice that was not and will not be sent, pass missed: true (with a reason) instead: it is recorded as missed, no send is attested.',
   input: {
     notice: z.string().max(100).describe('Due notice id (ntd_…).'),
-    provider_message_id: z.string().max(500).optional().describe('The email provider\'s message id (Resend / Postmark / SES).'),
+    provider_message_id: z.string().max(500).optional().describe('Message id your provider returned.'),
+    provider: z.enum(['resend', 'postmark', 'sendgrid', 'ses', 'mailgun', 'other']).optional().describe('Provider of that id.'),
     sent_at: z.number().int().optional().describe('When it was sent (unix seconds); default now.'),
     missed: z.boolean().optional().describe('true: record an overdue notice as NOT sent (markNoticeMissed) instead of sent.'),
     reason: z.string().max(500).optional().describe('With missed: why it was not sent.'),
@@ -2876,7 +2877,7 @@ const markNoticeSent: ToolDef = {
       const d = await api.request<DueNoticeLite>('POST', `/v1/notices/${enc(String(args.notice))}/missed`, { body: pick(args, ['reason']) });
       return { headline: `${d.id} recorded as missed.`, notes: [dueLine(d)], data: d };
     }
-    const d = await api.request<DueNoticeLite>('POST', `/v1/notices/${enc(String(args.notice))}/sent`, { body: pick(args, ['provider_message_id', 'sent_at']) });
+    const d = await api.request<DueNoticeLite>('POST', `/v1/notices/${enc(String(args.notice))}/sent`, { body: pick(args, ['provider_message_id', 'provider', 'sent_at']) });
     return { headline: `${d.id} marked sent.`, notes: [dueLine(d)], data: d };
   },
 };

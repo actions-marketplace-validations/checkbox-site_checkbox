@@ -14140,6 +14140,199 @@
           }
         }
       },
+      "NoticeDelivery": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "notice_delivery"
+            ],
+            "description": "String representing the object's type.",
+            "example": "notice_delivery"
+          },
+          "site": {
+            "type": "string",
+            "description": "The site.",
+            "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+          },
+          "forwarding_urls": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "resend": {
+                "type": "string",
+                "description": "Paste this as the Resend webhook URL.",
+                "example": "https://app.checkbox.site/webhooks/notices/delivery/0f8e…/resend/3a9c…"
+              },
+              "postmark": {
+                "type": "string",
+                "description": "Paste this as the Postmark webhook URL.",
+                "example": "https://app.checkbox.site/webhooks/notices/delivery/0f8e…/postmark/3a9c…"
+              },
+              "sendgrid": {
+                "type": "string",
+                "description": "Paste this as the SendGrid webhook URL.",
+                "example": "https://app.checkbox.site/webhooks/notices/delivery/0f8e…/sendgrid/3a9c…"
+              }
+            },
+            "required": [
+              "resend",
+              "postmark",
+              "sendgrid"
+            ],
+            "description": "Where to forward each provider's delivery webhooks (secret: do not publish). null when the deployment cannot issue them.",
+            "example": {
+              "resend": "https://app.checkbox.site/webhooks/notices/delivery/…/resend/…",
+              "postmark": "…",
+              "sendgrid": "…"
+            }
+          },
+          "signing_secrets": {
+            "type": "object",
+            "properties": {
+              "resend": {
+                "type": "boolean",
+                "description": "A Resend signing secret is saved.",
+                "example": false
+              },
+              "postmark": {
+                "type": "boolean",
+                "description": "A Postmark signing secret is saved.",
+                "example": false
+              },
+              "sendgrid": {
+                "type": "boolean",
+                "description": "A SendGrid signing secret is saved.",
+                "example": false
+              }
+            },
+            "required": [
+              "resend",
+              "postmark",
+              "sendgrid"
+            ],
+            "description": "Which providers have a signing secret saved (values are never returned).",
+            "example": {
+              "resend": true,
+              "postmark": false,
+              "sendgrid": false
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "resend",
+                    "postmark",
+                    "sendgrid"
+                  ],
+                  "description": "Provider.",
+                  "example": "resend"
+                },
+                "matched": {
+                  "type": "integer",
+                  "description": "Events of the last 30 days matched to a notice by message id.",
+                  "example": 12
+                },
+                "unmatched": {
+                  "type": "integer",
+                  "description": "Events that matched no notice (other emails, or a message id never reported with markNoticeSent).",
+                  "example": 40
+                },
+                "last_received": {
+                  "type": "integer",
+                  "description": "The latest event. Unix timestamp in seconds.",
+                  "example": 1793318400
+                }
+              },
+              "required": [
+                "provider",
+                "matched",
+                "unmatched",
+                "last_received"
+              ]
+            },
+            "description": "Forwarded events of the last 30 days per provider.",
+            "example": [
+              {
+                "provider": "resend",
+                "matched": 12,
+                "unmatched": 40,
+                "last_received": 1793318400
+              }
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Which provider events change a notice: delivered, accepted (Resend email.sent, SendGrid processed), bounced (hard bounces, SendGrid dropped). Complaints and delays are recorded only.",
+            "example": [
+              "delivered",
+              "accepted",
+              "bounced"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "site",
+          "forwarding_urls",
+          "signing_secrets",
+          "recent",
+          "events"
+        ],
+        "description": "\"Your code sends\": where to forward your email provider's delivery webhooks so they become proof for your due notices."
+      },
+      "UpdateNoticeDeliveryParams": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The site (site_…).",
+            "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+          },
+          "resend": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Resend: the endpoint's signing secret (whsec_…). null or \"\" removes it.",
+            "example": null
+          },
+          "postmark": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Postmark: the basic-auth user:password on the webhook URL you set in Postmark. null or \"\" removes it.",
+            "example": null
+          },
+          "sendgrid": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "SendGrid: the Signed Event Webhook verification key (base64 public key). null or \"\" removes it.",
+            "example": null
+          }
+        },
+        "required": [
+          "site"
+        ]
+      },
       "RenderedNoticeEmail": {
         "type": "object",
         "properties": {
@@ -14170,6 +14363,60 @@
             },
             "description": "Merge fields Checkbox could not fill (support_contact until a support email is confirmed, cancel_url when neither the notice settings nor the site name an account page). While this is not empty the email is NOT ready to send: fill each {{field}} first, or a check of the sent copy reopens its task naming the unfilled field.",
             "example": []
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The From to send it with: your brand name and your verified sending domain (notice settings), when one is verified; null otherwise (use your own From).",
+            "example": "Acme Coffee <notices@acme.example>"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The subscriber's email address, from your billing platform. Only on retrieveDueNotice with include=recipient (looked up when you ask, never in list responses or webhook payloads, so it is not stored in event logs); null otherwise or when Checkbox has no address yet: look it up by subscriber.customer.",
+            "example": null
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "true: every merge field is filled and the email passes the content check for its kind (check.status ready). Send it as is. false: see missing_fields and check.failing.",
+            "example": true
+          },
+          "check": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "missing_fields",
+                  "fails_check",
+                  "not_checked"
+                ],
+                "description": "ready: passes the content check (POST /v1/checks/email) for its kind; missing_fields: a merge field is unfilled; fails_check: a required element is missing (check.failing); not_checked: no price on record to check against.",
+                "example": "ready"
+              },
+              "failing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Titles of the failing checks.",
+                "example": []
+              }
+            },
+            "required": [
+              "status",
+              "failing"
+            ],
+            "description": "The content check of this rendered email, run before Checkbox offers it.",
+            "example": {
+              "status": "ready",
+              "failing": []
+            }
           }
         },
         "required": [
@@ -14177,7 +14424,11 @@
           "subject",
           "text",
           "html",
-          "missing_fields"
+          "missing_fields",
+          "from",
+          "to",
+          "ready",
+          "check"
         ],
         "description": "The email for this subscriber, rendered from Checkbox's template. Ready to send only when missing_fields is empty; it then passes the preflight email check for its kind."
       },
@@ -14292,9 +14543,10 @@
                 "type": "string",
                 "enum": [
                   "reported_unconfirmed",
-                  "copy_incomplete"
+                  "copy_incomplete",
+                  "bounced"
                 ],
-                "description": "reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element.",
+                "description": "reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook).",
                 "example": "reported_unconfirmed"
               }
             },
@@ -14307,6 +14559,78 @@
               "at": 1793318400,
               "reason": "reported_unconfirmed"
             }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "resend",
+                    "postmark",
+                    "sendgrid"
+                  ],
+                  "description": "The provider whose webhook you forwarded.",
+                  "example": "resend"
+                },
+                "event": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "delivered",
+                    "bounced",
+                    "complained",
+                    "delayed"
+                  ],
+                  "description": "accepted / delivered / bounced change proof.level; complained and delayed are recorded only.",
+                  "example": "delivered"
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "When the provider says it happened. Unix timestamp in seconds.",
+                  "example": 1793318400
+                },
+                "received": {
+                  "type": "integer",
+                  "description": "When Checkbox received the forwarded webhook. Unix timestamp in seconds.",
+                  "example": 1793318400
+                },
+                "verified": {
+                  "type": "boolean",
+                  "description": "true: the provider's own signature was checked with the signing secret you saved (updateNoticeDelivery). false: accepted on the secret forwarding URL alone.",
+                  "example": true
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Bounce or complaint detail from the provider (never an address).",
+                  "example": null
+                }
+              },
+              "required": [
+                "provider",
+                "event",
+                "at",
+                "received",
+                "verified",
+                "detail"
+              ]
+            },
+            "description": "Delivery events from your email provider matched to this notice by provider_message_id (\"Your code sends\": forward Resend, Postmark or SendGrid webhooks to the URL from retrieveNoticeDelivery), oldest first.",
+            "example": [
+              {
+                "provider": "resend",
+                "event": "delivered",
+                "at": 1793318400,
+                "received": 1793318400,
+                "verified": true,
+                "detail": null
+              }
+            ]
           }
         },
         "required": [
@@ -14315,7 +14639,8 @@
           "counts",
           "reported_counts_until",
           "copies",
-          "reopened"
+          "reopened",
+          "events"
         ],
         "description": "The proof that a notice was sent, and how strong it is."
       },
@@ -14501,6 +14826,11 @@
               "Cal. Bus. & Prof. Code § 17602(a)(3)"
             ]
           },
+          "rules_version": {
+            "type": "string",
+            "description": "Version of Checkbox's rules that computed the window and the email (kept with the notice's record).",
+            "example": "2026.11.1"
+          },
           "email": {
             "$ref": "#/components/schemas/RenderedNoticeEmail"
           },
@@ -14543,6 +14873,14 @@
                 "description": "Your email provider's message id, when given.",
                 "example": "re_9f8e7d6c"
               },
+              "provider": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The email provider you named with the message id (resend, postmark, sendgrid, ses, mailgun, other).",
+                "example": "resend"
+              },
               "evidence": {
                 "type": [
                   "string",
@@ -14557,6 +14895,7 @@
               "source",
               "late",
               "provider_message_id",
+              "provider",
               "evidence"
             ],
             "description": "The send that closed it; null until then. Its strength is in proof.",
@@ -14565,6 +14904,7 @@
               "source": "bcc",
               "late": false,
               "provider_message_id": "re_9f8e7d6c",
+              "provider": "resend",
               "evidence": null
             }
           },
@@ -14652,6 +14992,7 @@
           "jurisdictions",
           "requirement_ids",
           "citations",
+          "rules_version",
           "email",
           "bcc",
           "sent",
@@ -14713,12 +15054,20 @@
                 "citations": [
                   "Cal. Bus. & Prof. Code § 17602(a)(3)"
                 ],
+                "rules_version": "2026.11.1",
                 "email": {
                   "template_id": "trial_ending.v1",
                   "subject": "Your Acme Coffee free trial ends on November 19, 2026",
                   "text": "Hi Alex,\n\nYour free trial ends on November 19, 2026. …",
                   "html": "<div …><p …>Hi Alex,</p>…</div>",
-                  "missing_fields": []
+                  "missing_fields": [],
+                  "from": "Acme Coffee <notices@acme.example>",
+                  "to": null,
+                  "ready": true,
+                  "check": {
+                    "status": "ready",
+                    "failing": []
+                  }
                 },
                 "bcc": "k_3f9a1c2e+trial_ending.9f8e7d6c5b4a39281706f5e4d3c2b1a0@inbound.checkbox.site",
                 "sent": {
@@ -14726,6 +15075,7 @@
                   "source": "bcc",
                   "late": false,
                   "provider_message_id": "re_9f8e7d6c",
+                  "provider": "resend",
                   "evidence": null
                 },
                 "proof": {
@@ -14745,7 +15095,17 @@
                   "reopened": {
                     "at": 1793318400,
                     "reason": "reported_unconfirmed"
-                  }
+                  },
+                  "events": [
+                    {
+                      "provider": "resend",
+                      "event": "delivered",
+                      "at": 1793318400,
+                      "received": 1793318400,
+                      "verified": true,
+                      "detail": null
+                    }
+                  ]
                 },
                 "missed": {
                   "at": 1793318400,
@@ -15190,8 +15550,21 @@
           "provider_message_id": {
             "type": "string",
             "maxLength": 500,
-            "description": "Your email provider's message id (Resend / Postmark / SES), stored as proof.",
+            "description": "Your email provider's message id (the id Resend, Postmark or SendGrid returned for this email), stored with the record. Forwarded delivery webhooks for this id then upgrade proof.level to accepted or delivered (retrieveNoticeDelivery).",
             "example": "re_9f8e7d6c5b4a"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "resend",
+              "postmark",
+              "sendgrid",
+              "ses",
+              "mailgun",
+              "other"
+            ],
+            "description": "The email provider the message id belongs to (resend, postmark, sendgrid, ses, mailgun, other).",
+            "example": "resend"
           },
           "sent_at": {
             "type": "integer",
@@ -27471,7 +27844,7 @@
           },
           "type": {
             "type": "string",
-            "description": "Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.",
+            "description": "Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.",
             "example": "finding.created"
           },
           "api_version": {
@@ -33587,6 +33960,163 @@
         }
       }
     },
+    "/v1/notices/delivery": {
+      "get": {
+        "operationId": "retrieveNoticeDelivery",
+        "summary": "Retrieve delivery webhook forwarding",
+        "description": "\"Your code sends\": your code sends each due notice (email from notice.due or retrieveDueNotice) with your own provider and calls markNoticeSent with provider and provider_message_id. Forward that provider's delivery webhooks (Resend, Postmark, SendGrid) to the forwarding_urls here, as they are: delivered and accepted events upgrade the notice's proof.level, a hard bounce reopens it. Save the provider's signing secret (updateNoticeDelivery) so Checkbox checks its signature; without one, events count on the secret URL alone (verified: false).",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "The site (site_…).",
+              "example": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+            },
+            "required": true,
+            "name": "site",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeDelivery"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "updateNoticeDelivery",
+        "summary": "Save provider signing secrets",
+        "description": "Saves (or, with null, removes) the signing secret Checkbox checks forwarded delivery webhooks with: Resend's endpoint signing secret (whsec_…), the basic-auth user:password on your Postmark webhook URL, SendGrid's Signed Event Webhook verification key. Stored encrypted and never returned; once saved, a forwarded webhook with a missing or wrong signature is refused (401).",
+        "tags": [
+          "Notices"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "basicAuth": []
+          }
+        ],
+        "x-checkbox-scope": "notices:write",
+        "x-checkbox-idempotent": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "API version (date). Defaults to the version your account is pinned to. Known: 2026-10-30.",
+              "example": "2026-10-30"
+            },
+            "required": false,
+            "name": "Checkbox-Version",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "Makes the POST safe to retry: the same key and body within 24 hours return the stored response.",
+              "example": "7f8c3b0e-setup-site-1"
+            },
+            "required": false,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoticeDeliveryParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeDelivery"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error. See error.code (stable) and error.next_action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/notices/due": {
       "get": {
         "operationId": "listDueNotices",
@@ -33902,6 +34432,19 @@
             "required": true,
             "name": "notice",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recipient"
+              ],
+              "description": "recipient: also return email.to, the subscriber's address from your billing platform (looked up for this request only).",
+              "example": "recipient"
+            },
+            "required": false,
+            "name": "include",
+            "in": "query"
           },
           {
             "schema": {
@@ -39005,7 +39548,7 @@
                     },
                     "minItems": 1,
                     "maxItems": 50,
-                    "description": "Event types to send, or [\"*\"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.",
+                    "description": "Event types to send, or [\"*\"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.",
                     "example": [
                       "finding.created",
                       "site.compliance_changed"
@@ -39309,7 +39852,7 @@
                     },
                     "minItems": 1,
                     "maxItems": 50,
-                    "description": "Event types to send, or [\"*\"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.",
+                    "description": "Event types to send, or [\"*\"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified.",
                     "example": [
                       "finding.created",
                       "site.compliance_changed"
@@ -40285,6 +40828,160 @@
                         ],
                         "description": "Event type.",
                         "example": "notice.overdue"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "$ref": "#/components/schemas/Notice"
+                          },
+                          "previous_attributes": {
+                            "type": "object",
+                            "additionalProperties": {},
+                            "description": "Previous values of changed fields.",
+                            "example": {}
+                          }
+                        },
+                        "required": [
+                          "object"
+                        ],
+                        "example": {
+                          "object": {
+                            "id": "ntc_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b",
+                            "object": "notice",
+                            "livemode": false,
+                            "site": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b",
+                            "kind": "renewal_reminder",
+                            "status": "sent",
+                            "platform": "stripe",
+                            "subscription": "sub_1Q…",
+                            "recipient": "j***@example.com",
+                            "subject": "Your Acme Coffee Club subscription renews on 1 December",
+                            "sent": 1793318400,
+                            "late": false,
+                            "evidence": "ev_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+                          },
+                          "previous_attributes": {}
+                        }
+                      }
+                    }
+                  }
+                ],
+                "description": "Something that happened in the account. Delivered to webhook endpoints and listed by listEvents (kept 30 days)."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return any 2xx status to acknowledge the event."
+          }
+        }
+      }
+    },
+    "notice.delivered": {
+      "post": {
+        "operationId": "webhook_notice_delivered",
+        "summary": "notice.delivered",
+        "description": "Your email provider reported a due_notice delivered (or accepted), from a delivery webhook you forward to Checkbox (\"Your code sends\"). data.object is the due_notice; proof.level is now delivered or accepted.",
+        "tags": [
+          "Webhooks"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "notice.delivered"
+                        ],
+                        "description": "Event type.",
+                        "example": "notice.delivered"
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "$ref": "#/components/schemas/Notice"
+                          },
+                          "previous_attributes": {
+                            "type": "object",
+                            "additionalProperties": {},
+                            "description": "Previous values of changed fields.",
+                            "example": {}
+                          }
+                        },
+                        "required": [
+                          "object"
+                        ],
+                        "example": {
+                          "object": {
+                            "id": "ntc_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b",
+                            "object": "notice",
+                            "livemode": false,
+                            "site": "site_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b",
+                            "kind": "renewal_reminder",
+                            "status": "sent",
+                            "platform": "stripe",
+                            "subscription": "sub_1Q…",
+                            "recipient": "j***@example.com",
+                            "subject": "Your Acme Coffee Club subscription renews on 1 December",
+                            "sent": 1793318400,
+                            "late": false,
+                            "evidence": "ev_3f9a1c2e7b4d4e0f9a8b7c6d5e4f3a2b"
+                          },
+                          "previous_attributes": {}
+                        }
+                      }
+                    }
+                  }
+                ],
+                "description": "Something that happened in the account. Delivered to webhook endpoints and listed by listEvents (kept 30 days)."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return any 2xx status to acknowledge the event."
+          }
+        }
+      }
+    },
+    "notice.bounced": {
+      "post": {
+        "operationId": "webhook_notice_bounced",
+        "summary": "notice.bounced",
+        "description": "Your email provider reported a due_notice bounced (hard bounce), from a delivery webhook you forward to Checkbox. The notice no longer counts: it is due again (or overdue once its window closed). data.object is the due_notice.",
+        "tags": [
+          "Webhooks"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "notice.bounced"
+                        ],
+                        "description": "Event type.",
+                        "example": "notice.bounced"
                       },
                       "data": {
                         "type": "object",

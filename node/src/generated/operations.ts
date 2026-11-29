@@ -958,6 +958,40 @@ export const OPERATIONS = {
     paginated: false,
     summary: "Update notice settings",
   },
+  retrieveNoticeDelivery: {
+    operationId: "retrieveNoticeDelivery",
+    namespace: "noticeDeliveries",
+    method: "retrieve",
+    httpMethod: "GET",
+    path: "/v1/notices/delivery",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Retrieve delivery webhook forwarding",
+  },
+  updateNoticeDelivery: {
+    operationId: "updateNoticeDelivery",
+    namespace: "noticeDeliveries",
+    method: "update",
+    httpMethod: "POST",
+    path: "/v1/notices/delivery",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Save provider signing secrets",
+  },
   listDueNotices: {
     operationId: "listDueNotices",
     namespace: "notices",
@@ -1016,7 +1050,7 @@ export const OPERATIONS = {
     httpMethod: "GET",
     path: "/v1/notices/{notice}",
     pathParams: ["notice"],
-    queryParams: [],
+    queryParams: ["include"],
     body: false,
     idempotent: false,
     auth: true,
@@ -2177,10 +2211,12 @@ export interface OperationTypes {
   listNoticeSends: { args: { site: string } & T.ListNoticeSendsParams; response: T.NoticeSendList };
   retrieveNoticeSettings: { args: { site: string }; response: T.NoticeSettings };
   updateNoticeSettings: { args: { site: string } & T.UpdateNoticeSettingsParams; response: T.NoticeSettings };
+  retrieveNoticeDelivery: { args: T.RetrieveNoticeDeliveryParams; response: T.NoticeDelivery };
+  updateNoticeDelivery: { args: T.UpdateNoticeDeliveryParams; response: T.NoticeDelivery };
   listDueNotices: { args: T.ListDueNoticesParams; response: T.DueNoticeList };
   listNoticeTemplates: { args: T.ListNoticeTemplatesParams; response: T.NoticeTemplateList };
   checkNoticeTemplate: { args: T.CheckNoticeTemplateParams; response: T.NoticeTemplateCheck };
-  retrieveDueNotice: { args: { notice: string }; response: T.DueNotice };
+  retrieveDueNotice: { args: { notice: string } & T.RetrieveDueNoticeParams; response: T.DueNotice };
   markNoticeSent: { args: { notice: string } & T.MarkNoticeSentParams; response: T.DueNotice };
   markNoticeMissed: { args: { notice: string } & T.MarkNoticeMissedParams; response: T.DueNotice };
   listNoticeCohorts: { args: T.ListNoticeCohortsParams; response: T.NoticeCohortList };
@@ -2985,6 +3021,32 @@ export class NoticeSettingsResource extends Resource {
 
 }
 
+/** `checkbox.noticeDeliveries` */
+export class NoticeDeliveriesResource extends Resource {
+  /**
+   * Retrieve delivery webhook forwarding.
+   *
+   * "Your code sends": your code sends each due notice (email from notice.due or retrieveDueNotice) with your own provider and calls markNoticeSent with provider and provider_message_id. Forward that provider's delivery webhooks (Resend, Postmark, SendGrid) to the forwarding_urls here, as they are: delivered and accepted events upgrade the notice's proof.level, a hard bounce reopens it. Save the provider's signing secret (updateNoticeDelivery) so Checkbox checks its signature; without one, events count on the secret URL alone (verified: false).
+   *
+   * @see GET /v1/notices/delivery (operation `retrieveNoticeDelivery`, scope `notices:read`)
+   */
+  retrieve(params: T.RetrieveNoticeDeliveryParams, options?: RequestOptions): Promise<T.NoticeDelivery> {
+    return this._request(OPERATIONS.retrieveNoticeDelivery, [], params, options) as Promise<T.NoticeDelivery>;
+  }
+
+  /**
+   * Save provider signing secrets.
+   *
+   * Saves (or, with null, removes) the signing secret Checkbox checks forwarded delivery webhooks with: Resend's endpoint signing secret (whsec_…), the basic-auth user:password on your Postmark webhook URL, SendGrid's Signed Event Webhook verification key. Stored encrypted and never returned; once saved, a forwarded webhook with a missing or wrong signature is refused (401).
+   *
+   * @see POST /v1/notices/delivery (operation `updateNoticeDelivery`, scope `notices:write`)
+   */
+  update(params: T.UpdateNoticeDeliveryParams, options?: RequestOptions): Promise<T.NoticeDelivery> {
+    return this._request(OPERATIONS.updateNoticeDelivery, [], params, options) as Promise<T.NoticeDelivery>;
+  }
+
+}
+
 /** `checkbox.notices` */
 export class NoticesResource extends Resource {
   /**
@@ -3028,8 +3090,8 @@ export class NoticesResource extends Resource {
    * @param notice Unique identifier of the due notice (ntd_…).
    * @see GET /v1/notices/{notice} (operation `retrieveDueNotice`, scope `notices:read`)
    */
-  retrieve(notice: string, options?: RequestOptions): Promise<T.DueNotice> {
-    return this._request(OPERATIONS.retrieveDueNotice, [notice], undefined, options) as Promise<T.DueNotice>;
+  retrieve(notice: string, params?: T.RetrieveDueNoticeParams, options?: RequestOptions): Promise<T.DueNotice> {
+    return this._request(OPERATIONS.retrieveDueNotice, [notice], params, options) as Promise<T.DueNotice>;
   }
 
   /**
@@ -3890,6 +3952,7 @@ export const RESOURCES = {
   certificates: CertificatesResource,
   noticeSends: NoticeSendsResource,
   noticeSettings: NoticeSettingsResource,
+  noticeDeliveries: NoticeDeliveriesResource,
   notices: NoticesResource,
   noticeCohorts: NoticeCohortsResource,
   noticePlans: NoticePlansResource,

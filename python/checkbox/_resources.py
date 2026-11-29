@@ -962,6 +962,40 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
         "paginated": False,
         "summary": "Update notice settings",
     },
+    "retrieveNoticeDelivery": {
+        "operation_id": "retrieveNoticeDelivery",
+        "namespace": "notice_deliveries",
+        "method": "retrieve",
+        "http_method": "GET",
+        "path": "/v1/notices/delivery",
+        "path_params": (),
+        "query_params": ("site", ),
+        "body": False,
+        "idempotent": False,
+        "auth": True,
+        "scope": "notices:read",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Retrieve delivery webhook forwarding",
+    },
+    "updateNoticeDelivery": {
+        "operation_id": "updateNoticeDelivery",
+        "namespace": "notice_deliveries",
+        "method": "update",
+        "http_method": "POST",
+        "path": "/v1/notices/delivery",
+        "path_params": (),
+        "query_params": (),
+        "body": True,
+        "idempotent": True,
+        "auth": True,
+        "scope": "notices:write",
+        "response": "json",
+        "list": False,
+        "paginated": False,
+        "summary": "Save provider signing secrets",
+    },
     "listDueNotices": {
         "operation_id": "listDueNotices",
         "namespace": "notices",
@@ -1020,7 +1054,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
         "http_method": "GET",
         "path": "/v1/notices/{notice}",
         "path_params": ("notice", ),
-        "query_params": (),
+        "query_params": ("include", ),
         "body": False,
         "idempotent": False,
         "auth": True,
@@ -2756,6 +2790,32 @@ class NoticeSettingsResource(Resource):
         return self._call("updateNoticeSettings", (site, ), params, kwargs, request_options)  # type: ignore[no-any-return]
 
 
+class NoticeDeliveriesResource(Resource):
+    """``checkbox.notice_deliveries``"""
+
+    def retrieve(self, params: Optional["types.RetrieveNoticeDeliveryParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeDelivery":
+        """Retrieve delivery webhook forwarding.
+
+        "Your code sends": your code sends each due notice (email from notice.due or retrieveDueNotice) with your own provider and calls markNoticeSent with provider and provider_message_id. Forward that provider's delivery webhooks (Resend, Postmark, SendGrid) to the forwarding_urls here, as they are: delivered and accepted events upgrade the notice's proof.level, a hard bounce reopens it. Save the provider's signing secret (updateNoticeDelivery) so Checkbox checks its signature; without one, events count on the secret URL alone (verified: false).
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``GET /v1/notices/delivery`` (operation ``retrieveNoticeDelivery``, scope ``notices:read``).
+        """
+        return self._call("retrieveNoticeDelivery", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+    def update(self, params: Optional["types.UpdateNoticeDeliveryParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeDelivery":
+        """Save provider signing secrets.
+
+        Saves (or, with null, removes) the signing secret Checkbox checks forwarded delivery webhooks with: Resend's endpoint signing secret (whsec_…), the basic-auth user:password on your Postmark webhook URL, SendGrid's Signed Event Webhook verification key. Stored encrypted and never returned; once saved, a forwarded webhook with a missing or wrong signature is refused (401).
+
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
+        ``POST /v1/notices/delivery`` (operation ``updateNoticeDelivery``, scope ``notices:write``).
+        """
+        return self._call("updateNoticeDelivery", (), params, kwargs, request_options)  # type: ignore[no-any-return]
+
+
 class NoticesResource(Resource):
     """``checkbox.notices``"""
 
@@ -2792,14 +2852,16 @@ class NoticesResource(Resource):
         """
         return self._call("checkNoticeTemplate", (), params, kwargs, request_options)  # type: ignore[no-any-return]
 
-    def retrieve(self, notice: str, /, *, request_options: Optional[RequestOptions] = None) -> "types.DueNotice":
+    def retrieve(self, notice: str, params: Optional["types.RetrieveDueNoticeParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.DueNotice":
         """Retrieve a due notice.
 
         One notice you owe a subscriber, with its window, recommended send date, email (ready to send once email.missing_fields is empty), BCC address and send status.
 
+        Parameters can be given as a dict (positional) or as keyword arguments.
+
         ``GET /v1/notices/{notice}`` (operation ``retrieveDueNotice``, scope ``notices:read``).
         """
-        return self._call("retrieveDueNotice", (notice, ), None, None, request_options)  # type: ignore[no-any-return]
+        return self._call("retrieveDueNotice", (notice, ), params, kwargs, request_options)  # type: ignore[no-any-return]
 
     def mark_sent(self, notice: str, params: Optional["types.MarkNoticeSentParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.DueNotice":
         """Mark a due notice as sent.
@@ -3563,6 +3625,7 @@ class ResourceNamespaces:
     certificates: CertificatesResource
     notice_sends: NoticeSendsResource
     notice_settings: NoticeSettingsResource
+    notice_deliveries: NoticeDeliveriesResource
     notices: NoticesResource
     notice_cohorts: NoticeCohortsResource
     notice_plans: NoticePlansResource
@@ -3610,6 +3673,7 @@ RESOURCES = {
     "certificates": CertificatesResource,
     "notice_sends": NoticeSendsResource,
     "notice_settings": NoticeSettingsResource,
+    "notice_deliveries": NoticeDeliveriesResource,
     "notices": NoticesResource,
     "notice_cohorts": NoticeCohortsResource,
     "notice_plans": NoticePlansResource,
