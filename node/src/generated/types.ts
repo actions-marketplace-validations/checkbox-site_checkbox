@@ -3092,6 +3092,19 @@ export interface NoticeDelivery {
   }>;
   /** Which provider events change a notice: delivered, accepted (Resend email.sent, SendGrid processed), bounced (hard bounces, SendGrid dropped). Complaints and delays are recorded only. */
   events: Array<string>;
+  /** Providers that accepted 3 or more notices in the last day and reported none of them delivered (a provider over its plan limit can accept emails and never send them). Empty when all is well. The site's alert channels get one alert a day per provider. */
+  undelivered: Array<{
+    /** The provider that accepted the notices. */
+    provider: "resend" | "postmark" | "sendgrid";
+    /** Notices it accepted in the last day (6 to 30 hours ago) with no delivered, bounced or complained event since. */
+    count: number;
+    /** When the oldest of them was accepted. Unix timestamp in seconds. */
+    since: number;
+    /** true: this provider's delivery webhook has reported events for this site, so the silence means they were not delivered. false: no event ever arrived from it: set up its delivery webhook first. */
+    delivery_webhook_seen: boolean;
+    /** What to check, in one sentence. */
+    message: string;
+  }>;
 }
 
 export interface UpdateNoticeDeliveryParams {
@@ -3159,8 +3172,8 @@ export interface NoticeProof {
   reopened: {
     /** When it was reopened. Unix timestamp in seconds. */
     at: number;
-    /** reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook). */
-    reason: "reported_unconfirmed" | "copy_incomplete" | "bounced";
+    /** reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook); accepted_not_delivered: your provider accepted the email but reported no delivery within 6 hours of acceptance and of the window closing, while its delivery webhook does report events for this site (a plan limit, paused sending or a block at the provider). */
+    reason: "reported_unconfirmed" | "copy_incomplete" | "bounced" | "accepted_not_delivered";
   } | null;
   /** Delivery events from your email provider matched to this notice by provider_message_id ("Your code sends": forward Resend, Postmark or SendGrid webhooks to the URL from retrieveNoticeDelivery), oldest first. */
   events: Array<{
@@ -3177,6 +3190,17 @@ export interface NoticeProof {
     /** Bounce or complaint detail from the provider (never an address). */
     detail: string | null;
   }>;
+  /** Set when your provider accepted the email more than 6 hours ago and reported no delivery, bounce or complaint since (a provider over its plan limit can accept emails and never send them). null otherwise. */
+  undelivered: {
+    /** The provider that accepted it. */
+    provider: string;
+    /** When the provider accepted it. Unix timestamp in seconds. */
+    since: number;
+    /** Whole hours since then with no delivered, bounced or complained event. */
+    hours: number;
+    /** true: this provider's delivery webhook has reported events for this site, so the silence is meaningful (the notice stops counting 6 hours after its window closes). false: no event ever arrived from this provider, so Checkbox cannot tell delivery from silence: set up the delivery webhook (retrieveNoticeDelivery). */
+    delivery_webhook_seen: boolean;
+  } | null;
 }
 
 /** An email the merchant owes a subscriber, legally required (required: true) or recommended ("You send" mode): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent. */

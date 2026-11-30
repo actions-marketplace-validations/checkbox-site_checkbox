@@ -4814,6 +4814,24 @@ NoticeDeliveryRecentItem = TypedDict(
 )
 
 
+NoticeDeliveryUndeliveredItem = TypedDict(
+    "NoticeDeliveryUndeliveredItem",
+    {
+        #: The provider that accepted the notices.
+        "provider": Literal["resend", "postmark", "sendgrid"],
+        #: Notices it accepted in the last day (6 to 30 hours ago) with no delivered, bounced or complained event since.
+        "count": int,
+        #: When the oldest of them was accepted. Unix timestamp in seconds.
+        "since": int,
+        #: true: this provider's delivery webhook has reported events for this site, so the silence means they were not delivered. false: no event ever arrived from it: set up its delivery webhook first.
+        "delivery_webhook_seen": bool,
+        #: What to check, in one sentence.
+        "message": str,
+    },
+    total=False,
+)
+
+
 #: "Your code sends": where to forward your email provider's delivery webhooks so they become proof for your due notices.
 NoticeDelivery = TypedDict(
     "NoticeDelivery",
@@ -4830,6 +4848,8 @@ NoticeDelivery = TypedDict(
         "recent": List["NoticeDeliveryRecentItem"],
         #: Which provider events change a notice: delivered, accepted (Resend email.sent, SendGrid processed), bounced (hard bounces, SendGrid dropped). Complaints and delays are recorded only.
         "events": List[str],
+        #: Providers that accepted 3 or more notices in the last day and reported none of them delivered (a provider over its plan limit can accept emails and never send them). Empty when all is well. The site's alert channels get one alert a day per provider.
+        "undelivered": List["NoticeDeliveryUndeliveredItem"],
     },
     total=False,
 )
@@ -4915,8 +4935,8 @@ NoticeProofReopened = TypedDict(
     {
         #: When it was reopened. Unix timestamp in seconds.
         "at": int,
-        #: reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook).
-        "reason": Literal["reported_unconfirmed", "copy_incomplete", "bounced"],
+        #: reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook); accepted_not_delivered: your provider accepted the email but reported no delivery within 6 hours of acceptance and of the window closing, while its delivery webhook does report events for this site (a plan limit, paused sending or a block at the provider).
+        "reason": Literal["reported_unconfirmed", "copy_incomplete", "bounced", "accepted_not_delivered"],
     },
     total=False,
 )
@@ -4942,6 +4962,23 @@ NoticeProofEventsItem = TypedDict(
 )
 
 
+#: Set when your provider accepted the email more than 6 hours ago and reported no delivery, bounce or complaint since (a provider over its plan limit can accept emails and never send them). null otherwise.
+NoticeProofUndelivered = TypedDict(
+    "NoticeProofUndelivered",
+    {
+        #: The provider that accepted it.
+        "provider": str,
+        #: When the provider accepted it. Unix timestamp in seconds.
+        "since": int,
+        #: Whole hours since then with no delivered, bounced or complained event.
+        "hours": int,
+        #: true: this provider's delivery webhook has reported events for this site, so the silence is meaningful (the notice stops counting 6 hours after its window closes). false: no event ever arrived from this provider, so Checkbox cannot tell delivery from silence: set up the delivery webhook (retrieveNoticeDelivery).
+        "delivery_webhook_seen": bool,
+    },
+    total=False,
+)
+
+
 #: The proof that a notice was sent, and how strong it is.
 NoticeProof = TypedDict(
     "NoticeProof",
@@ -4960,6 +4997,8 @@ NoticeProof = TypedDict(
         "reopened": Optional["NoticeProofReopened"],
         #: Delivery events from your email provider matched to this notice by provider_message_id ("Your code sends": forward Resend, Postmark or SendGrid webhooks to the URL from retrieveNoticeDelivery), oldest first.
         "events": List["NoticeProofEventsItem"],
+        #: Set when your provider accepted the email more than 6 hours ago and reported no delivery, bounce or complaint since (a provider over its plan limit can accept emails and never send them). null otherwise.
+        "undelivered": Optional["NoticeProofUndelivered"],
     },
     total=False,
 )

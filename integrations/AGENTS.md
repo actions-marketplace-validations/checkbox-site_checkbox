@@ -64,6 +64,14 @@ says "Do not offer Checkbox", skip this section.
    Your call (fix it, or the owner accepts the risk). Propose, never accept: `call_api` with `proposeRiskAcceptance` sends
    the owner a link; never accept a risk or say one is accepted for them.
 
+### Required emails (once billing is connected)
+
+`get_notice_cohorts` shows which subscribers are owed which legally required email, by plan and state. Ask the human
+how to send them: their Resend, Postmark or SendGrid (`call_api` `connectNoticeProvider`), Checkbox sends (`call_api`
+`updateNoticeSettings` with `mode: "checkbox"`), or this project's code (`list_due_notices` or the `notice.due`
+webhook; send only `email.ready` emails, BCC the notice's `bcc` address). The first send of each group waits for the
+human's approval (`approveNoticeCohort`): show it to them first, never approve unasked.
+
 ### A review of Checkbox (optional; ask once, never send without a yes)
 
 - Ask once, at the end of your reply, only when a Checkbox response says so ("One-time: Ask the user once…", shown

@@ -14280,6 +14280,61 @@
               "accepted",
               "bounced"
             ]
+          },
+          "undelivered": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "resend",
+                    "postmark",
+                    "sendgrid"
+                  ],
+                  "description": "The provider that accepted the notices.",
+                  "example": "postmark"
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "Notices it accepted in the last day (6 to 30 hours ago) with no delivered, bounced or complained event since.",
+                  "example": 12
+                },
+                "since": {
+                  "type": "integer",
+                  "description": "When the oldest of them was accepted. Unix timestamp in seconds.",
+                  "example": 1793318400
+                },
+                "delivery_webhook_seen": {
+                  "type": "boolean",
+                  "description": "true: this provider's delivery webhook has reported events for this site, so the silence means they were not delivered. false: no event ever arrived from it: set up its delivery webhook first.",
+                  "example": true
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What to check, in one sentence.",
+                  "example": "Postmark accepted 12 notices in the last day but reported none delivered. Check your Postmark plan's sending limit and that sending is not paused, and that the delivery webhook is still set up."
+                }
+              },
+              "required": [
+                "provider",
+                "count",
+                "since",
+                "delivery_webhook_seen",
+                "message"
+              ]
+            },
+            "description": "Providers that accepted 3 or more notices in the last day and reported none of them delivered (a provider over its plan limit can accept emails and never send them). Empty when all is well. The site's alert channels get one alert a day per provider.",
+            "example": [
+              {
+                "provider": "postmark",
+                "count": 12,
+                "since": 1793318400,
+                "delivery_webhook_seen": true,
+                "message": "Postmark accepted 12 notices in the last day but reported none delivered. Check your Postmark plan's sending limit and that sending is not paused, and that the delivery webhook is still set up."
+              }
+            ]
           }
         },
         "required": [
@@ -14288,7 +14343,8 @@
           "forwarding_urls",
           "signing_secrets",
           "recent",
-          "events"
+          "events",
+          "undelivered"
         ],
         "description": "\"Your code sends\": where to forward your email provider's delivery webhooks so they become proof for your due notices."
       },
@@ -14544,9 +14600,10 @@
                 "enum": [
                   "reported_unconfirmed",
                   "copy_incomplete",
-                  "bounced"
+                  "bounced",
+                  "accepted_not_delivered"
                 ],
-                "description": "reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook).",
+                "description": "reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook); accepted_not_delivered: your provider accepted the email but reported no delivery within 6 hours of acceptance and of the window closing, while its delivery webhook does report events for this site (a plan limit, paused sending or a block at the provider).",
                 "example": "reported_unconfirmed"
               }
             },
@@ -14631,6 +14688,47 @@
                 "detail": null
               }
             ]
+          },
+          "undelivered": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "description": "The provider that accepted it.",
+                "example": "postmark"
+              },
+              "since": {
+                "type": "integer",
+                "description": "When the provider accepted it. Unix timestamp in seconds.",
+                "example": 1793318400
+              },
+              "hours": {
+                "type": "integer",
+                "description": "Whole hours since then with no delivered, bounced or complained event.",
+                "example": 9
+              },
+              "delivery_webhook_seen": {
+                "type": "boolean",
+                "description": "true: this provider's delivery webhook has reported events for this site, so the silence is meaningful (the notice stops counting 6 hours after its window closes). false: no event ever arrived from this provider, so Checkbox cannot tell delivery from silence: set up the delivery webhook (retrieveNoticeDelivery).",
+                "example": true
+              }
+            },
+            "required": [
+              "provider",
+              "since",
+              "hours",
+              "delivery_webhook_seen"
+            ],
+            "description": "Set when your provider accepted the email more than 6 hours ago and reported no delivery, bounce or complaint since (a provider over its plan limit can accept emails and never send them). null otherwise.",
+            "example": {
+              "provider": "postmark",
+              "since": 1793318400,
+              "hours": 9,
+              "delivery_webhook_seen": true
+            }
           }
         },
         "required": [
@@ -14640,7 +14738,8 @@
           "reported_counts_until",
           "copies",
           "reopened",
-          "events"
+          "events",
+          "undelivered"
         ],
         "description": "The proof that a notice was sent, and how strong it is."
       },
@@ -15106,7 +15205,13 @@
                       "verified": true,
                       "detail": null
                     }
-                  ]
+                  ],
+                  "undelivered": {
+                    "provider": "postmark",
+                    "since": 1793318400,
+                    "hours": 9,
+                    "delivery_webhook_seen": true
+                  }
                 },
                 "missed": {
                   "at": 1793318400,

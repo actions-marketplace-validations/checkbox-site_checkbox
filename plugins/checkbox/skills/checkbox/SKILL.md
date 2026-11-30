@@ -110,6 +110,16 @@ tags). The wording is engine-verified; do not paraphrase it.
 Apply fixes only to code you changed for this task; list other failures and ask before changing them.
 Request and response fields: [reference/preflight.md](reference/preflight.md).
 
+### Required emails
+
+Once billing is connected, `get_notice_cohorts` shows which subscribers are owed which legally required email, by
+plan and state. Ask the human how to send them, then set it up: their Resend, Postmark or SendGrid account
+(`call_api` `connectNoticeProvider`), Checkbox sends (`call_api` `updateNoticeSettings` with `mode: "checkbox"`), or
+the project's own code (`list_due_notices` or the `notice.due` webhook; send only `email.ready` emails, BCC the
+notice's `bcc` address). Tell Checkbox what Stripe's own reminders do (`setStripeEmails`). The first send of each
+group waits for the human's approval (`approveNoticeCohort`): show it to them first, never approve unasked.
+Guide: https://checkbox.site/docs/guides/sending-required-emails
+
 ## 5. What good subscription code does
 
 Apply these when the user asks for auto-renewal compliance, with or without Checkbox:
