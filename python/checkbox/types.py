@@ -4180,8 +4180,8 @@ Verification = TypedDict(
 VerifyTaskParamsEmail = TypedDict(
     "VerifyTaskParamsEmail",
     {
-        #: Email kind (default: from the task). (optional)
-        "kind": Literal["acknowledgment", "trial_reminder", "renewal_reminder", "price_change", "annual_terms", "charge_notice", "cancellation_confirmation"],
+        #: Email kind (default: from the task). trial_ending (the Notices name) is accepted as an alias of trial_reminder. (optional)
+        "kind": Literal["acknowledgment", "trial_reminder", "trial_ending", "renewal_reminder", "price_change", "annual_terms", "charge_notice", "cancellation_confirmation"],
         #: Subject.
         "subject": str,
         #: Plain-text body. (optional)
@@ -4675,7 +4675,7 @@ NoticeSettings = TypedDict(
         "livemode": bool,
         #: The site.
         "site": str,
-        #: merchant ("You send", the default): you send the required emails and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox: Checkbox sends them for you (enabled_kinds).
+        #: merchant (the default; the ways of sending called "Your provider", "Your code" and "By hand"): the required emails go out through your Resend / Postmark / SendGrid (connectNoticeProvider), your code or by hand, and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox ("From Checkbox"): Checkbox sends them for you from a checkbox.site address (enabled_kinds).
         "mode": Literal["merchant", "checkbox"],
         #: The site's inbound address. Copies to it confirm a notice only when your sending domain authenticates them (DKIM/SPF, a trusted sending domain) and they go to the subscriber; to confirm any copy, BCC each due notice's own bcc address instead (listDueNotices / the notice.due webhook).
         "bcc": str,
@@ -4739,7 +4739,7 @@ UpdateNoticeSettingsParamsPolicy = TypedDict(
 UpdateNoticeSettingsParams = TypedDict(
     "UpdateNoticeSettingsParams",
     {
-        #: merchant: you send the emails (Checkbox tracks them); checkbox: Checkbox sends them. Turning an enabled_kinds notice on implies checkbox. (optional)
+        #: merchant ("Your provider", "Your code" or "By hand"): your provider, your code or you send the emails and Checkbox tracks them; checkbox ("From Checkbox"): Checkbox sends them. Turning an enabled_kinds notice on implies checkbox. (optional)
         "mode": Literal["merchant", "checkbox"],
         #: The full list of notices Checkbox sends: replaces the current list, so a kind left out is turned off. To turn one on or off without touching the others, use add_kinds / remove_kinds. Turning one on needs cancel_url, a confirmed policy and a connected Stripe, Recharge, Chargebee, Recurly or Paddle account. trial_reminder is accepted as an alias of trial_ending. (optional)
         "enabled_kinds": List[Literal["acknowledgment", "trial_ending", "renewal_reminder", "annual_terms", "price_change", "cancellation_confirmation", "charge_notice", "trial_reminder"]],
@@ -5059,7 +5059,7 @@ DueNoticeMissed = TypedDict(
 )
 
 
-#: An email the merchant owes a subscriber, legally required (required: true) or recommended ("You send" mode): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent.
+#: An email the merchant owes a subscriber, legally required (required: true) or recommended (mode "merchant": "Your provider", "Your code" or "By hand"): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent.
 DueNotice = TypedDict(
     "DueNotice",
     {
@@ -5428,6 +5428,23 @@ NoticeCohortWarning = TypedDict(
 )
 
 
+#: How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both.
+NoticeCohortListComparison = TypedDict(
+    "NoticeCohortListComparison",
+    {
+        #: One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted).
+        "every_subscriber": int,
+        #: Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges.
+        "planned": int,
+        #: every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet).
+        "fewer": int,
+        #: The same, in plain words.
+        "message": str,
+    },
+    total=False,
+)
+
+
 #: Who is owed which required notice, grouped into cohorts. Every active subscription is in a cohort or counted in no_notice_required.
 NoticeCohortList = TypedDict(
     "NoticeCohortList",
@@ -5448,11 +5465,30 @@ NoticeCohortList = TypedDict(
         "unknown_state": int,
         #: Rules version the cohorts were computed with.
         "rules_version": str,
+        #: How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both.
+        "comparison": "NoticeCohortListComparison",
         #: Cohorts, soonest send first.
         "data": List["NoticeCohort"],
         #: What needs attention.
         "warnings": List["NoticeCohortWarning"],
         "next_action": "NextAction",
+    },
+    total=False,
+)
+
+
+#: How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both.
+NoticePlanComparison = TypedDict(
+    "NoticePlanComparison",
+    {
+        #: One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted).
+        "every_subscriber": int,
+        #: Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges.
+        "planned": int,
+        #: every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet).
+        "fewer": int,
+        #: The same, in plain words.
+        "message": str,
     },
     total=False,
 )
@@ -5480,6 +5516,8 @@ NoticePlan = TypedDict(
         "unknown_state": int,
         #: Rules version the cohorts were computed with.
         "rules_version": str,
+        #: How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both.
+        "comparison": "NoticePlanComparison",
         #: Cohorts, soonest send first.
         "data": List["NoticeCohort"],
         #: What needs attention.
@@ -7132,6 +7170,14 @@ ScheduledNotice = TypedDict(
         "default_window": bool,
         #: Why the window is what it is when the states narrow it to a single day, and when to send. (optional)
         "timing_note": str,
+        #: How the notice reaches the subscriber: its own email (separate); inside the renewal reminder for the same renewal (with_renewal_reminder: a yearly plan's yearly terms reminder); or the receipt for the charge (receipt: a per-charge notice Checkbox does not send). emails_to_send counts the separate ones.
+        "email": Literal["separate", "with_renewal_reminder", "receipt"],
+        #: The window closed before checked_at. A trial-ending, renewal or yearly terms notice whose event is still ahead: send it now anyway (late is better than never). (optional)
+        "past": Literal[True],
+        #: send_at is before checked_at but the window is still open: send it now. (optional)
+        "send_now": Literal[True],
+        #: Caveats for this notice: a delivery method other than email (New Mexico), one email carrying two notices, a receipt that covers it, a closed window. (optional)
+        "notes": List[str],
     },
     total=False,
 )
@@ -7144,6 +7190,53 @@ NoticeScheduleResultNotRequiredItem = TypedDict(
         "kind": str,
         #: Why it is not required.
         "reason": str,
+    },
+    total=False,
+)
+
+
+#: With minimum_per_state and state: reminder emails for this subscriber against one reminder before every charge (and against the simple schedule).
+NoticeScheduleResultComparison = TypedDict(
+    "NoticeScheduleResultComparison",
+    {
+        #: The baseline the counts are compared with: one reminder before every charge (the Notices guide's "reminding every subscriber").
+        "baseline": Literal["one_reminder_before_every_charge"],
+        #: The baseline in words.
+        "baseline_description": str,
+        #: Charges in the planned period (the first charge after a free trial counts): the baseline sends one reminder before each.
+        "every_charge": int,
+        #: Reminder emails the simple schedule sends for this subscription (trial-ending, renewal and yearly terms reminders sent as their own email).
+        "simple": int,
+        #: Reminder emails this subscriber's state requires, counted the same way.
+        "minimum_per_state": int,
+        #: every_charge − minimum_per_state. Negative when the state requires more reminders than one per charge.
+        "fewer": int,
+        #: simple − minimum_per_state.
+        "fewer_than_simple": int,
+        #: What is counted and what is not (the acknowledgment, a yearly terms reminder the renewal reminder carries, and per-charge notices receipts cover are not).
+        "counted": str,
+        #: The same, in plain words.
+        "message": str,
+    },
+    total=False,
+)
+
+
+NoticeScheduleResultByStateItem = TypedDict(
+    "NoticeScheduleResultByStateItem",
+    {
+        #: State.
+        "jurisdiction": str,
+        #: Notices a subscriber in that state gets (every kind, as listed).
+        "notices": int,
+        #: Of those, reminder emails sent as their own email (counted as in comparison).
+        "reminders": int,
+        #: Their kinds.
+        "kinds": List[str],
+        #: Reminder emails fewer than one before every charge.
+        "fewer": int,
+        #: Reminder emails fewer than the simple schedule.
+        "fewer_than_simple": int,
     },
     total=False,
 )
@@ -7185,6 +7278,22 @@ NoticeScheduleResult = TypedDict(
         "catalog_hash": str,
         #: Not legal advice.
         "disclaimer": str,
+        #: The schedule planned (echoed when sent). (optional)
+        "schedule": Literal["simple", "minimum_per_state"],
+        #: With minimum_per_state and state: the subscriber's state the notices were planned for. (optional)
+        "state": str,
+        #: With minimum_per_state and state: reminder emails for this subscriber against one reminder before every charge (and against the simple schedule). (optional)
+        "comparison": "NoticeScheduleResultComparison",
+        #: With minimum_per_state and no state: each state's own count. (optional)
+        "by_state": List["NoticeScheduleResultByStateItem"],
+        #: Separate emails in notices (email "separate"): what you, your provider or Checkbox actually sends. Per-charge notices receipts cover and a yearly terms reminder the renewal reminder carries are not counted.
+        "emails_to_send": int,
+        #: The time past and send_now are judged at (Unix seconds): now, or the start of as_of when as_of is another day.
+        "checked_at": int,
+        #: Time of day the anchors (sign-up, trial end, renewals) are taken at, HH:MM UTC: 12:00 unless start_date is a timestamp.
+        "anchor_time": str,
+        #: Why anchor_time matters and how to pass the real one.
+        "anchor_time_note": str,
         "next_action": "NextAction",
     },
     total=False,
@@ -7214,7 +7323,7 @@ NoticeScheduleParams = TypedDict(
         "site": str,
         #: With a site: the plan (name or Stripe Price id) to schedule the notices for. An unknown plan is refused with the list of plans. (optional)
         "plan": str,
-        #: Sign-up date of the subscription to plan for (default today). (optional)
+        #: Sign-up date of the subscription to plan for (default today). A date anchors the sign-up, trial end and renewals at 12:00 UTC; a timestamp with its zone (2026-11-01T09:30:00Z) anchors them at that time. (optional)
         "start_date": str,
         #: A planned price change to schedule the notice for. (optional)
         "price_change": "NoticeScheduleParamsPriceChange",
@@ -7226,6 +7335,10 @@ NoticeScheduleParams = TypedDict(
         "jurisdictions": Union[Literal["all"], List[str]],
         #: Evaluate the law as of this date (YYYY-MM-DD, default today). (optional)
         "as_of": str,
+        #: simple (default): one schedule that satisfies every jurisdiction at once. minimum_per_state: only what the subscriber's billing state requires: pass state for one subscriber's notices (and how many fewer than simple); without state you get the simple schedule (what a subscriber with no state on file gets) plus each state's count in by_state. (optional)
+        "schedule": Literal["simple", "minimum_per_state"],
+        #: With schedule minimum_per_state: the subscriber's billing state ("US-CA" or "CA"). (optional)
+        "state": str,
     },
     total=False,
 )
@@ -9876,8 +9989,8 @@ UpdateFindingParams = TypedDict(
 VerifyTaskRequestParamsEmail = TypedDict(
     "VerifyTaskRequestParamsEmail",
     {
-        #: Email kind (default: from the task). (optional)
-        "kind": Literal["acknowledgment", "trial_reminder", "renewal_reminder", "price_change", "annual_terms", "charge_notice", "cancellation_confirmation"],
+        #: Email kind (default: from the task). trial_ending (the Notices name) is accepted as an alias of trial_reminder. (optional)
+        "kind": Literal["acknowledgment", "trial_reminder", "trial_ending", "renewal_reminder", "price_change", "annual_terms", "charge_notice", "cancellation_confirmation"],
         #: Subject.
         "subject": str,
         #: Plain-text body. (optional)
@@ -11246,7 +11359,7 @@ NoticeDueEventRequest = TypedDict(
 )
 
 
-#: notice.due: An email the merchant sends itself ("You send" mode) reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one.
+#: notice.due: An email the merchant sends itself ("Your code" or "By hand"; mode "merchant") reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one.
 NoticeDueEvent = TypedDict(
     "NoticeDueEvent",
     {

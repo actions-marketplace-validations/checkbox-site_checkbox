@@ -2627,8 +2627,8 @@ export interface VerifyTaskParams {
   stripe_checkout_sessions?: Array<Record<string, unknown>>;
   /** email_copy tasks: the new email template (pre-check; the real email confirms). On a site with several plans it is checked against every plan and passes when it matches one plan fully (pass plan or price_id to check one plan). */
   email?: {
-    /** Email kind (default: from the task). */
-    kind?: "acknowledgment" | "trial_reminder" | "renewal_reminder" | "price_change" | "annual_terms" | "charge_notice" | "cancellation_confirmation";
+    /** Email kind (default: from the task). trial_ending (the Notices name) is accepted as an alias of trial_reminder. */
+    kind?: "acknowledgment" | "trial_reminder" | "trial_ending" | "renewal_reminder" | "price_change" | "annual_terms" | "charge_notice" | "cancellation_confirmation";
     /** Subject. */
     subject: string;
     /** Plain-text body. */
@@ -2938,7 +2938,7 @@ export interface NoticeSettings {
   livemode: boolean;
   /** The site. */
   site: string;
-  /** merchant ("You send", the default): you send the required emails and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox: Checkbox sends them for you (enabled_kinds). */
+  /** merchant (the default; the ways of sending called "Your provider", "Your code" and "By hand"): the required emails go out through your Resend / Postmark / SendGrid (connectNoticeProvider), your code or by hand, and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox ("From Checkbox"): Checkbox sends them for you from a checkbox.site address (enabled_kinds). */
   mode: "merchant" | "checkbox";
   /** The site's inbound address. Copies to it confirm a notice only when your sending domain authenticates them (DKIM/SPF, a trusted sending domain) and they go to the subscriber; to confirm any copy, BCC each due notice's own bcc address instead (listDueNotices / the notice.due webhook). */
   bcc: string;
@@ -3024,7 +3024,7 @@ export interface NoticeSettings {
 }
 
 export interface UpdateNoticeSettingsParams {
-  /** merchant: you send the emails (Checkbox tracks them); checkbox: Checkbox sends them. Turning an enabled_kinds notice on implies checkbox. */
+  /** merchant ("Your provider", "Your code" or "By hand"): your provider, your code or you send the emails and Checkbox tracks them; checkbox ("From Checkbox"): Checkbox sends them. Turning an enabled_kinds notice on implies checkbox. */
   mode?: "merchant" | "checkbox";
   /** The full list of notices Checkbox sends: replaces the current list, so a kind left out is turned off. To turn one on or off without touching the others, use add_kinds / remove_kinds. Turning one on needs cancel_url, a confirmed policy and a connected Stripe, Recharge, Chargebee, Recurly or Paddle account. trial_reminder is accepted as an alias of trial_ending. */
   enabled_kinds?: Array<"acknowledgment" | "trial_ending" | "renewal_reminder" | "annual_terms" | "price_change" | "cancellation_confirmation" | "charge_notice" | "trial_reminder">;
@@ -3203,7 +3203,7 @@ export interface NoticeProof {
   } | null;
 }
 
-/** An email the merchant owes a subscriber, legally required (required: true) or recommended ("You send" mode): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent. */
+/** An email the merchant owes a subscriber, legally required (required: true) or recommended (mode "merchant": "Your provider", "Your code" or "By hand"): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent. */
 export interface DueNotice {
   /** Unique identifier of the due notice (ntd_…). */
   id: string;
@@ -3511,6 +3511,17 @@ export interface NoticeCohortList {
   unknown_state: number;
   /** Rules version the cohorts were computed with. */
   rules_version: string;
+  /** How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both. */
+  comparison: {
+    /** One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted). */
+    every_subscriber: number;
+    /** Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges. */
+    planned: number;
+    /** every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet). */
+    fewer: number;
+    /** The same, in plain words. */
+    message: string;
+  };
   /** Cohorts, soonest send first. */
   data: Array<NoticeCohort>;
   /** What needs attention. */
@@ -3538,6 +3549,17 @@ export interface NoticePlan {
   unknown_state: number;
   /** Rules version the cohorts were computed with. */
   rules_version: string;
+  /** How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both. */
+  comparison: {
+    /** One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted). */
+    every_subscriber: number;
+    /** Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges. */
+    planned: number;
+    /** every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet). */
+    fewer: number;
+    /** The same, in plain words. */
+    message: string;
+  };
   /** Cohorts, soonest send first. */
   data: Array<NoticeCohort>;
   /** What needs attention. */
@@ -4641,6 +4663,14 @@ export interface ScheduledNotice {
   default_window: boolean;
   /** Why the window is what it is when the states narrow it to a single day, and when to send. */
   timing_note?: string;
+  /** How the notice reaches the subscriber: its own email (separate); inside the renewal reminder for the same renewal (with_renewal_reminder: a yearly plan's yearly terms reminder); or the receipt for the charge (receipt: a per-charge notice Checkbox does not send). emails_to_send counts the separate ones. */
+  email: "separate" | "with_renewal_reminder" | "receipt";
+  /** The window closed before checked_at. A trial-ending, renewal or yearly terms notice whose event is still ahead: send it now anyway (late is better than never). */
+  past?: true;
+  /** send_at is before checked_at but the window is still open: send it now. */
+  send_now?: true;
+  /** Caveats for this notice: a delivery method other than email (New Mexico), one email carrying two notices, a receipt that covers it, a closed window. */
+  notes?: Array<string>;
 }
 
 /** When each legally required notice must be sent. */
@@ -4682,6 +4712,54 @@ export interface NoticeScheduleResult {
   catalog_hash: string;
   /** Not legal advice. */
   disclaimer: string;
+  /** The schedule planned (echoed when sent). */
+  schedule?: "simple" | "minimum_per_state";
+  /** With minimum_per_state and state: the subscriber's state the notices were planned for. */
+  state?: string;
+  /** With minimum_per_state and state: reminder emails for this subscriber against one reminder before every charge (and against the simple schedule). */
+  comparison?: {
+    /** The baseline the counts are compared with: one reminder before every charge (the Notices guide's "reminding every subscriber"). */
+    baseline: "one_reminder_before_every_charge";
+    /** The baseline in words. */
+    baseline_description: string;
+    /** Charges in the planned period (the first charge after a free trial counts): the baseline sends one reminder before each. */
+    every_charge: number;
+    /** Reminder emails the simple schedule sends for this subscription (trial-ending, renewal and yearly terms reminders sent as their own email). */
+    simple: number;
+    /** Reminder emails this subscriber's state requires, counted the same way. */
+    minimum_per_state: number;
+    /** every_charge − minimum_per_state. Negative when the state requires more reminders than one per charge. */
+    fewer: number;
+    /** simple − minimum_per_state. */
+    fewer_than_simple: number;
+    /** What is counted and what is not (the acknowledgment, a yearly terms reminder the renewal reminder carries, and per-charge notices receipts cover are not). */
+    counted: string;
+    /** The same, in plain words. */
+    message: string;
+  };
+  /** With minimum_per_state and no state: each state's own count. */
+  by_state?: Array<{
+    /** State. */
+    jurisdiction: string;
+    /** Notices a subscriber in that state gets (every kind, as listed). */
+    notices: number;
+    /** Of those, reminder emails sent as their own email (counted as in comparison). */
+    reminders: number;
+    /** Their kinds. */
+    kinds: Array<string>;
+    /** Reminder emails fewer than one before every charge. */
+    fewer: number;
+    /** Reminder emails fewer than the simple schedule. */
+    fewer_than_simple: number;
+  }>;
+  /** Separate emails in notices (email "separate"): what you, your provider or Checkbox actually sends. Per-charge notices receipts cover and a yearly terms reminder the renewal reminder carries are not counted. */
+  emails_to_send: number;
+  /** The time past and send_now are judged at (Unix seconds): now, or the start of as_of when as_of is another day. */
+  checked_at: number;
+  /** Time of day the anchors (sign-up, trial end, renewals) are taken at, HH:MM UTC: 12:00 unless start_date is a timestamp. */
+  anchor_time: string;
+  /** Why anchor_time matters and how to pass the real one. */
+  anchor_time_note: string;
   next_action: NextAction;
 }
 
@@ -4692,7 +4770,7 @@ export interface NoticeScheduleParams {
   site?: string;
   /** With a site: the plan (name or Stripe Price id) to schedule the notices for. An unknown plan is refused with the list of plans. */
   plan?: string;
-  /** Sign-up date of the subscription to plan for (default today). */
+  /** Sign-up date of the subscription to plan for (default today). A date anchors the sign-up, trial end and renewals at 12:00 UTC; a timestamp with its zone (2026-11-01T09:30:00Z) anchors them at that time. */
   start_date?: string;
   /** A planned price change to schedule the notice for. */
   price_change?: {
@@ -4709,6 +4787,10 @@ export interface NoticeScheduleParams {
   jurisdictions?: "all" | Array<string>;
   /** Evaluate the law as of this date (YYYY-MM-DD, default today). */
   as_of?: string;
+  /** simple (default): one schedule that satisfies every jurisdiction at once. minimum_per_state: only what the subscriber's billing state requires: pass state for one subscriber's notices (and how many fewer than simple); without state you get the simple schedule (what a subscriber with no state on file gets) plus each state's count in by_state. */
+  schedule?: "simple" | "minimum_per_state";
+  /** With schedule minimum_per_state: the subscriber's billing state ("US-CA" or "CA"). */
+  state?: string;
 }
 
 /** The requesting browser's region, from its IP address (not stored). */
@@ -6937,7 +7019,7 @@ export type TaskVerifiedEvent = Event & {
   };
 };
 
-/** `notice.due`: An email the merchant sends itself ("You send" mode) reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one. */
+/** `notice.due`: An email the merchant sends itself ("Your code" or "By hand"; mode "merchant") reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one. */
 export type NoticeDueEvent = Event & {
   /** Event type. */
   type?: "notice.due";

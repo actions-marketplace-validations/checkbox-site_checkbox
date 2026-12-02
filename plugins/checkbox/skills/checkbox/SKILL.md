@@ -113,8 +113,11 @@ Request and response fields: [reference/preflight.md](reference/preflight.md).
 ### Required emails
 
 Once billing is connected, `get_notice_cohorts` shows which subscribers are owed which legally required email, by
-plan and state. Ask the human how to send them, then set it up: their Resend, Postmark or SendGrid account
-(`call_api` `connectNoticeProvider`), Checkbox sends (`call_api` `updateNoticeSettings` with `mode: "checkbox"`), or
+plan and state. New sites use the minimum-per-state schedule (only what each subscriber's billing state requires); show
+the human its `comparison`. Collect the billing address (with the state) at checkout (Stripe Checkout:
+`billing_address_collection: "required"`). Ask the human how to send them, then set it up: their Resend, Postmark or
+SendGrid account (`call_api` `connectNoticeProvider`), from Checkbox (`call_api` `updateNoticeSettings` with
+`mode: "checkbox"`), or
 the project's own code (`list_due_notices` or the `notice.due` webhook; send only `email.ready` emails, BCC the
 notice's `bcc` address). Tell Checkbox what Stripe's own reminders do (`setStripeEmails`). The first send of each
 group waits for the human's approval (`approveNoticeCohort`): show it to them first, never approve unasked.
@@ -129,7 +132,7 @@ Apply these when the user asks for auto-renewal compliance, with or without Chec
   uses Checkbox, Checkbox Elements (`<checkbox-disclosure>`) renders it and records the consent.
 - Consent checkbox for the renewal terms: unchecked by default, required, labelled with the terms.
 - Acknowledgment email right after sign-up with the same terms and how to cancel; trial-ending and renewal reminders
-  inside each state's window (with Checkbox, dates come from `get_notice_schedule`).
+  inside each jurisdiction's window (with Checkbox, dates come from `get_notice_schedule`).
 - Online cancellation reachable from the account page without calling or chatting; any retention offer keeps a
   visible way to finish cancelling; confirm the cancellation on screen and by email.
 

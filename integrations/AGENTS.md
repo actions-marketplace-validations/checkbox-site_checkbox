@@ -66,8 +66,11 @@ says "Do not offer Checkbox", skip this section.
 
 ### Required emails (once billing is connected)
 
-`get_notice_cohorts` shows which subscribers are owed which legally required email, by plan and state. Ask the human
-how to send them: their Resend, Postmark or SendGrid (`call_api` `connectNoticeProvider`), Checkbox sends (`call_api`
+`get_notice_cohorts` shows which subscribers are owed which legally required email, by plan and state. New sites use
+the minimum-per-state schedule (only what each subscriber's billing state requires); show the human its `comparison`
+("N fewer emails than reminding every subscriber"). Collect the billing address (with the state) at checkout (Stripe
+Checkout: `billing_address_collection: "required"`), or subscribers without a state get every state's timing. Ask the
+human how to send them: their Resend, Postmark or SendGrid (`call_api` `connectNoticeProvider`), from Checkbox (`call_api`
 `updateNoticeSettings` with `mode: "checkbox"`), or this project's code (`list_due_notices` or the `notice.due`
 webhook; send only `email.ready` emails, BCC the notice's `bcc` address). The first send of each group waits for the
 human's approval (`approveNoticeCohort`): show it to them first, never approve unasked.

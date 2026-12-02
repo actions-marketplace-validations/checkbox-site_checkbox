@@ -1499,7 +1499,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
         "query_params": (),
         "body": True,
         "idempotent": False,
-        "auth": True,
+        "auth": False,
         "scope": "checks:read",
         "response": "json",
         "list": False,
@@ -2917,7 +2917,7 @@ class NoticeSettingsResource(Resource):
     def update(self, site: str, params: Optional["types.UpdateNoticeSettingsParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeSettings":
         """Update notice settings.
 
-        Chooses who sends the required emails (mode: merchant = you send them and Checkbox tracks them, the default; checkbox = Checkbox sends them), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks).
+        Chooses who sends the required emails (mode: merchant = "Your provider", "Your code" or "By hand", the default, with Checkbox tracking each email; checkbox = "From Checkbox"), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks).
 
         Parameters can be given as a dict (positional) or as keyword arguments.
 
@@ -2958,7 +2958,7 @@ class NoticesResource(Resource):
     def list_due(self, params: Optional["types.ListDueNoticesParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "ListObject[types.DueNotice]":
         """List due notices.
 
-        The legally required emails you owe subscribers (sites in "You send" mode, the default): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.
+        The legally required emails you owe subscribers (sites in mode "merchant", the default: "Your provider", "Your code" or "By hand"): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.
 
         Parameters can be given as a dict (positional) or as keyword arguments.
 
@@ -3150,7 +3150,7 @@ class NoticeProvidersResource(Resource):
     def connect(self, params: Optional["types.ConnectNoticeProviderParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeProvider":
         """Connect an email provider.
 
-        Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. Use the site in "You send" mode (the default). feature_unavailable while the deployment has the connected-provider path off.
+        Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. The site stays in mode "merchant" (the default; dashboard: From your email; this way of sending is called "Your provider"): mode "checkbox" (From Checkbox) sends from a checkbox.site address instead. feature_unavailable while the deployment has the connected-provider path off.
 
         Parameters can be given as a dict (positional) or as keyword arguments.
 
@@ -3161,7 +3161,7 @@ class NoticeProvidersResource(Resource):
     def disconnect(self, params: Optional["types.DisconnectNoticeProviderParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeProvider":
         """Disconnect the email provider.
 
-        Deletes the saved key and From address. Notices already sent keep their records; due ones stay due ("You send").
+        Deletes the saved key and From address. Notices already sent keep their records; due ones stay due for "Your code" or "By hand" (mode "merchant").
 
         Parameters can be given as a dict (positional) or as keyword arguments.
 
@@ -3311,7 +3311,7 @@ class ChecksResource(Resource):
     def notice_schedule(self, params: Optional["types.NoticeScheduleParams"] = None, /, *, request_options: Optional[RequestOptions] = None, **kwargs: Any) -> "types.NoticeScheduleResult":
         """Get the dates each required notice must be sent.
 
-        For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. Stateless. Check each email's content with checkEmail, or let Checkbox Notices send them.
+        For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. schedule minimum_per_state with state gives only what one subscriber's billing state requires and how many fewer emails that is; without state, each state's count (by_state). Stateless, and works with no API key (send terms, not site; keyless calls are rate-limited per address). Check each email's content with checkEmail, or let Checkbox Notices send them.
 
         Parameters can be given as a dict (positional) or as keyword arguments.
 

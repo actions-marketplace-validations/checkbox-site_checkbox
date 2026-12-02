@@ -26,13 +26,41 @@ const stageList = (s: Record<string, number> | undefined) =>
     .map(([k, n]) => `${k} ${n}`)
     .join(', ');
 
+const NYC_LAW = /\bRCNY\b|New York City/;
+
+/**
+ * Synthetic-agent round 2 (2026-12-02: the catalog said "36 laws … 28 evaluated" while the site says "34 laws in 30
+ * jurisdictions"): the same count and phrase as the website (apps/dashboard/src/marketing/visual-data.ts catalogStats /
+ * lawCountPhrase): laws with requirements Checkbox checks, and the places they come from (federal, states, DC, NYC);
+ * researched laws not yet cataloged are named on their own.
+ */
+export function lawCountLine(doc: Pick<CoverageDoc, 'jurisdictions'>): string {
+  let laws = 0;
+  let researched = 0;
+  const places = { federal: false, states: 0, dc: false, nyc: false };
+  for (const j of doc.jurisdictions) {
+    const counted = j.laws.filter((l) => l.requirements > 0);
+    researched += j.laws.filter((l) => l.status === 'not_cataloged').length;
+    laws += counted.length;
+    const city = counted.filter((l) => NYC_LAW.test(`${l.statute} ${l.citation}`));
+    if (city.length) places.nyc = true;
+    if (counted.length === city.length) continue;
+    if (j.code === 'US-FED') places.federal = true;
+    else if (j.code === 'US-DC') places.dc = true;
+    else if (/^US-[A-Z]{2}$/.test(j.code)) places.states += 1;
+  }
+  const n = Number(places.federal) + places.states + Number(places.dc) + Number(places.nyc);
+  const list = [places.federal ? 'federal' : '', places.states ? `${places.states} state${places.states === 1 ? '' : 's'}` : '', places.dc ? 'DC' : '', places.nyc ? 'NYC' : ''].filter(Boolean).join(', ');
+  return `${laws} laws in ${n} jurisdictions (${list})${researched ? `, plus ${researched} researched but not yet cataloged` : ''}`;
+}
+
 /** Markdown summary of the legal catalog: what Checkbox evaluates, per jurisdiction. */
 export function renderCatalog(doc: CoverageDoc): string {
   const lines = [
     '# Checkbox legal catalog (automatic-renewal / subscription laws)',
     '',
     `Catalog ${doc.catalogVersion}, rules ${doc.rulesVersion}, last verified ${doc.lastVerified}${doc.legalReviewStatus ? `, legal review: ${doc.legalReviewStatus}` : ''}.`,
-    `${doc.totals.laws} laws, ${doc.totals.requirements} requirements. Jurisdictions: ${doc.totals.evaluated} evaluated, ${doc.totals.upcoming} upcoming, ${doc.totals.researched} researched but not cataloged, ${doc.totals.none} without a state statute (federal law still applies).`,
+    `${lawCountLine(doc)}, ${doc.totals.requirements} requirements. Of the states and DC: ${doc.totals.evaluated} evaluated, ${doc.totals.upcoming} upcoming, ${doc.totals.researched} researched but not cataloged, ${doc.totals.none} without a state statute (federal law still applies).`,
     '',
     'Requirements are grouped by lifecycle stage: signup (disclosure + consent at checkout), confirmation (acknowledgment email), reminder (trial / renewal / price-change notices), cancellation (online cancellation, confirmation).',
     'Every check result and compliance task cites the exact requirement (id + citation + official source). Not legal advice.',
@@ -57,7 +85,7 @@ export async function loadCatalog(api: CheckboxApi): Promise<string> {
   return renderCatalog(doc);
 }
 
-export function quickstartMarkdown(opts: { mcpUrl: string; apiBase: string }): string {
+export function quickstartMarkdown(opts: { mcpUrl: string; apiBase: string; keyless?: boolean }): string {
   return `# Checkbox for AI agents — quickstart
 
 Checkbox checks a subscription business against automatic-renewal laws (federal law, 27 states, DC and New York City:
@@ -85,7 +113,7 @@ what to change. Free. Every feature. No credit card. Fair-use limits.
    trial end and renewal, online cancellation) observes every lifecycle check; **get_test_run** for results. In test
    mode with the Stripe TEST key stored, Checkbox starts the run itself when the plan asks for one (next_action
    wait_for_test_run); calling start_test_run then returns that run.
-7. Repeat 3-4 until the checks pass (plan status value \`compliant\`, label "Checks pass"), then Checkbox emails the human a summary by itself (**complete_setup** sends it earlier).
+7. Repeat 3-4 until the checks pass (label "Checks pass"; the plan's status value reads \`compliant\`, but say "the checks pass", never "compliant"), then Checkbox emails the human a summary by itself (**complete_setup** sends it earlier).
 8. A setup in Stripe test mode is not live yet: the plan and complete_setup carry **go_live** (the steps left before
    real customers, with who takes each: verify the domain, the live Stripe key — a person only —, the live checkout,
    promoting the site). Tell the human "set up in test mode; N steps before real customers", never just "done".
@@ -93,12 +121,16 @@ what to change. Free. Every feature. No credit card. Fair-use limits.
 Every tool result is a short summary and a compact JSON, ending with "Next: …" naming the tool to call and its arguments; \`verbose: true\` on any tool returns the full API object, and **get_task** has one task in full. Errors carry a stable \`code\` and often a next_action.
 
 ## Before shipping code (no site needed)
-
+${opts.keyless ? `
+**This server has no API key yet: get_notice_schedule works now (keyless, from 0.4.16); the other tools below are
+available once setup_checkbox finishes.** Without an account, run the same checks with the CLI: \`npx @checkbox-site/cli
+check disclosure|stripe-session|payment-link|email|page --offline\`.
+` : ''}
 - **check_disclosure** — disclosure text next to the pay button → verdicts + engine-verified replacement.
 - **check_stripe_checkout_session** — the params you pass to stripe.checkout.sessions.create → corrected_params.
 - **check_email** — a lifecycle email → verdicts + a template that passes the checks.
 - **check_page_html** — the rendered checkout page HTML → verdicts.
-- **get_notice_schedule** — when each required notice must be sent for a plan.
+- **get_notice_schedule** — when each required notice must be sent for a plan (works without a key, from 0.4.16).
 - **get_compliant_disclosure** / **get_elements_snippet** — locked wording that passes the checks, or the drop-in
   \`<checkbox-disclosure>\` element that also records consent as evidence.
 
@@ -118,7 +150,7 @@ Every tool result is a short summary and a compact JSON, ending with "Next: …"
   \`Authorization: Bearer <key>\`. Agents without a browser: \`${opts.mcpUrl}?login=device\` offers setup_checkbox's
   device login.
 - Local (stdio): the \`checkbox-mcp\` binary (packages/mcp) with CHECKBOX_API_KEY set; without a key it starts with
-  setup_checkbox only and switches to the issued key after the human approves (it saves the key to the project's
+  setup_checkbox and the keyless get_notice_schedule (from 0.4.16) and switches to the issued key after the human approves (it saves the key to the project's
   git-ignored .env.local itself; the key never appears in the conversation).
 - REST: ${opts.apiBase}/v1 — OpenAPI at ${opts.apiBase}/v1/openapi.json.
 
@@ -127,6 +159,8 @@ Automated compliance checks, not legal advice.
 }
 
 export interface PromptArgs {
+  /** The server has no key yet: the check tools (all but get_notice_schedule) are hidden until setup_checkbox finishes. */
+  keyless?: boolean;
   site_url?: string;
   framework?: string;
   billing_platform?: string;
@@ -138,12 +172,12 @@ export function makeMyCheckoutCompliantPrompt(args: PromptArgs): string {
   return `Make this project's subscription checkout pass the automatic-renewal checks${target}, using the Checkbox MCP tools. Work autonomously; only stop to ask me (the human) when a tool says a human must decide or approve.
 
 1. Inspect the code first. Find: the framework${args.framework ? ` (expected: ${args.framework})` : ''}, the root layout file, where the subscribe / pay button is rendered, where subscriptions are created (stripe.checkout.sessions.create, payment links, or ${args.billing_platform ?? 'the billing platform'} calls), the plans and prices (amount, interval, trial), the Terms / refund / cancellation policy pages, and which emails are sent to subscribers (acknowledgment, trial / renewal reminders, cancellation confirmation).
-2. Preflight before changing anything:
+2. Preflight before changing anything${args.keyless ? ' (this server has no key yet: get_notice_schedule works now; for the other check tools either call setup_checkbox first — one approval link for me — or run the same checks without an account with `npx @checkbox-site/cli check stripe-session|disclosure|email|page --offline`)' : ''}:
    - check_stripe_checkout_session with the exact params the code passes to Stripe (plus merchant terms when it uses a Price id);
    - check_disclosure with the text next to the pay button (or check_page_html with the rendered checkout HTML);
    - check_email for each subscriber email template, and get_notice_schedule for when reminders must go out.
 3. Patch the code with the returned fixes: corrected_params for Stripe, the replacement disclosure directly above the pay button (it ends with "By subscribing, you agree to these renewal terms.": keep the button's own label; add a checkbox only when the result asks for one), email templates that pass the checks and send timing, and an online cancellation path. Keep the existing code style; do not invent prices or terms — use the real ones from the code.
 4. Re-run the same checks on the patched code until they pass (styling items may stay needs_review until a rendered scan).
-5. If Checkbox is not set up for this project yet, call setup_checkbox (one approval link for me), then get_compliance_plan and work the tasks: apply → verify_task → next, until the checks pass (plan status compliant). Ask me any "manual" task questions verbatim; never answer them yourself.
+5. If Checkbox is not set up for this project yet, call setup_checkbox (one approval link for me), then get_compliance_plan and work the tasks: apply → verify_task → next, until the checks pass (label "Checks pass"; tell me "the checks pass", never that the site is compliant). Ask me any "manual" task questions verbatim; never answer them yourself.
 6. Finish with a short summary: what changed (files), which laws/citations each change satisfies, and anything still open.`;
 }

@@ -1829,9 +1829,24 @@ interface ScheduledNotice {
   jurisdictions: string[];
   days_before: number;
   timing_note?: string;
+  email?: 'separate' | 'with_renewal_reminder' | 'receipt';
+  past?: boolean;
+  send_now?: boolean;
+  notes?: string[];
 }
 
 const DAY_S = 86_400;
+
+/** Round 3: closed windows, due-now sends and how the notice is delivered, said on its line. */
+function noticeFlags(n: ScheduledNotice): string {
+  const f = [
+    n.past ? 'PAST: its window has closed (see notes)' : '',
+    n.send_now ? 'due now: send_at has passed, window still open' : '',
+    n.email === 'receipt' ? 'covered by the charge receipt; Checkbox does not send it' : '',
+    n.email === 'with_renewal_reminder' ? 'goes in the renewal reminder for the same renewal' : '',
+  ].filter(Boolean);
+  return f.length ? ` [${f.join('; ')}]` : '';
+}
 
 /**
  * Agent audit round 2: "2026-11-14: trial_ending (5 days before; US-UT)" said neither before what nor the allowed window,
@@ -1841,12 +1856,12 @@ export function noticeScheduleLine(n: ScheduledNotice): string {
   const anchor = n.anchor_date ? Date.parse(`${n.anchor_date}T00:00:00Z`) / 1000 : undefined;
   const event = n.occasion ? n.occasion.replace(/\s*\(.*\)$/, '').toLowerCase() : 'the event';
   if (n.days_before === 0 || anchor === undefined || n.window_opens_at === undefined || n.window_closes_at === undefined) {
-    return `${n.send_date}: ${n.kind} — ${n.days_before === 0 ? `at ${event} (same day)` : `${n.days_before} days before ${event}`} (${n.jurisdictions.join(', ')})`;
+    return `${n.send_date}: ${n.kind} — ${n.days_before === 0 ? `at ${event} (same day)` : `${n.days_before} days before ${event}`} (${n.jurisdictions.join(', ')})${noticeFlags(n)}`;
   }
   const most = Math.round((anchor - n.window_opens_at) / DAY_S);
   const least = Math.round((anchor - n.window_closes_at) / DAY_S);
   const window = least >= 0 && most >= least ? `; allowed ${least === most ? `exactly ${least}` : `${least}–${most}`} days before` : '';
-  return `${n.send_date}: ${n.kind} — ${n.days_before} days before ${event} (${n.anchor_date})${window} (${n.jurisdictions.join(', ')})`;
+  return `${n.send_date}: ${n.kind} — ${n.days_before} days before ${event} (${n.anchor_date})${window} (${n.jurisdictions.join(', ')})${noticeFlags(n)}`;
 }
 
 /** One line per notice; a kind sent every charge shows its first date and how many follow. */
@@ -1880,14 +1895,14 @@ const getNoticeSchedule: ToolDef = {
   name: 'get_notice_schedule',
   title: 'Get the dates each required notice must be sent',
   description: [
-    'For a plan (price, interval, trial) and a sign-up date: every legally required notice (the compliance plan\'s email tasks) with the recommended send date, the allowed window, the jurisdictions it satisfies and citations; plus kinds NOT required and why.',
-    'For implementing reminder emails / cron jobs. Example: {"terms":{"price":99,"interval":"year","trial_days":30},"start_date":"2026-11-01"}.',
+    'For a plan (price, interval, trial) and a sign-up date: every required notice with send date, window, jurisdictions, citations; kinds NOT required and why. minimum_per_state + state: one state\'s notices.',
+    'Example: {"terms":{"price":99,"interval":"year","trial_days":30}}.',
   ].join('\n'),
   input: {
     terms: planTerms.optional().describe('The plan: price (or amount), interval, interval_count, trial_days (or site + plan).'),
     site: z.string().max(100).optional().describe('site_… (its plans, jurisdictions)'),
     plan: z.string().max(200).optional().describe('With site: plan name or price_…'),
-    start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Sign-up date, YYYY-MM-DD (default today).'),
+    start_date: z.string().max(30).optional().describe('Sign-up date YYYY-MM-DD (noon UTC) or 2026-12-02T09:30:00Z.'),
     price_change: strictObject({ effective_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), new_price: z.number().positive().optional() }, 'price_change')
       .optional()
       .describe('A planned price change to schedule the notice for.'),
@@ -1895,16 +1910,34 @@ const getNoticeSchedule: ToolDef = {
     payment_methods: z.array(z.enum(['card', 'debit', 'ach', 'wallet', 'other'])).max(5).optional().describe('Payment methods offered (debit/ACH add notice duties).'),
     jurisdictions: jurisdictions.optional(),
     as_of: asOf.optional(),
+    schedule: z.enum(['simple', 'minimum_per_state']).optional(),
+    state: z.string().max(10).optional(),
   },
   scopes: ['checks:read'],
+  // Founder decision (2026-12-02): the schedule is a stateless calculation, so it works with no key (terms, not site).
+  public: true,
   annotations: { ...ro, title: 'Notice schedule' },
   async run(args, { api }) {
-    const r = await api.request<{ notices: ScheduledNotice[]; not_required?: Array<{ kind: string; reason: string }>; rounding_rule?: string; plan?: string; warnings?: Array<{ message: string }> }>(
+    const r = await api.request<{
+      notices: ScheduledNotice[];
+      not_required?: Array<{ kind: string; reason: string }>;
+      rounding_rule?: string;
+      plan?: string;
+      warnings?: Array<{ message: string }>;
+      comparison?: { simple: number; minimum_per_state: number; fewer: number; every_charge?: number; message?: string; baseline_description?: string };
+      state?: string;
+      by_state?: Array<{ jurisdiction: string; notices: number; reminders?: number; fewer: number }>;
+      emails_to_send?: number;
+      anchor_time_note?: string;
+    }>(
       'POST',
       '/v1/checks/notice_schedule',
       { body: args },
     );
     const singleDay = [...new Set(r.notices.flatMap((n) => (n.timing_note ? [`${n.kind}: ${n.timing_note}`] : [])))].slice(0, 3);
+    // Round 3: per-notice caveats (New Mexico's delivery method, one email for two notices, closed windows), once each.
+    const caveats = [...new Set(r.notices.flatMap((n) => (n.notes ?? []).filter((x) => !/^(?:Past|Due now)\b/.test(x)).map((x) => `${n.kind}: ${x}`)))].slice(0, 4);
+    const pastCount = r.notices.filter((n) => n.past).length;
     const kinds = [...new Set(r.notices.map((n) => n.kind))];
     return {
       // Polish round: one email per kind, named like the compliance plan's email tasks (the per-send dates follow).
@@ -1913,10 +1946,18 @@ const getNoticeSchedule: ToolDef = {
         : 'No required notices for this plan under these jurisdictions.',
       notes: [
         ...noticeScheduleLines(r.notices),
+        ...(typeof r.emails_to_send === 'number' && r.emails_to_send !== r.notices.length ? [`Separate emails to send: ${r.emails_to_send} (the other notices go in the charge receipt or in the renewal reminder; see each notice's email field).`] : []),
+        ...(pastCount ? [`${pastCount} notice(s) are past their window (past: true): send the ones whose event is still ahead now anyway (late is better than never); don't wait for send_at.`] : []),
+        ...caveats,
         ...singleDay,
+        ...(r.anchor_time_note ? [r.anchor_time_note] : []),
         ...(r.rounding_rule ? [`Timing rule: ${r.rounding_rule}`] : []),
         ...(r.not_required ?? []).map((n) => `Not required: ${n.kind} — ${n.reason}`),
         ...(r.warnings ?? []).filter((w) => typeof w?.message === 'string').slice(0, 3).map((w) => w.message),
+        ...(r.comparison
+          ? [r.comparison.message ? `Minimum per state: ${r.comparison.message} Baseline: ${r.comparison.baseline_description ?? 'one reminder before every charge'}` : `Minimum per state (${r.state ?? 'this state'}): ${r.comparison.minimum_per_state} reminder email(s); ${r.comparison.fewer} fewer.`]
+          : []),
+        ...(r.by_state?.length ? [`By state (reminder emails each state requires; the acknowledgment and charge receipts not counted): ${r.by_state.map((b) => `${b.jurisdiction} ${b.reminders ?? b.notices}`).join(', ')}.`] : []),
       ],
       data: r,
     };
@@ -2196,7 +2237,7 @@ export function shopifyLines(sh: SiteShopifyLite | null | undefined, site: strin
       : [`Shopify: ${sh.shop ?? 'The store'} is connected through the Checkbox app; the renewal terms are not published yet: call publish_shopify_terms with site "${site}", then the merchant places the block once (${sh.theme_editor_url ?? 'theme editor'}).`];
   }
   if (sh.connection === 'own_app') return [`Shopify: ${sh.shop ?? 'The store'} is connected with its own custom-app token (read-only): use the standalone theme snippet from the plan's sign-up task, or have the merchant install the Checkbox Shopify app so publish_shopify_terms can update the block.`];
-  return ['Shopify: the store is not connected. Only the merchant can connect it: install the Checkbox app in the Shopify admin, open it and click "Connect to Checkbox" (then publish_shopify_terms works).'];
+  return ['Shopify: the store is not connected. Only the merchant can connect it. The Checkbox app is not in the Shopify App Store yet, so the merchant connects the store with a read-only access token (Site → Integrations → Shopify) and pastes the verified terms from the plan\'s sign-up task into the theme; publish_shopify_terms works only for a store linked through the app.'];
 }
 
 const getSiteStatus: ToolDef = {
@@ -2386,7 +2427,7 @@ const publishShopifyTerms: ToolDef = {
   description: [
     'WRITE (admin key). Shopify store linked through the Checkbox Shopify app (get_site_status: shopify.connection "app"): publishes the engine-verified renewal terms + consent label for the site\'s real plan to the Checkbox app block. Read-only on the store except that app-owned metafield (no theme/product/checkout edits); safe to repeat.',
     'The merchant still places the "Renewal terms + consent" block once: give them theme_editor_url from the result. Then verify_site.',
-    'shopify_not_connected: only the merchant can install the app in Shopify and click "Connect to Checkbox". terms_incomplete: follow next_action.',
+    'The app is not in the Shopify App Store yet. shopify_not_connected: only the merchant can install it and click "Connect to Checkbox". terms_incomplete: follow next_action.',
   ].join('\n'),
   input: {
     site: requiredSite,

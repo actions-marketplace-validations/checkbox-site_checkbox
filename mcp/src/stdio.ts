@@ -2,7 +2,7 @@
 // process. Reads CHECKBOX_API_KEY (or CHECKBOX_SECRET_KEY, from the environment or the project's .env.local, which
 // `checkbox init` and this server's device login write) and calls
 // the API over HTTPS — through @checkbox-site/node when it provides a client, else with the built-in fetch client.
-// Without a key it starts with setup_checkbox only and switches to the issued key once the human approves.
+// Without a key it starts with setup_checkbox and the keyless get_notice_schedule, and switches to the issued key once the human approves.
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CheckboxApiError, createHttpApi, DEFAULT_API_BASE, fromSdkClient, type CheckboxApi } from './api.ts';
 import { keyContextFromPrefix, type KeyContext } from './permissions.ts';
@@ -121,6 +121,14 @@ export function readOnlyNote(readOnly: boolean, key: KeyContext): string | null 
   return 'checkbox-mcp: --read-only hides the write tools in this server, but it is not a security boundary: this key can still write through the API. To limit the key itself, create a read-only key (ckr_…) in the Checkbox dashboard (Agent & API) and use it instead.';
 }
 
+/**
+ * The stderr line at startup. Synthetic-agent round 3 (N5): without a key it said "setup_checkbox only" while
+ * get_notice_schedule also worked (0.4.16): it names the tools the server actually exposes.
+ */
+export function startupBanner(version: string, key: Pick<KeyContext, 'authenticated' | 'mode'>, tools: readonly string[], apiBase: string): string {
+  return `checkbox-mcp ${version}: ${key.authenticated ? `${key.mode} mode, ${tools.length} tools` : `no API key — keyless tools only: ${tools.join(', ')}`} (${apiBase})`;
+}
+
 export async function runStdio(opts: StdioOptions = {}): Promise<void> {
   const env = opts.env ?? process.env;
   const argv = opts.argv ?? process.argv.slice(2);
@@ -156,5 +164,5 @@ export async function runStdio(opts: StdioOptions = {}): Promise<void> {
     saveKeys: async (keys) => saveKeysToProject(cwd, keys),
   });
   await mcp.server.connect(new StdioServerTransport());
-  log(`checkbox-mcp ${SERVER_VERSION}: ${key.authenticated ? `${key.mode} mode, ${mcp.visibleTools().length} tools` : 'no API key — setup_checkbox only'} (${cfg.apiBase})`);
+  log(startupBanner(SERVER_VERSION, key, mcp.visibleTools(), cfg.apiBase));
 }

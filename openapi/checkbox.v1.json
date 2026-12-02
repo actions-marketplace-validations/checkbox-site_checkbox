@@ -12266,13 +12266,14 @@
                 "enum": [
                   "acknowledgment",
                   "trial_reminder",
+                  "trial_ending",
                   "renewal_reminder",
                   "price_change",
                   "annual_terms",
                   "charge_notice",
                   "cancellation_confirmation"
                 ],
-                "description": "Email kind (default: from the task).",
+                "description": "Email kind (default: from the task). trial_ending (the Notices name) is accepted as an alias of trial_reminder.",
                 "example": "acknowledgment"
               },
               "subject": {
@@ -13578,7 +13579,7 @@
               "merchant",
               "checkbox"
             ],
-            "description": "merchant (\"You send\", the default): you send the required emails and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox: Checkbox sends them for you (enabled_kinds).",
+            "description": "merchant (the default; the ways of sending called \"Your provider\", \"Your code\" and \"By hand\"): the required emails go out through your Resend / Postmark / SendGrid (connectNoticeProvider), your code or by hand, and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox (\"From Checkbox\"): Checkbox sends them for you from a checkbox.site address (enabled_kinds).",
             "example": "merchant"
           },
           "bcc": {
@@ -13980,7 +13981,7 @@
               "merchant",
               "checkbox"
             ],
-            "description": "merchant: you send the emails (Checkbox tracks them); checkbox: Checkbox sends them. Turning an enabled_kinds notice on implies checkbox.",
+            "description": "merchant (\"Your provider\", \"Your code\" or \"By hand\"): your provider, your code or you send the emails and Checkbox tracks them; checkbox (\"From Checkbox\"): Checkbox sends them. Turning an enabled_kinds notice on implies checkbox.",
             "example": "merchant"
           },
           "enabled_kinds": {
@@ -15102,7 +15103,7 @@
           "updated",
           "next_action"
         ],
-        "description": "An email the merchant owes a subscriber, legally required (required: true) or recommended (\"You send\" mode): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent."
+        "description": "An email the merchant owes a subscriber, legally required (required: true) or recommended (mode \"merchant\": \"Your provider\", \"Your code\" or \"By hand\"): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent."
       },
       "DueNoticeList": {
         "type": "object",
@@ -16015,6 +16016,44 @@
             "description": "Rules version the cohorts were computed with.",
             "example": "1.4.0"
           },
+          "comparison": {
+            "type": "object",
+            "properties": {
+              "every_subscriber": {
+                "type": "integer",
+                "description": "One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted).",
+                "example": 640
+              },
+              "planned": {
+                "type": "integer",
+                "description": "Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges.",
+                "example": 212
+              },
+              "fewer": {
+                "type": "integer",
+                "description": "every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet).",
+                "example": 428
+              },
+              "message": {
+                "type": "string",
+                "description": "The same, in plain words.",
+                "example": "428 fewer emails than reminding every subscriber before their next charge (212 instead of 640)."
+              }
+            },
+            "required": [
+              "every_subscriber",
+              "planned",
+              "fewer",
+              "message"
+            ],
+            "description": "How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both.",
+            "example": {
+              "every_subscriber": 640,
+              "planned": 212,
+              "fewer": 428,
+              "message": "428 fewer emails than reminding every subscriber before their next charge (212 instead of 640)."
+            }
+          },
           "data": {
             "type": "array",
             "items": {
@@ -16111,6 +16150,7 @@
           "no_notice_required",
           "unknown_state",
           "rules_version",
+          "comparison",
           "data",
           "warnings",
           "next_action"
@@ -16171,6 +16211,44 @@
             "type": "string",
             "description": "Rules version the cohorts were computed with.",
             "example": "1.4.0"
+          },
+          "comparison": {
+            "type": "object",
+            "properties": {
+              "every_subscriber": {
+                "type": "integer",
+                "description": "One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted).",
+                "example": 640
+              },
+              "planned": {
+                "type": "integer",
+                "description": "Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges.",
+                "example": 212
+              },
+              "fewer": {
+                "type": "integer",
+                "description": "every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet).",
+                "example": 428
+              },
+              "message": {
+                "type": "string",
+                "description": "The same, in plain words.",
+                "example": "428 fewer emails than reminding every subscriber before their next charge (212 instead of 640)."
+              }
+            },
+            "required": [
+              "every_subscriber",
+              "planned",
+              "fewer",
+              "message"
+            ],
+            "description": "How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both.",
+            "example": {
+              "every_subscriber": 640,
+              "planned": 212,
+              "fewer": 428,
+              "message": "428 fewer emails than reminding every subscriber before their next charge (212 instead of 640)."
+            }
           },
           "data": {
             "type": "array",
@@ -16297,6 +16375,7 @@
           "no_notice_required",
           "unknown_state",
           "rules_version",
+          "comparison",
           "data",
           "warnings",
           "status",
@@ -21738,6 +21817,42 @@
             "type": "string",
             "description": "Why the window is what it is when the states narrow it to a single day, and when to send.",
             "example": "Exactly 30 days before: at least 30 days (US-VT) and at most 30 days (US-CO) leave one day. Send at send_at (the renewal time minus 30 days)."
+          },
+          "email": {
+            "type": "string",
+            "enum": [
+              "separate",
+              "with_renewal_reminder",
+              "receipt"
+            ],
+            "description": "How the notice reaches the subscriber: its own email (separate); inside the renewal reminder for the same renewal (with_renewal_reminder: a yearly plan's yearly terms reminder); or the receipt for the charge (receipt: a per-charge notice Checkbox does not send). emails_to_send counts the separate ones.",
+            "example": "separate"
+          },
+          "past": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The window closed before checked_at. A trial-ending, renewal or yearly terms notice whose event is still ahead: send it now anyway (late is better than never).",
+            "example": true
+          },
+          "send_now": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "send_at is before checked_at but the window is still open: send it now.",
+            "example": true
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Caveats for this notice: a delivery method other than email (New Mexico), one email carrying two notices, a receipt that covers it, a closed window.",
+            "example": [
+              "New Mexico (12.2.11.8(C)(1) NMAC) lists certified mail or the first page of a monthly statement …"
+            ]
           }
         },
         "required": [
@@ -21752,7 +21867,8 @@
           "jurisdictions",
           "requirement_ids",
           "citations",
-          "default_window"
+          "default_window",
+          "email"
         ],
         "description": "One notice to send."
       },
@@ -21819,7 +21935,13 @@
                   "Cal. Bus. & Prof. Code § 17602(a)(3)"
                 ],
                 "default_window": false,
-                "timing_note": "Exactly 30 days before: at least 30 days (US-VT) and at most 30 days (US-CO) leave one day. Send at send_at (the renewal time minus 30 days)."
+                "timing_note": "Exactly 30 days before: at least 30 days (US-VT) and at most 30 days (US-CO) leave one day. Send at send_at (the renewal time minus 30 days).",
+                "email": "separate",
+                "past": true,
+                "send_now": true,
+                "notes": [
+                  "New Mexico (12.2.11.8(C)(1) NMAC) lists certified mail or the first page of a monthly statement …"
+                ]
               }
             ]
           },
@@ -21968,6 +22090,182 @@
             "description": "Not legal advice.",
             "example": "Automated compliance check … not legal advice."
           },
+          "schedule": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "minimum_per_state"
+            ],
+            "description": "The schedule planned (echoed when sent).",
+            "example": "minimum_per_state"
+          },
+          "state": {
+            "type": "string",
+            "description": "With minimum_per_state and state: the subscriber's state the notices were planned for.",
+            "example": "US-CA"
+          },
+          "comparison": {
+            "type": "object",
+            "properties": {
+              "baseline": {
+                "type": "string",
+                "enum": [
+                  "one_reminder_before_every_charge"
+                ],
+                "description": "The baseline the counts are compared with: one reminder before every charge (the Notices guide's \"reminding every subscriber\").",
+                "example": "one_reminder_before_every_charge"
+              },
+              "baseline_description": {
+                "type": "string",
+                "description": "The baseline in words.",
+                "example": "One reminder before every charge in the planned period (what Stripe's upcoming-renewal email sends) …"
+              },
+              "every_charge": {
+                "type": "integer",
+                "description": "Charges in the planned period (the first charge after a free trial counts): the baseline sends one reminder before each.",
+                "example": 13
+              },
+              "simple": {
+                "type": "integer",
+                "description": "Reminder emails the simple schedule sends for this subscription (trial-ending, renewal and yearly terms reminders sent as their own email).",
+                "example": 2
+              },
+              "minimum_per_state": {
+                "type": "integer",
+                "description": "Reminder emails this subscriber's state requires, counted the same way.",
+                "example": 1
+              },
+              "fewer": {
+                "type": "integer",
+                "description": "every_charge − minimum_per_state. Negative when the state requires more reminders than one per charge.",
+                "example": 12
+              },
+              "fewer_than_simple": {
+                "type": "integer",
+                "description": "simple − minimum_per_state.",
+                "example": 1
+              },
+              "counted": {
+                "type": "string",
+                "description": "What is counted and what is not (the acknowledgment, a yearly terms reminder the renewal reminder carries, and per-charge notices receipts cover are not).",
+                "example": "Counted: trial-ending, renewal and yearly terms reminders …"
+              },
+              "message": {
+                "type": "string",
+                "description": "The same, in plain words.",
+                "example": "a US-CA subscriber gets 12 fewer reminder emails than one before every charge (1 instead of 13); 1 fewer than the simple schedule's 2."
+              }
+            },
+            "required": [
+              "baseline",
+              "baseline_description",
+              "every_charge",
+              "simple",
+              "minimum_per_state",
+              "fewer",
+              "fewer_than_simple",
+              "counted",
+              "message"
+            ],
+            "description": "With minimum_per_state and state: reminder emails for this subscriber against one reminder before every charge (and against the simple schedule).",
+            "example": {
+              "baseline": "one_reminder_before_every_charge",
+              "baseline_description": "One reminder before every charge in the planned period (what Stripe's upcoming-renewal email sends) …",
+              "every_charge": 13,
+              "simple": 2,
+              "minimum_per_state": 1,
+              "fewer": 12,
+              "fewer_than_simple": 1,
+              "counted": "Counted: trial-ending, renewal and yearly terms reminders …",
+              "message": "a US-CA subscriber gets 12 fewer reminder emails than one before every charge (1 instead of 13); 1 fewer than the simple schedule's 2."
+            }
+          },
+          "by_state": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "jurisdiction": {
+                  "type": "string",
+                  "description": "State.",
+                  "example": "US-CA"
+                },
+                "notices": {
+                  "type": "integer",
+                  "description": "Notices a subscriber in that state gets (every kind, as listed).",
+                  "example": 2
+                },
+                "reminders": {
+                  "type": "integer",
+                  "description": "Of those, reminder emails sent as their own email (counted as in comparison).",
+                  "example": 1
+                },
+                "kinds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Their kinds.",
+                  "example": [
+                    "acknowledgment",
+                    "annual_terms"
+                  ]
+                },
+                "fewer": {
+                  "type": "integer",
+                  "description": "Reminder emails fewer than one before every charge.",
+                  "example": 12
+                },
+                "fewer_than_simple": {
+                  "type": "integer",
+                  "description": "Reminder emails fewer than the simple schedule.",
+                  "example": 1
+                }
+              },
+              "required": [
+                "jurisdiction",
+                "notices",
+                "reminders",
+                "kinds",
+                "fewer",
+                "fewer_than_simple"
+              ]
+            },
+            "description": "With minimum_per_state and no state: each state's own count.",
+            "example": [
+              {
+                "jurisdiction": "US-CA",
+                "notices": 2,
+                "reminders": 1,
+                "kinds": [
+                  "acknowledgment",
+                  "annual_terms"
+                ],
+                "fewer": 12,
+                "fewer_than_simple": 1
+              }
+            ]
+          },
+          "emails_to_send": {
+            "type": "integer",
+            "description": "Separate emails in notices (email \"separate\"): what you, your provider or Checkbox actually sends. Per-charge notices receipts cover and a yearly terms reminder the renewal reminder carries are not counted.",
+            "example": 3
+          },
+          "checked_at": {
+            "type": "integer",
+            "description": "The time past and send_now are judged at (Unix seconds): now, or the start of as_of when as_of is another day.",
+            "example": 1796212800
+          },
+          "anchor_time": {
+            "type": "string",
+            "description": "Time of day the anchors (sign-up, trial end, renewals) are taken at, HH:MM UTC: 12:00 unless start_date is a timestamp.",
+            "example": "12:00"
+          },
+          "anchor_time_note": {
+            "type": "string",
+            "description": "Why anchor_time matters and how to pass the real one.",
+            "example": "Anchors (sign-up, trial end, renewals) are taken at 12:00 UTC on their date …"
+          },
           "next_action": {
             "$ref": "#/components/schemas/NextAction"
           }
@@ -21987,6 +22285,10 @@
           "catalog_version",
           "catalog_hash",
           "disclaimer",
+          "emails_to_send",
+          "checked_at",
+          "anchor_time",
+          "anchor_time_note",
           "next_action"
         ],
         "description": "When each legally required notice must be sent."
@@ -22034,8 +22336,8 @@
           },
           "start_date": {
             "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "Sign-up date of the subscription to plan for (default today).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?(?:Z|[+-]\\d{2}:\\d{2}))?$",
+            "description": "Sign-up date of the subscription to plan for (default today). A date anchors the sign-up, trial end and renewals at 12:00 UTC; a timestamp with its zone (2026-11-01T09:30:00Z) anchors them at that time.",
             "example": "2026-11-01"
           },
           "price_change": {
@@ -22117,6 +22419,21 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "description": "Evaluate the law as of this date (YYYY-MM-DD, default today).",
             "example": "2026-10-30"
+          },
+          "schedule": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "minimum_per_state"
+            ],
+            "description": "simple (default): one schedule that satisfies every jurisdiction at once. minimum_per_state: only what the subscriber's billing state requires: pass state for one subscriber's notices (and how many fewer than simple); without state you get the simple schedule (what a subscriber with no state on file gets) plus each state's count in by_state.",
+            "example": "minimum_per_state"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "With schedule minimum_per_state: the subscriber's billing state (\"US-CA\" or \"CA\").",
+            "example": "US-CA"
           }
         },
         "description": "A subscription to plan the legally required notices for."
@@ -34463,7 +34780,7 @@
       "post": {
         "operationId": "updateNoticeSettings",
         "summary": "Update notice settings",
-        "description": "Chooses who sends the required emails (mode: merchant = you send them and Checkbox tracks them, the default; checkbox = Checkbox sends them), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks).",
+        "description": "Chooses who sends the required emails (mode: merchant = \"Your provider\", \"Your code\" or \"By hand\", the default, with Checkbox tracking each email; checkbox = \"From Checkbox\"), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks).",
         "tags": [
           "Notices"
         ],
@@ -34717,7 +35034,7 @@
       "get": {
         "operationId": "listDueNotices",
         "summary": "List due notices",
-        "description": "The legally required emails you owe subscribers (sites in \"You send\" mode, the default): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.",
+        "description": "The legally required emails you owe subscribers (sites in mode \"merchant\", the default: \"Your provider\", \"Your code\" or \"By hand\"): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.",
         "tags": [
           "Notices"
         ],
@@ -36022,7 +36339,7 @@
       "post": {
         "operationId": "connectNoticeProvider",
         "summary": "Connect an email provider",
-        "description": "Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. Use the site in \"You send\" mode (the default). feature_unavailable while the deployment has the connected-provider path off.",
+        "description": "Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. The site stays in mode \"merchant\" (the default; dashboard: From your email; this way of sending is called \"Your provider\"): mode \"checkbox\" (From Checkbox) sends from a checkbox.site address instead. feature_unavailable while the deployment has the connected-provider path off.",
         "tags": [
           "Notices"
         ],
@@ -36105,7 +36422,7 @@
       "delete": {
         "operationId": "disconnectNoticeProvider",
         "summary": "Disconnect the email provider",
-        "description": "Deletes the saved key and From address. Notices already sent keep their records; due ones stay due (\"You send\").",
+        "description": "Deletes the saved key and From address. Notices already sent keep their records; due ones stay due for \"Your code\" or \"By hand\" (mode \"merchant\").",
         "tags": [
           "Notices"
         ],
@@ -37165,11 +37482,12 @@
       "post": {
         "operationId": "checkNoticeSchedule",
         "summary": "Get the dates each required notice must be sent",
-        "description": "For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. Stateless. Check each email's content with checkEmail, or let Checkbox Notices send them.",
+        "description": "For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. schedule minimum_per_state with state gives only what one subscriber's billing state requires and how many fewer emails that is; without state, each state's count (by_state). Stateless, and works with no API key (send terms, not site; keyless calls are rate-limited per address). Check each email's content with checkEmail, or let Checkbox Notices send them.",
         "tags": [
           "Checks"
         ],
         "security": [
+          {},
           {
             "bearerAuth": []
           },
@@ -41989,7 +42307,7 @@
       "post": {
         "operationId": "webhook_notice_due",
         "summary": "notice.due",
-        "description": "An email the merchant sends itself (\"You send\" mode) reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one.",
+        "description": "An email the merchant sends itself (\"Your code\" or \"By hand\"; mode \"merchant\") reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one.",
         "tags": [
           "Webhooks"
         ],

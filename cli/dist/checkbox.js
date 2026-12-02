@@ -425,7 +425,7 @@ var init_resource = __esm({
 });
 
 // packages/sdk-node/src/generated/operations.ts
-var OPERATIONS, DeviceResource, SetupSessionsResource, AccountResource, SitesResource, DomainVerificationsResource, BillingsResource, ScansResource, EvaluationsResource, FindingsResource, PlansResource, TasksResource, RiskAcceptancesResource, VerificationsResource, SiteExposuresResource, FixesResource, EvidenceResource, CertificatesResource, NoticeSendsResource, NoticeSettingsResource, NoticesResource, LawUpdatesResource, ChecksResource, VisitorRegionsResource, RegionsResource, SuggestionsResource, ElementsResource, DisclosuresResource, ConsentsResource, ReceiptTokensResource, ReceiptsResource, ReceiptSettingsResource, TestCredentialsResource, StripeCheckoutConfigsResource, SiteStripeCheckoutConfigsResource, TestRunsResource, WebhookEndpointsResource, EventsResource, FeedbacksResource, ReviewPromptsResource, RESOURCES;
+var OPERATIONS, DeviceResource, SetupSessionsResource, AccountResource, SitesResource, DomainVerificationsResource, BillingsResource, ScansResource, EvaluationsResource, FindingsResource, PlansResource, TasksResource, RiskAcceptancesResource, VerificationsResource, SiteExposuresResource, FixesResource, EvidenceResource, CertificatesResource, NoticeSendsResource, NoticeSettingsResource, NoticeDeliveriesResource, NoticesResource, NoticeCohortsResource, NoticePlansResource, NoticeRecordsResource, StripeEmailsResource, NoticeProvidersResource, NoticeProviderTestsResource, NoticeApprovalsResource, NoticeCohortApprovalsResource, LawUpdatesResource, ChecksResource, VisitorRegionsResource, RegionsResource, SuggestionsResource, ElementsResource, DisclosuresResource, ConsentsResource, ReceiptTokensResource, ReceiptsResource, ReceiptSettingsResource, TestCredentialsResource, StripeCheckoutConfigsResource, SiteStripeCheckoutConfigsResource, TestRunsResource, WebhookEndpointsResource, EventsResource, FeedbacksResource, ReviewPromptsResource, RESOURCES;
 var init_operations = __esm({
   "packages/sdk-node/src/generated/operations.ts"() {
     "use strict";
@@ -1383,6 +1383,40 @@ var init_operations = __esm({
         paginated: false,
         summary: "Update notice settings"
       },
+      retrieveNoticeDelivery: {
+        operationId: "retrieveNoticeDelivery",
+        namespace: "noticeDeliveries",
+        method: "retrieve",
+        httpMethod: "GET",
+        path: "/v1/notices/delivery",
+        pathParams: [],
+        queryParams: ["site"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Retrieve delivery webhook forwarding"
+      },
+      updateNoticeDelivery: {
+        operationId: "updateNoticeDelivery",
+        namespace: "noticeDeliveries",
+        method: "update",
+        httpMethod: "POST",
+        path: "/v1/notices/delivery",
+        pathParams: [],
+        queryParams: [],
+        body: true,
+        idempotent: true,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Save provider signing secrets"
+      },
       listDueNotices: {
         operationId: "listDueNotices",
         namespace: "notices",
@@ -1441,7 +1475,7 @@ var init_operations = __esm({
         httpMethod: "GET",
         path: "/v1/notices/{notice}",
         pathParams: ["notice"],
-        queryParams: [],
+        queryParams: ["include"],
         body: false,
         idempotent: false,
         auth: true,
@@ -1484,6 +1518,278 @@ var init_operations = __esm({
         list: false,
         paginated: false,
         summary: "Record a due notice as missed"
+      },
+      listNoticeCohorts: {
+        operationId: "listNoticeCohorts",
+        namespace: "noticeCohorts",
+        method: "list",
+        httpMethod: "GET",
+        path: "/v1/notices/cohorts",
+        pathParams: [],
+        queryParams: ["site", "schedule"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "List notice cohorts"
+      },
+      createNoticePlan: {
+        operationId: "createNoticePlan",
+        namespace: "noticePlans",
+        method: "create",
+        httpMethod: "POST",
+        path: "/v1/notices/plans",
+        pathParams: [],
+        queryParams: [],
+        body: true,
+        idempotent: false,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Create a notice plan (dry run)"
+      },
+      retrieveNoticePlan: {
+        operationId: "retrieveNoticePlan",
+        namespace: "noticePlans",
+        method: "retrieve",
+        httpMethod: "GET",
+        path: "/v1/notices/plans/{plan}",
+        pathParams: ["plan"],
+        queryParams: [],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Retrieve a notice plan"
+      },
+      approveNoticePlan: {
+        operationId: "approveNoticePlan",
+        namespace: "noticePlans",
+        method: "approve",
+        httpMethod: "POST",
+        path: "/v1/notices/plans/{plan}/approve",
+        pathParams: ["plan"],
+        queryParams: [],
+        body: false,
+        idempotent: true,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Approve a notice plan"
+      },
+      listNoticeRecords: {
+        operationId: "listNoticeRecords",
+        namespace: "noticeRecords",
+        method: "list",
+        httpMethod: "GET",
+        path: "/v1/notices/records",
+        pathParams: [],
+        queryParams: ["site", "subscription", "cohort"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "List notice records"
+      },
+      exportNoticeRecords: {
+        operationId: "exportNoticeRecords",
+        namespace: "noticeRecords",
+        method: "export",
+        httpMethod: "GET",
+        path: "/v1/notices/records/export",
+        pathParams: [],
+        queryParams: ["site", "subscription", "cohort"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "binary",
+        list: false,
+        paginated: false,
+        summary: "Download a self-verifying notice records bundle"
+      },
+      retrieveStripeEmails: {
+        operationId: "retrieveStripeEmails",
+        namespace: "stripeEmails",
+        method: "retrieve",
+        httpMethod: "GET",
+        path: "/v1/notices/stripe-emails",
+        pathParams: [],
+        queryParams: ["site"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Retrieve the Stripe email answer"
+      },
+      setStripeEmails: {
+        operationId: "setStripeEmails",
+        namespace: "stripeEmails",
+        method: "set",
+        httpMethod: "POST",
+        path: "/v1/notices/stripe-emails",
+        pathParams: [],
+        queryParams: [],
+        body: true,
+        idempotent: true,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Set the Stripe email answer"
+      },
+      retrieveNoticeProvider: {
+        operationId: "retrieveNoticeProvider",
+        namespace: "noticeProviders",
+        method: "retrieve",
+        httpMethod: "GET",
+        path: "/v1/notices/provider",
+        pathParams: [],
+        queryParams: ["site"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Retrieve the connected email provider"
+      },
+      connectNoticeProvider: {
+        operationId: "connectNoticeProvider",
+        namespace: "noticeProviders",
+        method: "connect",
+        httpMethod: "POST",
+        path: "/v1/notices/provider",
+        pathParams: [],
+        queryParams: [],
+        body: true,
+        idempotent: true,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Connect an email provider"
+      },
+      disconnectNoticeProvider: {
+        operationId: "disconnectNoticeProvider",
+        namespace: "noticeProviders",
+        method: "disconnect",
+        httpMethod: "DELETE",
+        path: "/v1/notices/provider",
+        pathParams: [],
+        queryParams: ["site"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Disconnect the email provider"
+      },
+      updateNoticeProvider: {
+        operationId: "updateNoticeProvider",
+        namespace: "noticeProviders",
+        method: "update",
+        httpMethod: "POST",
+        path: "/v1/notices/provider/active",
+        pathParams: [],
+        queryParams: [],
+        body: true,
+        idempotent: true,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Pause or resume the connected provider"
+      },
+      createNoticeProviderTest: {
+        operationId: "createNoticeProviderTest",
+        namespace: "noticeProviderTests",
+        method: "create",
+        httpMethod: "POST",
+        path: "/v1/notices/provider/test",
+        pathParams: [],
+        queryParams: [],
+        body: true,
+        idempotent: false,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Send a test email through the provider"
+      },
+      listNoticeApprovals: {
+        operationId: "listNoticeApprovals",
+        namespace: "noticeApprovals",
+        method: "list",
+        httpMethod: "GET",
+        path: "/v1/notices/approvals",
+        pathParams: [],
+        queryParams: ["site"],
+        body: false,
+        idempotent: false,
+        auth: true,
+        scope: "notices:read",
+        response: "json",
+        list: true,
+        paginated: false,
+        summary: "List cohort send approvals"
+      },
+      approveNoticeCohort: {
+        operationId: "approveNoticeCohort",
+        namespace: "noticeCohorts",
+        method: "approve",
+        httpMethod: "POST",
+        path: "/v1/notices/approvals/{cohort}/approve",
+        pathParams: ["cohort"],
+        queryParams: [],
+        body: true,
+        idempotent: true,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Approve a cohort's sends"
+      },
+      updateNoticeCohortApproval: {
+        operationId: "updateNoticeCohortApproval",
+        namespace: "noticeCohortApprovals",
+        method: "update",
+        httpMethod: "POST",
+        path: "/v1/notices/approvals/{cohort}",
+        pathParams: ["cohort"],
+        queryParams: [],
+        body: true,
+        idempotent: true,
+        auth: true,
+        scope: "notices:write",
+        response: "json",
+        list: false,
+        paginated: false,
+        summary: "Turn automatic sending on or off for a cohort"
       },
       listLawUpdates: {
         operationId: "listLawUpdates",
@@ -1614,7 +1920,7 @@ var init_operations = __esm({
         queryParams: [],
         body: true,
         idempotent: false,
-        auth: true,
+        auth: false,
         scope: "checks:read",
         response: "json",
         list: false,
@@ -3023,7 +3329,7 @@ var init_operations = __esm({
       /**
        * Update notice settings.
        *
-       * Chooses who sends the required emails (mode: merchant = you send them and Checkbox tracks them, the default; checkbox = Checkbox sends them), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks).
+       * Chooses who sends the required emails (mode: merchant = "Your provider", "Your code" or "By hand", the default, with Checkbox tracking each email; checkbox = "From Checkbox"), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks).
        *
        * @param site Unique identifier of the site (site_…).
        * @see POST /v1/sites/{site}/notice_settings (operation `updateNoticeSettings`, scope `notices:write`, live mode needs an activated account)
@@ -3032,11 +3338,33 @@ var init_operations = __esm({
         return this._request(OPERATIONS.updateNoticeSettings, [site], params, options);
       }
     };
+    NoticeDeliveriesResource = class extends Resource {
+      /**
+       * Retrieve delivery webhook forwarding.
+       *
+       * "Your code sends": your code sends each due notice (email from notice.due or retrieveDueNotice) with your own provider and calls markNoticeSent with provider and provider_message_id. Forward that provider's delivery webhooks (Resend, Postmark, SendGrid) to the forwarding_urls here, as they are: delivered and accepted events upgrade the notice's proof.level, a hard bounce reopens it. Save the provider's signing secret (updateNoticeDelivery) so Checkbox checks its signature; without one, events count on the secret URL alone (verified: false).
+       *
+       * @see GET /v1/notices/delivery (operation `retrieveNoticeDelivery`, scope `notices:read`)
+       */
+      retrieve(params, options) {
+        return this._request(OPERATIONS.retrieveNoticeDelivery, [], params, options);
+      }
+      /**
+       * Save provider signing secrets.
+       *
+       * Saves (or, with null, removes) the signing secret Checkbox checks forwarded delivery webhooks with: Resend's endpoint signing secret (whsec_…), the basic-auth user:password on your Postmark webhook URL, SendGrid's Signed Event Webhook verification key. Stored encrypted and never returned; once saved, a forwarded webhook with a missing or wrong signature is refused (401).
+       *
+       * @see POST /v1/notices/delivery (operation `updateNoticeDelivery`, scope `notices:write`)
+       */
+      update(params, options) {
+        return this._request(OPERATIONS.updateNoticeDelivery, [], params, options);
+      }
+    };
     NoticesResource = class extends Resource {
       /**
        * List due notices.
        *
-       * The legally required emails you owe subscribers (sites in "You send" mode, the default): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.
+       * The legally required emails you owe subscribers (sites in mode "merchant", the default: "Your provider", "Your code" or "By hand"): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.
        *
        * @see GET /v1/notices/due (operation `listDueNotices`, scope `notices:read`)
        */
@@ -3071,13 +3399,13 @@ var init_operations = __esm({
        * @param notice Unique identifier of the due notice (ntd_…).
        * @see GET /v1/notices/{notice} (operation `retrieveDueNotice`, scope `notices:read`)
        */
-      retrieve(notice, options) {
-        return this._request(OPERATIONS.retrieveDueNotice, [notice], void 0, options);
+      retrieve(notice, params, options) {
+        return this._request(OPERATIONS.retrieveDueNotice, [notice], params, options);
       }
       /**
        * Mark a due notice as sent.
        *
-       * Records that you sent this notice (optionally with your email provider's message id). Idempotent: a notice already marked sent is returned unchanged. A send before window_start is refused (it does not satisfy the law: send again inside the window). An overdue notice marked sent stops failing its check and is recorded as late; a sent_at earlier than when it became overdue is refused (only the BCC copy can prove an in-window send). Canceled and missed notices cannot be marked. BCC'ing the notice's bcc address does the same with the email itself as evidence.
+       * Records that you sent this notice (optionally with your email provider's message id). This is a reported send (proof.level reported_sent): it counts only until proof.reported_counts_until (window_end + 6 hours, or 6 hours after a late report). After that, without a copy of the email at the notice's bcc address (or a provider event), the notice is overdue again and its check fails. BCC the bcc address when you send so the email itself is the proof (proof.level copy_received). Idempotent: a notice already marked sent is returned unchanged. A send before window_start is refused (it does not satisfy the law: send again inside the window). A sent_at earlier than when an overdue notice became overdue is refused (only the copy can prove an in-window send). Canceled and missed notices cannot be marked.
        *
        * @param notice Unique identifier of the due notice (ntd_…).
        * @see POST /v1/notices/{notice}/sent (operation `markNoticeSent`, scope `notices:write`)
@@ -3095,6 +3423,186 @@ var init_operations = __esm({
        */
       markMissed(notice, params, options) {
         return this._request(OPERATIONS.markNoticeMissed, [notice], params, options);
+      }
+    };
+    NoticeCohortsResource = class extends Resource {
+      /**
+       * List notice cohorts.
+       *
+       * Every active subscription of the site grouped by the required notice it is owed: notice kind × plan × the rules that require it, with the send window, the next send date, the subscribers (billing-platform ids) and where their state came from. Subscriptions owed nothing right now are counted in no_notice_required, so the totals add up. Live keys see live subscribers, test keys test-mode ones. Pass schedule= to preview the other schedule without saving.
+       *
+       * @see GET /v1/notices/cohorts (operation `listNoticeCohorts`, scope `notices:read`)
+       */
+      list(params, options) {
+        return this._request(OPERATIONS.listNoticeCohorts, [], params, options);
+      }
+      /**
+       * Approve a cohort's sends.
+       *
+       * Approves the held notices of a cohort: they are sent at the next sweep (requested now), then later notices of the cohort go out on their own unless auto is false. Idempotent.
+       *
+       * @param cohort Cohort id (coh_…).
+       * @see POST /v1/notices/approvals/{cohort}/approve (operation `approveNoticeCohort`, scope `notices:write`)
+       */
+      approve(cohort, params, options) {
+        return this._request(OPERATIONS.approveNoticeCohort, [cohort], params, options);
+      }
+    };
+    NoticePlansResource = class extends Resource {
+      /**
+       * Create a notice plan (dry run).
+       *
+       * Computes the notice cohorts under a schedule and stores them as a plan you can approve for 24 hours. Nothing changes until you approve it with approveNoticePlan. Approval is refused if the subscribers, their terms, your states or the rules changed since this dry run.
+       *
+       * @see POST /v1/notices/plans (operation `createNoticePlan`, scope `notices:write`)
+       */
+      create(params, options) {
+        return this._request(OPERATIONS.createNoticePlan, [], params, options);
+      }
+      /**
+       * Retrieve a notice plan.
+       *
+       * A dry run of the notice cohorts, with its status (draft, approved or expired).
+       *
+       * @param plan Unique identifier of the notice plan (ntcp_…).
+       * @see GET /v1/notices/plans/{plan} (operation `retrieveNoticePlan`, scope `notices:read`)
+       */
+      retrieve(plan2, options) {
+        return this._request(OPERATIONS.retrieveNoticePlan, [plan2], void 0, options);
+      }
+      /**
+       * Approve a notice plan.
+       *
+       * Approves a dry run and switches the site to its schedule. Refused (409) when the plan expired or when the subscribers, their terms, your states or the rules changed since the dry run: run createNoticePlan again and approve the new plan. Idempotent.
+       *
+       * @param plan Unique identifier of the notice plan (ntcp_…).
+       * @see POST /v1/notices/plans/{plan}/approve (operation `approveNoticePlan`, scope `notices:write`)
+       */
+      approve(plan2, options) {
+        return this._request(OPERATIONS.approveNoticePlan, [plan2], void 0, options);
+      }
+    };
+    NoticeRecordsResource = class extends Resource {
+      /**
+       * List notice records.
+       *
+       * The records of one subscriber's notices (subscription) or one cohort's (cohort): for each notice the exact content Checkbox holds with its SHA-256, the recipient's hash (never the address), the window, jurisdictions, requirement ids and rules version, the provider ids, the delivery events as received, the proof level and the schedule approval. exportNoticeRecords returns the same document as a signed, self-verifying ZIP.
+       *
+       * @see GET /v1/notices/records (operation `listNoticeRecords`, scope `notices:read`)
+       */
+      list(params, options) {
+        return this._request(OPERATIONS.listNoticeRecords, [], params, options);
+      }
+      /**
+       * Download a self-verifying notice records bundle.
+       *
+       * ZIP for a lawyer or court expert: the records document (listNoticeRecords) stored as one evidence record in the site's hash-chained vault, with manifest.json (its chain links) + manifest.sig.json, RECORDS.md and verify.mjs (zero-dependency offline verifier: node verify.mjs --keys checkbox-keys.json). Give subscription or cohort.
+       *
+       * @see GET /v1/notices/records/export (operation `exportNoticeRecords`, scope `notices:read`)
+       */
+      export(params, options) {
+        return this._request(OPERATIONS.exportNoticeRecords, [], params, options);
+      }
+    };
+    StripeEmailsResource = class extends Resource {
+      /**
+       * Retrieve the Stripe email answer.
+       *
+       * Whether Stripe's own renewal and trial emails are on (as you told Checkbox), and what to do with them given your plans.
+       *
+       * @see GET /v1/notices/stripe-emails (operation `retrieveStripeEmails`, scope `notices:read`)
+       */
+      retrieve(params, options) {
+        return this._request(OPERATIONS.retrieveStripeEmails, [], params, options);
+      }
+      /**
+       * Set the Stripe email answer.
+       *
+       * Tells Checkbox whether Stripe sends its "upcoming renewal" email (and how many days before renewal) and its 7-day trial reminder. Stripe has no API for these settings. Returns what to do with each: one Stripe setting cannot fit monthly and annual plans at once, and a lead under 15 days is too late for California and New York annual renewals.
+       *
+       * @see POST /v1/notices/stripe-emails (operation `setStripeEmails`, scope `notices:write`)
+       */
+      set(params, options) {
+        return this._request(OPERATIONS.setStripeEmails, [], params, options);
+      }
+    };
+    NoticeProvidersResource = class extends Resource {
+      /**
+       * Retrieve the connected email provider.
+       *
+       * The provider Checkbox sends this site's required notices through, its From address, the last test, the delivery webhook URL to set in the provider, and whether the connected-provider path is available on this deployment. The key is never returned.
+       *
+       * @see GET /v1/notices/provider (operation `retrieveNoticeProvider`, scope `notices:read`)
+       */
+      retrieve(params, options) {
+        return this._request(OPERATIONS.retrieveNoticeProvider, [], params, options);
+      }
+      /**
+       * Connect an email provider.
+       *
+       * Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. The site stays in mode "merchant" (the default; dashboard: From your email; this way of sending is called "Your provider"): mode "checkbox" (From Checkbox) sends from a checkbox.site address instead. feature_unavailable while the deployment has the connected-provider path off.
+       *
+       * @see POST /v1/notices/provider (operation `connectNoticeProvider`, scope `notices:write`)
+       */
+      connect(params, options) {
+        return this._request(OPERATIONS.connectNoticeProvider, [], params, options);
+      }
+      /**
+       * Disconnect the email provider.
+       *
+       * Deletes the saved key and From address. Notices already sent keep their records; due ones stay due for "Your code" or "By hand" (mode "merchant").
+       *
+       * @see DELETE /v1/notices/provider (operation `disconnectNoticeProvider`, scope `notices:write`)
+       */
+      disconnect(params, options) {
+        return this._request(OPERATIONS.disconnectNoticeProvider, [], params, options);
+      }
+      /**
+       * Pause or resume the connected provider.
+       *
+       * active: false pauses sending through the provider (due notices stay due and their checks keep counting down); true resumes it.
+       *
+       * @see POST /v1/notices/provider/active (operation `updateNoticeProvider`, scope `notices:write`)
+       */
+      update(params, options) {
+        return this._request(OPERATIONS.updateNoticeProvider, [], params, options);
+      }
+    };
+    NoticeProviderTestsResource = class extends Resource {
+      /**
+       * Send a test email through the provider.
+       *
+       * Sends one test email through the connected provider with the saved From address, to the organization owner's verified address only (never a subscriber). Checks the key and that the provider accepts the From domain.
+       *
+       * @see POST /v1/notices/provider/test (operation `createNoticeProviderTest`, scope `notices:write`)
+       */
+      create(params, options) {
+        return this._request(OPERATIONS.createNoticeProviderTest, [], params, options);
+      }
+    };
+    NoticeApprovalsResource = class extends Resource {
+      /**
+       * List cohort send approvals.
+       *
+       * Each cohort whose first send waits for approval (status waiting, with how many notices are held and the deadline to approve so none is late), and the cohorts already approved. Applies to the connected-provider path and to Checkbox sends from checkbox.site. Live keys see live subscribers' cohorts, test keys test-mode ones.
+       *
+       * @see GET /v1/notices/approvals (operation `listNoticeApprovals`, scope `notices:read`)
+       */
+      list(params, options) {
+        return this._request(OPERATIONS.listNoticeApprovals, [], params, options);
+      }
+    };
+    NoticeCohortApprovalsResource = class extends Resource {
+      /**
+       * Turn automatic sending on or off for a cohort.
+       *
+       * auto: true sends later notices of an approved cohort without asking; false makes each new batch wait for approval again.
+       *
+       * @param cohort Cohort id (coh_…).
+       * @see POST /v1/notices/approvals/{cohort} (operation `updateNoticeCohortApproval`, scope `notices:write`)
+       */
+      update(cohort, params, options) {
+        return this._request(OPERATIONS.updateNoticeCohortApproval, [cohort], params, options);
       }
     };
     LawUpdatesResource = class extends Resource {
@@ -3174,7 +3682,7 @@ var init_operations = __esm({
       /**
        * Get the dates each required notice must be sent.
        *
-       * For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. Stateless. Check each email's content with checkEmail, or let Checkbox Notices send them.
+       * For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. schedule minimum_per_state with state gives only what one subscriber's billing state requires and how many fewer emails that is; without state, each state's count (by_state). Stateless, and works with no API key (send terms, not site; keyless calls are rate-limited per address). Check each email's content with checkEmail, or let Checkbox Notices send them.
        *
        * @see POST /v1/checks/notice_schedule (operation `checkNoticeSchedule`, scope `checks:read`)
        */
@@ -3731,7 +4239,16 @@ var init_operations = __esm({
       certificates: CertificatesResource,
       noticeSends: NoticeSendsResource,
       noticeSettings: NoticeSettingsResource,
+      noticeDeliveries: NoticeDeliveriesResource,
       notices: NoticesResource,
+      noticeCohorts: NoticeCohortsResource,
+      noticePlans: NoticePlansResource,
+      noticeRecords: NoticeRecordsResource,
+      stripeEmails: StripeEmailsResource,
+      noticeProviders: NoticeProvidersResource,
+      noticeProviderTests: NoticeProviderTestsResource,
+      noticeApprovals: NoticeApprovalsResource,
+      noticeCohortApprovals: NoticeCohortApprovalsResource,
       lawUpdates: LawUpdatesResource,
       checks: ChecksResource,
       visitorRegions: VisitorRegionsResource,
@@ -3769,7 +4286,7 @@ var SDK_VERSION;
 var init_version = __esm({
   "packages/sdk-node/src/version.ts"() {
     "use strict";
-    SDK_VERSION = "0.4.10";
+    SDK_VERSION = "0.4.16";
   }
 });
 
@@ -4231,7 +4748,7 @@ function isAuthError(err) {
 }
 function createApiClient(opts) {
   const [name, version] = (opts.userAgent ?? "checkbox-cli").split("/");
-  const sdk = new Checkbox(opts.apiKey, {
+  const sdk = new Checkbox(opts.apiKey ?? null, {
     baseUrl: opts.apiBase,
     maxNetworkRetries: opts.maxRetries ?? 2,
     appInfo: { name: name || "checkbox-cli", ...version ? { version } : {} },
@@ -4508,9 +5025,9 @@ async function run(argv, io) {
     client(o = {}) {
       const c = credentials();
       const apiKey = o.apiKey ?? c?.apiKey;
-      if (!apiKey) throw new NotLoggedInError();
+      if (!apiKey && !o.keyless) throw new NotLoggedInError();
       if (!o.apiKey) sayWhichKey(c);
-      return createApiClient({ apiKey, apiBase: o.apiBase ?? c?.apiBase ?? resolveCredentials(io.env, {}, flags)?.apiBase ?? "https://app.checkbox.site", userAgent: `checkbox-cli/${CLI_VERSION}`, ...io.fetch ? { fetch: io.fetch } : {} });
+      return createApiClient({ ...apiKey ? { apiKey } : {}, apiBase: o.apiBase ?? c?.apiBase ?? resolveCredentials(io.env, {}, flags)?.apiBase ?? "https://app.checkbox.site", userAgent: `checkbox-cli/${CLI_VERSION}`, ...io.fetch ? { fetch: io.fetch } : {} });
     },
     readStdin: () => readAll(io.stdin),
     streams: { stdout: io.stdout, stderr: io.stderr }
@@ -4654,14 +5171,23 @@ function exitCodeFor(report, strict) {
 function renderSchedule(report, out, opts) {
   const c = out.c;
   const notices = report.notices ?? [];
+  const r = report;
   const where2 = report.jurisdictions === "all" || !report.jurisdictions ? "all jurisdictions" : report.jurisdictions.join(", ");
-  const lines = [`${c.bold("NOTICE SCHEDULE")}  ${notices.length} notice${notices.length === 1 ? "" : "s"} to send \xB7 ${where2} \xB7 rules ${report.rules_version ?? "?"} \xB7 catalog ${report.catalog_version ?? "?"}`];
+  const emails = typeof r.emails_to_send === "number" ? r.emails_to_send : notices.length;
+  const other = notices.length - emails;
+  const head = `${emails} email${emails === 1 ? "" : "s"} to send${other > 0 ? ` (+${other} covered by receipts or carried by another email)` : ""}`;
+  const lines = [`${c.bold("NOTICE SCHEDULE")}  ${head} \xB7 ${where2} \xB7 rules ${report.rules_version ?? "?"} \xB7 catalog ${report.catalog_version ?? "?"}`];
+  const flag = (n) => n.past ? c.red(" PAST (window closed)") : n.send_now ? c.yellow(" DUE NOW") : n.email === "receipt" ? c.dim(" \xB7 the charge receipt covers it") : n.email === "with_renewal_reminder" ? c.dim(" \xB7 in the renewal reminder") : "";
   for (const n of notices.slice(0, opts.verbose ? 200 : 12)) {
-    lines.push(`  ${n.send_date ?? "?"}  ${n.kind ?? "notice"}${n.occasion ? c.dim(` \xB7 ${n.occasion}`) : ""}${n.days_before ? c.dim(` (${n.days_before} days before)`) : ""}${n.citations?.length ? c.dim(` \xB7 ${n.citations.slice(0, 2).join("; ")}${n.citations.length > 2 ? " \u2026" : ""}`) : ""}`);
+    lines.push(`  ${n.send_date ?? "?"}  ${n.kind ?? "notice"}${flag(n)}${n.occasion ? c.dim(` \xB7 ${n.occasion}`) : ""}${n.days_before ? c.dim(` (${n.days_before} days before)`) : ""}${n.citations?.length ? c.dim(` \xB7 ${n.citations.slice(0, 2).join("; ")}${n.citations.length > 2 ? " \u2026" : ""}`) : ""}`);
   }
   if (!opts.verbose && notices.length > 12) lines.push(c.dim(`  \u2026 ${notices.length - 12} more (--verbose or --json)`));
+  const caveats = [...new Set(notices.flatMap((n) => (n.notes ?? []).filter((x) => !/^(?:Past|Due now)\b/.test(x) && !(n.email === "receipt"))))];
+  for (const x of caveats.slice(0, opts.verbose ? 10 : 3)) lines.push(`  ${c.yellow("note:")} ${wrap(x, 110, "        ")}`);
+  if (r.comparison?.message) lines.push(`  ${c.dim(`compared with ${r.comparison.baseline_description ?? "one reminder before every charge"}: ${r.comparison.message}`)}`);
   const notRequired = report.not_required ?? [];
   if (notRequired.length && opts.verbose) for (const n of notRequired) lines.push(c.dim(`  not required: ${n.kind ?? ""}${n.reason ? ` \u2014 ${n.reason}` : ""}`));
+  if (r.anchor_time_note) lines.push(c.dim(`  ${r.anchor_time_note}`));
   if (report.next_action?.message) lines.push("", `${c.cyan("Next:")} ${wrap(report.next_action.message, 110, "      ")}`);
   if (report.disclaimer) lines.push(c.dim(report.disclaimer));
   return lines;
@@ -5413,6 +5939,38 @@ var init_decisions = __esm({
   }
 });
 
+// packages/core/src/instant-report.ts
+var init_instant_report = __esm({
+  "packages/core/src/instant-report.ts"() {
+    "use strict";
+  }
+});
+
+// packages/core/src/first-look-scope.ts
+function isNewsletterCta(el, checkboxes = [], pageText) {
+  const t = (el.text ?? "").replace(/\s+/g, " ").trim();
+  if (/\bnewsletter\b|\bsign (?:me )?up for (?:texts?|sms|emails?|updates)\b|\b(?:subscribe|sign up) (?:to|for) (?:our )?(?:newsletter|emails?|updates|texts?)\b/i.test(t)) return true;
+  if (!/^(?:subscribe|submit|sign up|join|ok|go|send)$/i.test(t)) return false;
+  if (pageText) {
+    const ls = pageText.split("\n").map((l) => l.replace(/\s+/g, " ").trim());
+    for (let i = ls.length - 1; i >= 0; i--) {
+      if (ls[i].toLowerCase() !== t.toLowerCase()) continue;
+      if (NEWSLETTER_CONTEXT_RE.test(ls.slice(Math.max(0, i - 3), i).join(" "))) return true;
+    }
+  }
+  if (el.form === void 0 || el.form === null) return false;
+  const same = checkboxes.filter((cb) => cb.form === el.form).map((cb) => `${cb.labelText ?? ""} ${cb.text ?? ""}`);
+  if (same.some((l) => /\b(?:renew\w*|recurring|subscription|billing|charged?|agree to (?:the|these|our) (?:renewal |subscription )?terms)\b/i.test(l) && !/\b(?:text messages?|sms|newsletters?)\b/i.test(l))) return false;
+  return same.some((l) => /\b(?:newsletters?|marketing|promotion(?:al|s)?|text messages?|sms|e-?mails?|offers|deals|updates)\b/i.test(l));
+}
+var NEWSLETTER_CONTEXT_RE;
+var init_first_look_scope = __esm({
+  "packages/core/src/first-look-scope.ts"() {
+    "use strict";
+    NEWSLETTER_CONTEXT_RE = /\b(?:newsletter|mailing list|e-?mail list|(?:join|get on) (?:our|the) list|don['’]t miss|stay in the loop|stay (?:up to date|updated|connected|in touch)|be the first to (?:know|hear)|sign up for (?:our )?(?:e-?mails?|texts?|sms|updates|news)|subscribe to (?:our )?(?:e-?mails?|newsletter|updates)|enter your e-?mail|your e-?mail address|exclusive (?:offers|deals|access)|(?:get|unlock|take) \d{1,2}% off (?:your )?first order|text messages?|news(?:letter)? and offers)\b/i;
+  }
+});
+
 // packages/core/src/index.ts
 var init_src2 = __esm({
   "packages/core/src/index.ts"() {
@@ -5429,6 +5987,8 @@ var init_src2 = __esm({
     init_site_unreachable();
     init_sentence();
     init_decisions();
+    init_instant_report();
+    init_first_look_scope();
   }
 });
 
@@ -12690,7 +13250,15 @@ function inProductName(text, index, word) {
 function isIntroductoryAmount(text, money7) {
   const before = text.slice(Math.max(0, money7.index - 32), money7.index);
   const after = text.slice(money7.index + money7.text.length, money7.index + money7.text.length + 32);
-  return /\b(?:first|1st|intro(?:ductory)?|today(?:'s)?)\s+(?:\w+\s+){0,2}(?:only\s+)?(?:for\s+)?(?:is\s+)?:?\s*$/i.test(before) || /^\s*(?:for\s+(?:your|the)\s+first|(?:off\s+)?(?:your\s+)?first\s+(?:box|month|week|order|delivery|year|shipment)|today|intro)/i.test(after);
+  return /\b(?:first|1st|intro(?:ductory)?|today(?:'s)?)\s+(?:\w+\s+){0,2}(?:only\s+)?(?:for\s+)?(?:is\s+)?:?\s*$/i.test(before) || /^\s*(?:for\s+(?:your|the)\s+first|for\s+(?:\d{1,2}|one|two|three|six)\s+(?:months?|weeks?)\b|(?:off\s+)?(?:your\s+)?first\s+(?:box|month|week|order|delivery|year|shipment)|today|intro)/i.test(after);
+}
+function isNonPlanAmount(text, money7) {
+  const before = text.slice(Math.max(0, money7.index - 40), money7.index);
+  const after = text.slice(money7.index + money7.text.length, money7.index + money7.text.length + 48);
+  const line2 = (s2, fromEnd) => fromEnd ? s2.slice(s2.lastIndexOf("\n") + 1) : s2.split("\n")[0];
+  const b = line2(before, true);
+  const a = line2(after, false);
+  return /^\s*(?:\+|(?:%\s*)?off\b|discount|savings?\b|value\b|in value\b|worth\b|more\b|deposit\b|credit\b|back\b|gift\b|bonus\b|reward)/i.test(a) || /\b(?:save|saving|savings of|get|take|up to|worth|valued at|value of|a|over|orders?(?: over| of)?|spend|deposit|credit of|gift(?: card)? of|earn)\s*:?\s*$/i.test(b) && /\b(?:save|saving|savings|get|take|up to|worth|valued|value|over|orders?|spend|deposit|credit|gift|earn)\b/i.test(b.slice(-24)) || /\b(?:apr|financ\w*|installments?|instalments?|affirm|klarna|afterpay)\b|\bover \d{1,2} months\b/i.test(`${b} ${a}`) || /\b(?:per|\/)\s*employee\b/i.test(a) || /\b(?:self[\s-]?pay|medication|prescription)\b/i.test(`${b} ${a}`) || /\b(?:our|my) costs?\b|\bcosts? (?:are |is )?(?:about|around|roughly)\s*$|\bi (?:order|pay|spend)\b/i.test(b);
 }
 function setBrandNameSource(fn) {
   brandNameSource = fn;
@@ -12725,11 +13293,17 @@ function outsideNames(text, spans) {
 function findFrequencies(text) {
   return outsideNames(text, findFrequenciesRaw(text));
 }
+function notBillingFrequency(text, index, raw) {
+  if (/\b(?:billed|charged|renews?|renewal)\b/i.test(text.slice(Math.max(0, index - 40), index + raw.length + 30))) return false;
+  if (/[$€£]\s?\d/.test(text.slice(Math.max(0, index - 16), index)) || /^\s*(?:at\s+|for\s+)?[$€£]\s?\d/.test(text.slice(index + raw.length, index + raw.length + 12))) return false;
+  return NOT_BILLING_CONTEXT_RE.test(text.slice(Math.max(0, index - 30), index + raw.length + 24));
+}
 function findFrequenciesRaw(text) {
   const out = [];
   const push = (raw, index, unitRaw, count) => {
     const info = unitInfo(unitRaw);
     if (!info) return;
+    if (notBillingFrequency(text, index, raw)) return;
     if (out.some((o) => index < o.index + o.text.length && o.index < index + raw.length)) return;
     out.push({ text: raw.trim(), index, unit: info.unit, count: count * info.mult });
   };
@@ -12786,15 +13360,20 @@ function findRecurringPrices(text, amounts, freqs) {
   const out = [];
   for (const money7 of amounts) {
     if (money7.amount !== null && money7.amount <= 0) continue;
-    if (isIntroductoryAmount(text, money7)) continue;
+    if (isIntroductoryAmount(text, money7) || isNonPlanAmount(text, money7)) continue;
     let best = null;
     for (const f of freqs) {
       const after = f.index >= money7.index;
       const gap2 = after ? f.index - (money7.index + money7.text.length) : money7.index - (f.index + f.text.length);
       if (gap2 < -1) continue;
       if (gap2 > (after ? 45 : 60)) continue;
-      if (SENTENCE_BREAK_RE.test(between(text, money7, f))) continue;
-      if (!best || gap2 < best.gap) best = { f, gap: gap2 };
+      const gapText = between(text, money7, f);
+      const cardLine = after && /^[^\S\n]*\n[^\S\n]*\/?[^\S\n]*$/.test(gapText) && (/^(?:\/|per\b)/i.test(f.text) || /\/[^\S\n]*$/.test(gapText));
+      const billedLink = after && /^[^\S\n]*\n?[^\S\n]*\(?(?:billed|charged|paid)\s+(?:at\s+|as\s+)?$/i.test(gapText);
+      if (SENTENCE_BREAK_RE.test(gapText) && !cardLine && !billedLink) continue;
+      if (!after && /[.!?]$/.test(f.text)) continue;
+      const score = billedLink ? gap2 - 40 : gap2;
+      if (!best || score < best.gap) best = { f, gap: score };
     }
     if (best) {
       const start = Math.min(money7.index, best.f.index);
@@ -12918,6 +13497,8 @@ function annualDiscountSpan(text, s2) {
   const after = text.slice(s2.index + s2.text.length, s2.index + s2.text.length + 60);
   const before = text.slice(Math.max(0, s2.index - 50), s2.index);
   if (/\btrial\b/i.test(after.split(/[.\n!?]/)[0] ?? "")) return false;
+  if (COMPARED_MONTHLY_RE.test(after)) return true;
+  if (TOGGLE_LABEL_BEFORE_RE.test(before)) return true;
   return DISCOUNT_AFTER_RE.test(after) || DISCOUNT_BEFORE_RE.test(before);
 }
 function analyzeTerms(input) {
@@ -13013,7 +13594,7 @@ function findDates(input, ref) {
   }
   return out.sort((a, b) => a.index - b.index);
 }
-var ENTITIES, MAX_HTML_CHARS, NUMBER_WORDS, NUM, NUM_OR_A, NOT_FREQ, CURRENCY_PREFIX, AMOUNT, MONEY_PREFIX_RE, MONEY_SUFFIX_RE, FREQ_PER_RE, FREQ_SLASH_RE, FREQ_EACH_RE, FREQ_A_RE, FREQ_EVERY_N_RE, FREQ_ADVERB_RE, FREQ_ANOTHER_RE, FREQ_CYCLE_RE, QUOTA_NOUN_BEFORE_RE, A_FREQ_CONTEXT_RE, brandNameSource, URL_SPAN_RE, BARE_DOMAIN_RE, escapeRe, NEXT_PERIOD_RE, SENTENCE_BREAK_RE, AUTO_RENEW_PATTERNS, UNTIL_CANCELED_PATTERNS, CANCEL_POLICY_PATTERNS, ACCOUNT_PATH, CANCEL_METHOD_PATTERNS, TRIAL_MENTION_PATTERNS, TRIAL_LENGTH_PATTERNS, TRIAL_FIRST_FREE_RE, MONTH_WORD, TRIAL_END_DATE_RE, POST_TRIAL_PATTERNS, TERM_LENGTH_PATTERNS, MINIMUM_OBLIGATION_PATTERNS, ANNUAL_WORD, DISCOUNT_AFTER_RE, DISCOUNT_BEFORE_RE, MONTHS, MONTH_RE_SRC, DATE_MDY_RE, DATE_DMY_RE, DATE_ISO_RE, DATE_US_RE, RELATIVE_DAYS_RE;
+var ENTITIES, MAX_HTML_CHARS, NUMBER_WORDS, NUM, NUM_OR_A, NOT_FREQ, CURRENCY_PREFIX, AMOUNT, MONEY_PREFIX_RE, MONEY_SUFFIX_RE, FREQ_PER_RE, FREQ_SLASH_RE, FREQ_EACH_RE, FREQ_A_RE, FREQ_EVERY_N_RE, FREQ_ADVERB_RE, FREQ_ANOTHER_RE, FREQ_CYCLE_RE, QUOTA_NOUN_BEFORE_RE, A_FREQ_CONTEXT_RE, brandNameSource, URL_SPAN_RE, BARE_DOMAIN_RE, escapeRe, NOT_BILLING_CONTEXT_RE, NEXT_PERIOD_RE, SENTENCE_BREAK_RE, AUTO_RENEW_PATTERNS, UNTIL_CANCELED_PATTERNS, CANCEL_POLICY_PATTERNS, ACCOUNT_PATH, CANCEL_METHOD_PATTERNS, TRIAL_MENTION_PATTERNS, TRIAL_LENGTH_PATTERNS, TRIAL_FIRST_FREE_RE, MONTH_WORD, TRIAL_END_DATE_RE, POST_TRIAL_PATTERNS, TERM_LENGTH_PATTERNS, MINIMUM_OBLIGATION_PATTERNS, ANNUAL_WORD, DISCOUNT_AFTER_RE, DISCOUNT_BEFORE_RE, TOGGLE_LABEL_BEFORE_RE, COMPARED_MONTHLY_RE, MONTHS, MONTH_RE_SRC, DATE_MDY_RE, DATE_DMY_RE, DATE_ISO_RE, DATE_US_RE, RELATIVE_DAYS_RE;
 var init_text = __esm({
   "packages/rules/src/text.ts"() {
     "use strict";
@@ -13110,6 +13691,7 @@ var init_text = __esm({
     URL_SPAN_RE = /\bhttps?:\/\/[^\s<>"')\]]+|\bwww\.[^\s<>"')\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\/[^\s<>"')\]]*/g;
     BARE_DOMAIN_RE = /\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|app|site|shop|store|club|news|blog|dev|us|uk|ca|au|test|example|invalid|local|me|tv|fm|xyz)\b/g;
     escapeRe = (s2) => s2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    NOT_BILLING_CONTEXT_RE = /\b(?:inbox|newsletters?|menus?|live\s+classes|pills?|capsules?|gumm(?:y|ies)|doses?|dosage|logged|study|participants|horoscopes?|digest|podcasts?|episodes?)\b|\bn\s?=\s?\d|\b\d+\s+days\s+(?:each|every|per|a)\s+week\b/i;
     NEXT_PERIOD_RE = /\bfor\s+(?:your|the)\s+next\s+(?:(\d{1,2}|two|three|four|six|twelve)[\s-])?(day|week|month|year|quarter)s?\s+of\b/i;
     SENTENCE_BREAK_RE = /[.!?](?:\s|$)|\n/;
     AUTO_RENEW_PATTERNS = [
@@ -13131,6 +13713,9 @@ var init_text = __esm({
       // turned off").
       /\buntil\s+I\s+(?:cancel(?:led|ed)?|terminate|turn\s+(?:it\s+)?off|opt\s+out|stop)\b/gi,
       /\bunless\s+(?:the\s+)?auto[\s-]?renew(?:al)?\s+is\s+(?:turned|switched)\s+off\b/gi,
+      // Accuracy (totalsecurity: "Auto-renewal billing preferences can be managed within the billing section of your account
+      // and can be disabled at any time"): renewal that runs until it is turned off.
+      /\bauto(?:matic)?[\s-]?renew(?:al)?\b[^.\n]{0,100}?\bcan\s+be\s+(?:disabled|turned\s+off|switched\s+off|cancell?ed)\s+(?:at\s+)?any\s*time\b/gi,
       /\buntil\s+you\s+(?:choose|decide|elect|ask\s+us)\s+to\s+(?:cancel|stop|end)\b/gi,
       /\buntil\s+you\s+tell\s+us\s+(?:to\s+stop|otherwise)\b/gi,
       /\bunless\s+(?:and\s+until\s+)?(?:you\s+)?(?:cancel(?:s|led|ed)?|it\s+is\s+cancel(?:l)?ed|turn(?:ed)?\s+(?:it\s+)?off|opt\s+out)\b/gi,
@@ -13152,7 +13737,10 @@ var init_text = __esm({
       /\bno\s+(?:cancel(?:l?ation)?\s+fees?|commitment|contract|long-term\s+commitment|obligation)s?\b/gi,
       /\b(?:to|you\s+can|you\s+may)\s+(?:stop|end|turn\s+off)\s+(?:your\s+)?(?:subscription|membership|auto[\s-]?renew(?:al)?|plan|renewals?)\b/gi,
       /\bcancel(?:s|led|ed|ing)?\s+(?:your|my|the|their|this)\s+(?:subscription|membership|plan|trial|auto[\s-]?renewal)\b/gi,
-      /\bif\s+you\s+cancel\b/gi
+      /\bif\s+you\s+cancel\b/gi,
+      // Accuracy (totalsecurity): "auto-renewal … can be disabled at any time", "turn off auto-renewal".
+      /\bauto(?:matic)?[\s-]?renew(?:al)?\b[^.\n]{0,100}?\bcan\s+be\s+(?:disabled|turned\s+off|switched\s+off)\b/gi,
+      /\b(?:disable|turn\s+off|switch\s+off)\s+(?:the\s+|your\s+)?auto(?:matic)?[\s-]?renew(?:al)?\b/gi
     ];
     ACCOUNT_PATH = String.raw`\/(?:account|my-?account|cancel\w*|billing|settings|subscriptions?|membership|manage\w*|profile|portal|dashboard)\b[\w/#?=&.-]*`;
     CANCEL_METHOD_PATTERNS = [
@@ -13164,13 +13752,19 @@ var init_text = __esm({
       /\b(?:click|tap|select)\b[^.\n]{0,40}?\bcancel/gi,
       /\bcancel(?:l?ation)?\b[^.\n]{0,100}?(?:[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b)/gi,
       /\bmanage\s+(?:your\s+)?(?:subscription|membership|plan|billing)\b/gi,
+      // Accuracy (totalsecurity): "Auto-renewal … can be managed within the billing section of your account and can be
+      // disabled at any time" — turning renewal off in the account is cancelling online.
+      /\bauto(?:matic)?[\s-]?renew(?:al)?\b[^.\n]{0,120}?\b(?:in|within|from|under)\s+(?:the\s+\w+\s+section\s+of\s+)?(?:your|the)\s+(?:account|billing|settings|profile|dashboard)\b/gi,
+      /\b(?:disable|turn\s+off|switch\s+off)\s+(?:the\s+|your\s+)?auto(?:matic)?[\s-]?renew(?:al)?\b[^.\n]{0,60}?\b(?:in|within|from|under)\s+(?:your|the)\s+(?:account|billing|settings|profile|dashboard|app)\b/gi,
       /https?:\/\/\S*cancel\S*/gi,
       /\breply\s+(?:to\s+this\s+email\s+)?(?:with\s+)?["']?(?:cancel|stop)["']?/gi
     ];
     TRIAL_MENTION_PATTERNS = [
       // Round 21 (pilot 20, change-guard): "trial-ending" / "trial reminder" names a kind of notice (a dropdown of notice
       // channels), not a free trial on offer.
-      /\b(?:free\s+)?trial(?:s|\s+period)?\b(?!-end(?:ing|s)?\b)(?!\s+(?:ending\s+)?(?:reminders?|notices?|emails?|alerts?)\b)/gi,
+      // Accuracy (weightwatchers / hims "clinical trial(s)", onepeloton "30-day home trial" = a hardware return window):
+      // not a free trial of the subscription.
+      /(?<!\b(?:clinical|home|in-home|at-home|risk-free home)\s)\b(?:free\s+)?trial(?:s|\s+period)?\b(?!-end(?:ing|s)?\b)(?!\s+(?:ending\s+)?(?:reminders?|notices?|emails?|alerts?)\b)/gi,
       // "Try for $0.00", "Try 1 month for $0" (calibration corpus: Audible, Spotify)
       /\btry\s+(?:[\w-]+\s+){0,3}?for\s+(?:US)?\$\s?0(?:\.00)?(?![\d.,])/gi,
       /\btry\s+(?:it\s+)?(?:for\s+)?free\b/gi,
@@ -13202,7 +13796,13 @@ var init_text = __esm({
       /\b(?:after|when|once|at\s+the\s+end\s+of)\s+(?:your\s+|the\s+)?(?:free\s+)?trial(?:\s+(?:period\s+)?(?:ends?|expires?|is\s+over))?\b[^.\n]{0,120}?(?:(?:US\$|\$|€|£)\s?[1-9][\d,]*(?:\.\d{1,2})?|(?:US\$|\$|€|£)\s?0\.\d*[1-9]\d*|\bcharg\w*|\bbill\w*|\bpay\w*|\brenew\w*|\bconvert\w*|\bsubscription\s+(?:will\s+)?(?:begin|start)s?)/gi,
       /\b(?:you(?:'ll|\s+will)\s+(?:then\s+)?be\s+(?:charged|billed)|we(?:'ll|\s+will)\s+(?:then\s+)?(?:charge|bill)\s+you|your\s+(?:card|payment\s+method)\s+will\s+be\s+(?:charged|billed))\b[^.\n]{0,80}?\b(?:on|starting|beginning|after|when|once|at\s+the\s+end)\b/gi,
       /\b(?:first|next)\s+(?:charge|payment|bill(?:ing)?)\s+(?:date\s+)?(?:will\s+be\s+|is\s+)?(?:on|of)\b/gi,
-      /(?:(?:US\$|\$|€|£)\s?\d[\d,]*(?:\.\d{1,2})?)[^.\n]{0,40}?\b(?:after|when|once|following)\s+(?:the\s+|your\s+)?(?:free\s+)?trial\b/gi
+      /(?:(?:US\$|\$|€|£)\s?\d[\d,]*(?:\.\d{1,2})?)[^.\n]{0,40}?\b(?:after|when|once|following)\s+(?:the\s+|your\s+)?(?:free\s+)?trial\b/gi,
+      // Accuracy (sweat: "7-day free trial $24.99 $12.49 USD per month 50% off your subscription. Auto-renews at $12.49 USD
+      // every month until cancelled."): the renewal price stated right after the trial is the charge after it.
+      /\btrial\b[^\n]{0,90}?[.!]?\s+(?:it\s+|then\s+|your\s+(?:plan|subscription|membership)\s+)?(?:auto[\s-]?renews?|renews?\s+automatically|automatically\s+renews?)\s+at\s+(?:US\$|USD\s?|\$|€|£)\s?[1-9][\d,]*(?:\.\d{1,2})?/gi,
+      // Real-site audit round 2 (sweat.com plan card: "7-day free trial" / "$24.99 $12.49 USD per month" / "… Auto-renews at
+      // $12.49 USD every month until cancelled."): the same card on the next two lines, with no other trial in between.
+      /\btrial\b(?:(?!\btrial\b)[^\n]){0,90}\n(?:(?!\btrial\b)[^\n]){0,90}\n?(?:(?!\btrial\b)[^\n]){0,90}?\b(?:auto[\s-]?renews?|renews?\s+automatically|automatically\s+renews?)\s+at\s+(?:US\$|USD\s?|\$|€|£)\s?[1-9][\d,]*(?:\.\d{1,2})?[^.\n]{0,30}\b(?:every|each|per|a|\/)\s*(?:month|year|week|day|quarter|mo|yr)\b/gi
     ];
     TERM_LENGTH_PATTERNS = [
       {
@@ -13240,6 +13840,8 @@ var init_text = __esm({
     ANNUAL_WORD = String.raw`(?:yearly|annual(?:ly)?|a\s+year|per\s+year|every\s+year|12[\s-]months?)`;
     DISCOUNT_AFTER_RE = new RegExp(String.raw`^[^\S\n]*(?:free[^\S\n]+)?(?:with|on|when[^\S\n]+you|if[^\S\n]+you|by|for)[^\S\n]+(?:[\w-]+[^\S\n]+){0,3}?${ANNUAL_WORD}`, "i");
     DISCOUNT_BEFORE_RE = new RegExp(String.raw`(?:\b${ANNUAL_WORD}\b|/\s*y(?:ea)?r\b)[^.\n!?]{0,40}$`, "i");
+    TOGGLE_LABEL_BEFORE_RE = new RegExp(String.raw`(?:^|\n)[^\S\n]*(?:pay[^\S\n]+|billed[^\S\n]+)?${ANNUAL_WORD}(?:[^\S\n]+(?:plan|billing|subscription))?[^\S\n]*[:\-–—|]?[^\S\n]*\n[^\S\n]*(?:save[^\S\n]+|get[^\S\n]+|with[^\S\n]+)?$`, "i");
+    COMPARED_MONTHLY_RE = /^[^\S\n]*(?:\(|,|-|–|—)?[^\S\n]*(?:compared[^\S\n]+(?:with|to)|vs\.?|versus|over)[^\S\n]+(?:paying[^\S\n]+)?(?:the[^\S\n]+)?monthly\b/i;
     MONTHS = {
       jan: 0,
       feb: 1,
@@ -13342,12 +13944,27 @@ ${text}`).digest("hex"),
     ...input.htmlRef ? { htmlRef: input.htmlRef } : {}
   };
 }
+function isUnrelatedCancelSentence(s2) {
+  return CANCEL_UNRELATED_RE.some((r) => r.test(s2)) || ROUND2_UNRELATED_RE.test(s2);
+}
+function isCancelCutoff(quote2) {
+  return CUTOFF_RE.test(quote2) && !CONTACT_TO_CANCEL.some((r) => r.test(quote2)) && !OFFLINE_ONLY.some((r) => r.test(quote2));
+}
 function isStrongOnlineCancel(quote2) {
-  return CANCEL_ONLINE_STRONG.test(quote2);
+  return CANCEL_ONLINE_STRONG.test(quote2) || CANCEL_AT_URL_RE.test(quote2);
 }
 function clip(s2) {
   const t = s2.replace(/\s+/g, " ").trim();
   return t.length > 240 ? `${t.slice(0, 237)}...` : t;
+}
+function clipFocus(s2, re) {
+  const t = s2.replace(/\s+/g, " ").trim();
+  if (!re || t.length <= 150) return clip(t);
+  const m = re.exec(t);
+  if (!m || m.index + m[0].length <= 140) return `${t.slice(0, 147)}\u2026`;
+  const start = Math.max(0, m.index - 70);
+  const end = Math.min(t.length, start + 145);
+  return `${start > 0 ? "\u2026" : ""}${t.slice(start, end).trim()}${end < t.length ? "\u2026" : ""}`;
 }
 function firstDays(re, s2) {
   const m = re.exec(s2);
@@ -13358,29 +13975,47 @@ function firstDays(re, s2) {
 function analyzePolicyText(input) {
   const text = normalizeText(input);
   const out = [];
+  let prev = "";
   for (const { text: s2 } of sentences(text)) {
+    const before = prev;
+    prev = s2;
     if (s2.endsWith("?")) continue;
-    const push = (code2, days) => out.push({ code: code2, quote: clip(s2), ...days !== void 0 ? { days } : {} });
-    const noCancel = NO_CANCEL.some((r) => r.test(s2));
-    if (noCancel && (SUBSCRIPTION_WORDS.test(s2) || /\bno cancell?ations?\b|\bnon-?cancell?able\b/i.test(s2))) push("no_cancellation");
-    const byContact = CONTACT_TO_CANCEL.some((r) => r.test(s2));
-    const merchantEnds = MERCHANT_ENDS.test(s2);
-    if (OFFLINE_ONLY.some((r) => r.test(s2)) || !merchantEnds && !CANCEL_ONLINE_STRONG.test(s2) && WRITTEN_TO_END.some((r) => r.test(s2))) push("cancel_offline_only");
+    const push = (code2, days) => out.push({ code: code2, quote: clipFocus(s2, FOCUS[code2]), ...days !== void 0 ? { days } : {} });
+    const unrelated = isUnrelatedCancelSentence(s2);
+    const thirdParty = THIRD_PARTY_STORE_RE.test(s2);
+    const noCancelWords = NO_CANCEL.some((r) => r.test(s2)) && !MERCHANT_CANNOT_CANCEL_FOR_YOU_RE.test(s2) && !thirdParty;
+    const noCancel = noCancelWords && !unrelated && !NOT_NO_CANCEL_RE.test(s2) && !CHANNEL_NOT_WAY_RE.test(s2) && !ONE_OF_SEVERAL_RE.test(s2);
+    if (noCancel && PAYMENT_NON_CANCELABLE_RE.test(s2)) push("payment_non_cancelable");
+    else if (noCancel && MID_TERM_RE.test(s2) && SUBSCRIPTION_WORDS.test(s2)) push("no_cancel_mid_term");
+    else if (noCancel && (SUBSCRIPTION_WORDS.test(s2) || /\bno cancell?ations?\b|\bnon-?cancell?able\b/i.test(s2))) push("no_cancellation");
+    const restricted = !unrelated && ONLINE_RESTRICTED_RE.test(s2) && /\bcancel/i.test(s2);
+    if (restricted) push("cancel_online_restricted");
+    const offlineOk = !unrelated && !thirdParty;
+    const chatOnly = /\bcancel/i.test(s2) && /\b(?:online|live|web)\s+chat\b|\bchat with\b/i.test(s2) && !/\b(?:account|settings|profile|portal|dashboard|cancel button|cancel link)\b/i.test(s2);
+    const byContact = offlineOk && (chatOnly || CONTACT_TO_CANCEL.some((r) => r.test(s2)));
+    const merchantEnds = merchantEndsTest(s2);
+    if (offlineOk && (OFFLINE_ONLY.some((r) => r.test(s2)) || !merchantEnds && !CANCEL_ONLINE_STRONG.test(s2) && WRITTEN_TO_END.some((r) => r.test(s2)))) push("cancel_offline_only");
     else if (byContact) push("cancel_by_contact");
-    for (const r of [...NOTICE_PERIOD, ...merchantEnds ? [] : NOTICE_TO_END]) {
-      const d = firstDays(r, s2);
-      if (d !== void 0 || r.test(s2)) {
+    const sn = s2.replace(/\b[a-z]+(?:-[a-z]+)?\s+\((\d{1,3})\)/gi, "$1");
+    const merchantNotice = merchantEnds && /\b(?:giv(?:e|ing)|provid(?:e|ing)|send(?:ing)?)\s+you\b|\bnotice to you\b|\bnotify(?:ing)? you\b/i.test(s2);
+    for (const r of unrelated || merchantNotice ? [] : [...NOTICE_PERIOD, ...merchantEnds ? [] : NOTICE_TO_END]) {
+      const d = firstDays(r, sn);
+      if (d !== void 0 || r.test(sn)) {
         push("cancel_notice_period", d);
         break;
       }
     }
     if (ALL_SALES_FINAL.test(s2)) push("all_sales_final");
-    if (!noCancel && CANCEL_ONLINE.some((r) => r.test(s2)) && (!byContact || CANCEL_ONLINE_STRONG.test(s2)) && !/\b(?:not|never|cannot|can't)\b[^.]{0,20}\bonline\b/i.test(s2)) push("cancel_online");
+    if (!unrelated && !noCancelWords && !restricted && !chatOnly && !merchantEnds && !BOOKING_CANCEL_RE.test(s2) && !conditionalCancel(s2) && CANCEL_ONLINE.some((r) => r.test(s2)) && (!byContact || isStrongOnlineCancel(s2)) && !/\b(?:not|never|cannot|can't)\b[^.]{0,20}\bonline\b/i.test(s2)) push("cancel_online");
     if (AUTO_RENEWAL.some((r) => r.test(s2)) && !/\b(?:does not|do not|will not|won't|never)\s+(?:automatically\s+)?renew/i.test(s2)) push("auto_renewal");
-    if (HOW_TO_CANCEL.some((r) => r.test(s2)) && !noCancel) push("how_to_cancel");
+    if (!unrelated && HOW_TO_CANCEL.some((r) => r.test(s2)) && !noCancel && !conditionalCancel(s2) && !BOOKING_CANCEL_RE.test(s2) && !ACCOUNT_DELETION_RE.test(s2) && (isStrongOnlineCancel(s2) || byContact || CANCEL_METHOD_RE.test(s2)) && !(VAGUE_REQUEST_RE.test(s2) && !isStrongOnlineCancel(s2) && !byContact && !CHANNEL_RE.test(s2))) push("how_to_cancel");
     if (NO_REFUNDS.some((r) => r.test(s2)) || ALL_SALES_FINAL.test(s2) && !/\bcancel/i.test(s2)) {
-      if (!REFUND_EXCEPTION.test(s2)) push("no_refunds");
+      if (!REFUND_EXCEPTION.test(s2)) {
+        if (s2.split(/\s+/).length <= 5 && before && !before.endsWith("?")) out.push({ code: "no_refunds", quote: clip(s2), context: clip(before) });
+        else push("no_refunds");
+      }
     }
+    if (NO_REFUNDS.some((r) => r.test(s2)) || REFUND_TERMS_RE.test(s2) || /^\d+(?:\.\d+)*\.?\s+[^.]{0,40}\brefunds?\b[^.]{0,20}\.?$/i.test(s2)) push("refund_terms");
     for (const r of REFUND_WINDOW) {
       const d = firstDays(r, s2);
       if (d !== void 0) {
@@ -13397,7 +14032,7 @@ function analyzePolicyText(input) {
 function clausesOf(clauses, code2) {
   return clauses.filter((c) => c.code === code2);
 }
-var POLICY_KINDS, POLICY_FRAGMENT, POLICY_FETCHER_USER_AGENT, SUBSCRIPTION_WORDS, NO_CANCEL, OFFLINE_ONLY, STOP_SUBSCRIPTION, CONTACT_TO_CANCEL, ACCOUNT_NOT_PLACE, CANCEL_ONLINE_STRONG, NOTICE_PERIOD, SUBSCRIBER_ENDS, WRITTEN_TO_END, NOTICE_TO_END, MERCHANT_ENDS, ALL_SALES_FINAL, CANCEL_ONLINE, AUTO_RENEWAL, HOW_TO_CANCEL, NO_REFUNDS, REFUND_WINDOW, GUARANTEE, REFUND_EXCEPTION;
+var POLICY_KINDS, POLICY_FRAGMENT, POLICY_FETCHER_USER_AGENT, SUBSCRIPTION_WORDS, NO_CANCEL, MERCHANT_CANNOT_CANCEL_FOR_YOU_RE, OFFLINE_ONLY, STOP_SUBSCRIPTION, CONTACT_TO_CANCEL, ACCOUNT_NOT_PLACE, ACCOUNT_PLACE, CANCEL_AT_URL_RE, CANCEL_ONLINE_STRONG, CANCEL_UNRELATED_RE, NOT_NO_CANCEL_RE, THIRD_PARTY_STORE_RE, ROUND2_UNRELATED_RE, ONE_OF_SEVERAL_RE, CHANNEL_NOT_WAY_RE, PAYMENT_NON_CANCELABLE_RE, MID_TERM_RE, ONLINE_RESTRICTED_RE, VAGUE_REQUEST_RE, CHANNEL_RE, CANCEL_METHOD_RE, IF_NOT_CANCEL_RE, NAMES_A_WAY_RE, COOLING_OFF_RE, conditionalCancel, ACCOUNT_DELETION_RE, CUTOFF_RE, NOTICE_PERIOD, SUBSCRIBER_ENDS, WRITTEN_TO_END, NOTICE_TO_END, MERCHANT_ENDS, BRAND_ENDS, merchantEndsTest, ALL_SALES_FINAL, CANCEL_ONLINE, BOOKING_CANCEL_RE, AUTO_RENEWAL, HOW_TO_CANCEL, NO_REFUNDS, REFUND_WINDOW, GUARANTEE, REFUND_TERMS_RE, REFUND_EXCEPTION, FOCUS;
 var init_policy_docs = __esm({
   "packages/rules/src/policy-docs.ts"() {
     "use strict";
@@ -13412,6 +14047,7 @@ var init_policy_docs = __esm({
       /\b(?:cannot|can ?not|may not|will not|won't|is not able to|are not able to)\s+(?:be\s+)?cancell?(?:ed)?\b/i,
       /\b(?:subscriptions?|memberships?|plans?|orders?)\s+(?:are|is)\s+not\s+cancell?able\b/i
     ];
+    MERCHANT_CANNOT_CANCEL_FOR_YOU_RE = /\b(?:we|us)\s+(?:cannot|can ?not|can't|are (?:not able|unable) to|have no (?:way|ability) to)\s+(?:cancel|stop|end)\b[^.]{0,80}?(?:\b(?:for you|on your behalf)\b|\b(?:app ?store|apple|google play|play store|amazon appstore|itunes)\b)/i;
     OFFLINE_ONLY = [
       /\bcancell?(?:ations?|ing|ed)?\b[^.]{0,100}\b(?:must|shall|need to|needs to|has to|have to|is required to|are required to)\b[^.]{0,60}\b(?:in writing|written (?:notice|request)|by (?:certified |registered |postal |regular )?(?:mail|post|letter|fax|phone|telephone)|by calling|in person)\b/i,
       /\bto cancel\b[^.]{0,80}\b(?:call|phone|telephone|mail a|write to|send (?:us )?(?:a )?(?:letter|written)|fax|visit (?:us|our|a|any) (?:store|office|location))\b/i,
@@ -13425,21 +14061,71 @@ var init_policy_docs = __esm({
       new RegExp(`\\bto ${STOP_SUBSCRIPTION}\\b[^.]{0,80}(?:\\b(?:contact|email|e-mail|reach out to|message|write to)\\b|\\[redacted\\])`, "i"),
       new RegExp(`(?:\\b(?:contact|email|e-mail|write to)\\b|\\[redacted\\])[^.]{0,60}\\bto ${STOP_SUBSCRIPTION}\\b`, "i"),
       // Round 2 pilot: "You may cancel by contacting support" / "cancellations are handled by emailing us".
-      /\bcancel\w*\b[^.]{0,60}\b(?:by|through|via)\s+(?:contacting|emailing|e-mailing|messaging|writing to|reaching out to|calling|phoning|sending (?:us )?an? (?:email|e-mail|message))\b/i,
+      // Real-site audit round 3 (shopify.com: "You may cancel your Account and terminate the Terms of Service at any time by
+      // contacting Shopify Support"): the way can sit further from "cancel".
+      /\bcancel\w*\b[^.]{0,110}\b(?:by|through|via)\s+(?:contacting|emailing|e-mailing|messaging|writing to|reaching out to|calling|phoning|sending (?:us )?an? (?:email|e-mail|message))\b/i,
       // Normal round 2 (nextjs): the scanner redacts e-mail addresses before the rules see the text, so
       // "Cancellations: [redacted]" or "send cancellation requests to [redacted]" are e-mail-only cancellation.
       /\bcancel\w*\b[^.]{0,80}\[redacted\]/i,
-      /\[redacted\][^.]{0,60}\bto cancel\b/i
+      /\[redacted\][^.]{0,60}\bto cancel\b/i,
+      // Accuracy (smalls): "You can text us at [phone] or email us at [redacted] to request cancellation of your account".
+      /\b(?:text|call|phone|email|e-mail|message|write to|contact)\b[^.]{0,80}\bto (?:request|ask for) (?:a |the )?cancell?ation\b/i,
+      /\[phone\][^.]{0,60}\bto cancel\b|\bto cancel\b[^.]{0,80}\[phone\]/i,
+      // Real-site audit round 4 (brainly.com: "unless you cancel your Brainly Subscription at least 5 business days … before the
+      // end of your subscription term by providing notice to Brainly at [redacted]").
+      /\bcancel\w*\b[^.]{0,200}\bby\s+(?:providing|sending|giving|submitting|delivering)\s+(?:a\s+)?(?:prior\s+|advance\s+)?(?:written\s+)?(?:notice|request)\s+to\b/i,
+      // Real-site audit round 3 (shopify.com: "To initiate a termination, you must contact Support").
+      /\bto (?:initiate|request|start|begin|process) (?:a |the |your )?(?:termination|cancell?ation)\b[^.]{0,60}\b(?:contact|email|e-mail|call|phone|reach out to|write to)\b/i
     ];
-    ACCOUNT_NOT_PLACE = "(?!\\s+(?:details?|e-?mail|number|no\\.?|information|info|name|id|address|holder|username|credentials))";
+    ACCOUNT_NOT_PLACE = "(?!\\s+(?:details?|e-?mail|number|no\\.?|information|info|name|id|address|holder|username|credentials|will|would|shall|has been|was)\\b)";
+    ACCOUNT_PLACE = `(?<!\\b(?:cancel\\w*|of|close|closing|delete|deleting|terminate|terminating)\\s)your (?:[\\w-]+ ){0,3}?account\\b${ACCOUNT_NOT_PLACE}|log(?:ging)?[\\s-]?(?:in(?:to)?|on)\\b|sign(?:ing)?[\\s-]?in(?:to)?\\b|in-app\\b|in the app\\b`;
+    CANCEL_AT_URL_RE = /\bcancel\w*\b[^.]{0,80}?\b(?:at|via|on|through|from|visit(?:ing)?|go(?:ing)? to)\s+(?:https?:\/\/|www\.)\S+/i;
     CANCEL_ONLINE_STRONG = new RegExp(
-      `\\b(?:online|your account\\b${ACCOUNT_NOT_PLACE}|account (?:page|settings)|settings|dashboard|profile|billing portal|customer portal|manage (?:your )?(?:subscription|membership|plan|billing)|self-?serve|one click|a single click|cancel button|cancel link)\\b`,
+      `\\b(?:online(?!\\s+(?:services?|stores?|sales?|products?|content|platform|presence|business(?:es)?))|${ACCOUNT_PLACE}|account (?:page|settings)|settings|dashboard|profile|billing portal|customer portal|manage (?:your )?(?:subscription|membership|plan|billing)|self-?serve|one click|a single click|cancel button|cancel link|(?:admin(?:istrative|istration)?|management|account) (?:console|panel)|control panel)\\b|\\bclick(?:ing|s)?\\s+(?:on\\s+)?(?:the\\s+|a\\s+)?["\u201C']?cancel\\w*\\b[^.]{0,40}\\b(?:link|button)\\b`,
       "i"
     );
+    CANCEL_UNRELATED_RE = [
+      /\b(?:disputes?|arbitrat\w*|claims?|opt[\s-]?out(?! of (?:the |your )?auto)|waivers?|copyright|infring\w*|dmca|cooling[\s-]?off|telemarketing|do not call|licen[cs]e (?:rights|grant)|revoke|linking|indemnif\w*|small claims|class action|legal department|general counsel)\b/i,
+      /\breject (?:any |the |these |such |this )?(?:such )?(?:new )?changes?\b/i,
+      // Text-message programs ("Text the single keyword command STOP to [phone] … to cancel").
+      /\bkeyword\b|\b(?:text|reply|send)\s+(?:the\s+)?(?:single\s+)?(?:command\s+)?["“]?stop\b|\bmessage programs?\b|\bunsubscribe link\b/i,
+      /\bnon-?subscription\b/i,
+      /\bcancel\s+only\s+(?:one|some|part|a portion)\b/i,
+      /\bcancell?(?:ed|ing|ation of)?\s+(?:an?|the|your|any|this|such|that|all)?\s*(?:individual\s+|single\s+|specific\s+|active\s+)?(?:orders?|order\(s\)|prescriptions?|deliver(?:y|ies)|shipments?|purchases?|appointments?|bookings?|reservations?|class(?:es)?|sessions?|meals?)\b/i,
+      /\b(?:orders?|order\(s\)|purchases?|prescriptions?|deliver(?:y|ies)|shipments?)\b[^.]{0,80}\b(?:cannot|can ?not|can't|may not|will not|won't|is not|are not)\s+(?:be\s+)?cancell?(?:ed|able)?\b/i,
+      /\b(?:orders?|order\(s\))\s+(?:are|is)\s+non-?cancell?able\b/i,
+      /\b(?:prepaid|paid)\s+(?:fees?|amounts?|charges?)\b[^.]{0,60}\bnon-?cancell?able\b/i,
+      /\b(?:if for any reason )?we\s+(?:have to |need to |may |might |will |must )?(?:make a change to or )?cancel\b/i,
+      /\b(?:we|the company)\s+(?:may|might|reserves? the right to)\b[^.]{0,80}\bcancel\b/i
+    ];
+    NOT_NO_CANCEL_RE = /\b(?<!we\s)(?:will|does|do|shall|may)\s+not\s+(?:automatically\s+)?cancel\b|\b(?:credits?|points?|rewards?|balances?|gift cards?)\b[^.]{0,80}\b(?:will|shall|are|is)\s+not\s+(?:be\s+)?cancell?ed\b/i;
+    THIRD_PARTY_STORE_RE = /\b(?:app ?store|apple(?: id)?|itunes|google play|play store|roku|amazon(?: appstore)?|in-app purchase)\b/i;
+    ROUND2_UNRELATED_RE = /\bgift(?:ed)?\s+(?:subscriptions?|memberships?|plans?|boxe?s?)\b|\b(?:is|are|party|parties)\s+in (?:material )?breach\b|\bfails? to cure\b|\bfor cause\b|\bnotice of cancell?ation\b|\bthird business day\b|\bbuyer'?s right to cancel\b|\bright to cancel this (?:contract|agreement) (?:within|until)\b/i;
+    ONE_OF_SEVERAL_RE = /\bcancell?ing (?:one|a|an|any one)\b[^.]{0,60}\b(?:may|does|will) not (?:automatically )?cancel\b/i;
+    CHANNEL_NOT_WAY_RE = /\b(?:cannot|can't|can ?not|may not|will not)\s+be\s+cancell?ed\s+(?:via|by|through|over|on)\s+(?:e-?mail|phone|telephone|facebook|social|chat|text|sms|twitter|instagram|mail)\b/i;
+    PAYMENT_NON_CANCELABLE_RE = /\bpayment obligations?\b[^.]{0,40}\bnon-?cancell?able\b|\bnon-?cancell?able\b[^.]{0,40}\bpayment obligations?\b|\bnon-?cancell?able\b[^.]{0,20}\bnon-?refundable\b|\bnon-?refundable\b[^.]{0,20}\bnon-?cancell?able\b|\bnon-?cancell?able\s+(?:charges?|fees?|amounts?|commitments?|orders?)\b/i;
+    MID_TERM_RE = /\bmid[\s-]?(?:term|cycle|period|subscription)\b|\bnon-?cancell?able for the (?:initial|then-current|current)\b/i;
+    ONLINE_RESTRICTED_RE = /\b(?:online|account|website|app)\b[^.;]{0,60}\b(?:only )?(?:if|when) you (?:(?:are|live|reside)\b[^.;]{0,40}\b(?:based|residents?)\b|(?:live|reside) in\b)|\b(?:online|account|website)\b[^.;]{0,60}\b(?:only )?(?:for|available to) (?:\w+[\s-]){0,2}(?:residents?|based members?)\b/i;
+    VAGUE_REQUEST_RE = /\bby\s+(?:requesting|asking)\b/i;
+    CHANNEL_RE = /\b(?:e-?mail\w*|phone|call\w*|telephone|support|contact\w*|chat|form|write|writing|mail)\b|@|https?:|www\.|\[redacted\]|\[phone\]/i;
+    CANCEL_METHOD_RE = /\bhow to cancel\b|\bto cancel,|\bby\s+(?:\w+ing|e-?mail|phone|mail|telephone)\b|\b(?:sections?|below|above|instructions?|follow\w*|link|button|click\w*|tap\w*|select\w*|visit\w*|go(?:ing)? to|navigat\w*|contact\w*|e-?mail\w*|call\w*|write|https?:|www\.|\[redacted\]|\[phone\]|cancellation policy|app|page|website|site|menu|options?)\b/i;
+    IF_NOT_CANCEL_RE = /\b(?:if|unless)\s+(?:you\s+)?(?:do\s+not\s+|don't\s+|fail\s+to\s+)?cancel\w*\b[^.]{0,60}\b(?:before|by|prior to|ends?|expires?)\b/i;
+    NAMES_A_WAY_RE = /\b(?:settings|portal|dashboard|online|cancel (?:button|link)|via|through|by (?:visiting|going|logging|clicking|contacting|emailing|calling)|log(?:ging)? in)\b/i;
+    COOLING_OFF_RE = /\bcancel\w*\b[^.]{0,80}\b(?:\d{1,3}|\w+\s+\(\d{1,3}\))\s+(?:business\s+)?days?\s+after\s+(?:you\b|the\s+(?:day|date|later)|your\b)/i;
+    conditionalCancel = (s2) => IF_NOT_CANCEL_RE.test(s2) && !NAMES_A_WAY_RE.test(s2) || COOLING_OFF_RE.test(s2);
+    ACCOUNT_DELETION_RE = /\b(?:account termination|terminat\w+ (?:of )?your account)\b[^.]{0,120}\b(?:content|data|files|notes|destruction|deleted?|deletion)\b/i;
+    CUTOFF_RE = /\b(?:before|prior to)\s+(?:your|the|each)\s+(?:next\s+)?(?:shipment|renewal|billing|charge|order|box|delivery|processing|scheduled|subscription)\w*/i;
     NOTICE_PERIOD = [
       /\b(\d{1,3})\s*(?:calendar |business )?days?'?\s*(?:prior |advance )?(?:written )?notice\b[^.]{0,80}\bcancel/i,
       /\bcancel\w*\b[^.]{0,80}\b(\d{1,3})\s*(?:calendar |business )?days?'?\s*(?:prior |advance |in advance )?(?:written )?notice\b/i,
-      /\bcancel\w*\b[^.]{0,80}\bat least (\d{1,3})\s*(?:calendar |business )?days?\b[^.]{0,30}\b(?:before|prior)\b/i
+      // brainly.com: "at least 5 business days (unless otherwise noted below) before the end of your subscription term".
+      /\bcancel\w*\b[^.]{0,80}\bat least (\d{1,3})\s*(?:calendar |business )?days?\b(?:\s*\([^)]{0,60}\))?[^.]{0,30}\b(?:before|prior)\b/i,
+      // Real-site audit round 2 (babbel.com: "you must give one-month' prior notice", "with one-month' prior notice"):
+      // a notice period counted in months or weeks.
+      /\bcancel\w*\b[^.]{0,120}\b(?:one|two|three|1|2|3)[\s-]?(?:months?|weeks?)['’]?s?\s+(?:prior |advance )?notice\b/i,
+      /\b(?:one|two|three|1|2|3)[\s-]?(?:months?|weeks?)['’]?s?\s+(?:prior |advance )?notice\b[^.]{0,80}\bcancel/i,
+      // Real-site audit round 4 (babbel.com: "may be terminated … at any time with a one-month notice period").
+      /\bterminat\w*\b[^.]{0,120}\b(?:one|two|three|1|2|3)[\s-]?(?:months?|weeks?)['’]?s?\s+notice\s+period\b/i
     ];
     SUBSCRIBER_ENDS = `(?:cancell?(?:ation|ing|ed)?s?|account closures?|(?:requests?|request) to close|clos(?:e|ing) (?:your |the |my |an )?account|terminat(?:e|ing|ion of)\\s+(?:your |the |my |this |an? )?(?:paid )?(?:subscription|account|membership|plan|service)s?|termination requests?|${STOP_SUBSCRIPTION})`;
     WRITTEN_TO_END = [
@@ -13450,34 +14136,57 @@ var init_policy_docs = __esm({
       new RegExp(`\\b${SUBSCRIBER_ENDS}\\b[^.]{0,80}\\b(\\d{1,3})\\s*(?:calendar |business )?days?'?\\s*(?:in advance|ahead of time|(?:prior |advance )?(?:written )?notice)\\b`, "i"),
       new RegExp(`\\b(\\d{1,3})\\s*(?:calendar |business )?days?'?\\s*(?:prior |advance )?(?:written )?notice\\b[^.]{0,80}\\b${SUBSCRIBER_ENDS}\\b`, "i")
     ];
-    MERCHANT_ENDS = /\b(?:we|us|the company)\s+(?:may|can|will|shall|might|reserve)\b|\bat our (?:sole )?discretion\b/i;
+    MERCHANT_ENDS = /\b(?:we|us|the company)\s+(?:may|can|will|shall|might|reserve)\b|\bat our (?:sole )?discretion\b|\bfor any reason\b[^.]{0,40}\bdiscretion\b|\breserves?\s+the\s+right\s+to\b|\b(?:is|are)\s+entitled\s+to\s+(?:[\w,]+\s+){0,3}cancel/i;
+    BRAND_ENDS = /\b(?!(?:You|Your|Customer|Customers|Subscriber|Subscribers|Member|Members|User|Users|Either|Each|Both|Any|If|To)\b)[A-Z][\w.&'’-]+(?:\s+[A-Z][\w.&'’-]+){0,2}\s+(?:may|can|shall|will|reserves the right to)\s+(?:(?!be\b|not\b)\w+\s+){0,2}?(?:cancel|terminate|suspend)\w*\b/;
+    merchantEndsTest = (s2) => MERCHANT_ENDS.test(s2) || BRAND_ENDS.test(s2);
     ALL_SALES_FINAL = /\ball sales (?:are )?final\b/i;
     CANCEL_ONLINE = [
       new RegExp(
-        `\\bcancel\\w*\\b[^.]{0,100}\\b(?:any ?time|online|your account\\b${ACCOUNT_NOT_PLACE}|account (?:page|settings)|settings|dashboard|profile|billing portal|customer portal|manage (?:your )?(?:subscription|membership|plan|billing)|self-?serve|one click|a single click|cancel button|cancel link)\\b`,
+        `\\bcancel\\w*\\b[^.]{0,100}\\b(?:any ?time|online|${ACCOUNT_PLACE}|account (?:page|settings)|settings|dashboard|profile|billing portal|customer portal|manage (?:your )?(?:subscription|membership|plan|billing)|self-?serve|one click|a single click|cancel button|cancel link|(?:admin(?:istrative|istration)?|management|account) (?:console|panel)|control panel)\\b`,
         "i"
       ),
-      new RegExp(`\\b(?:account\\b${ACCOUNT_NOT_PLACE}|settings|profile|dashboard|customer portal|billing portal)\\b[^.]{0,80}\\bcancel`, "i")
+      new RegExp(`\\b(?:account\\b${ACCOUNT_NOT_PLACE}|settings|profile|dashboard|customer portal|billing portal)\\b[^.]{0,80}\\bcancel`, "i"),
+      // Accuracy (calm): "you can cancel at https://calm.com/profile/manage-subscription" (a URL's dots end no sentence).
+      CANCEL_AT_URL_RE,
+      // Real-site audit round 6 (sync.com: "You can terminate at any time … by canceling Your Account and ceasing to use the
+      // Services, per the instructions on the Sync website"): steps on the website are an online way.
+      /\bcancel\w*\b[^.]{0,100}\b(?:instructions|steps)\s+(?:on|at)\s+(?:the|our)\s+(?:[\w-]+\s+)?(?:website|site)\b/i,
+      // Real-site audit round 6 (wix.com: 'By clicking the "Cancel Plan" link on your Premium Subscriptions page.').
+      /\bclick(?:ing|s)?\s+(?:on\s+)?(?:the\s+|a\s+)?["“']?cancel\w*\b[^.]{0,40}\b(?:link|button)\b/i,
+      // Real-site audit round 3 (docusign.com: "set your Account not to auto-renew through the administrative console";
+      // dreamhost.com "Manage Account panel"): turning the renewal off in the account is the online way to stop it.
+      /\b(?:not\s+to\s+(?:auto-?)?renew|turn(?:ing)?\s+off\s+(?:auto-?renew\w*|automatic\s+renewal)|disabl\w+\s+(?:auto-?renew\w*|automatic\s+renewal))\b[^.]{0,80}\b(?:console|panel|account|settings|dashboard|online)\b/i
     ];
+    BOOKING_CANCEL_RE = /\bcancel\w*\s+(?:a|an|the|your|any|each)?\s*(?:[\w-]+\s+){0,2}(?:sessions?|class(?:es)?|lessons?|bookings?|appointments?|reservations?)\b/i;
     AUTO_RENEWAL = [
       /\bautomatic(?:ally)?[\s-]+renew/i,
+      // Real-site audit round 2 (babbel.com): "The Initial Service Term shall automatically and continuously renew".
+      /\bautomatically\s+(?:and\s+(?:continuously|indefinitely)\s+)?(?:renew|extend)/i,
       /\bauto-?renew/i,
       /\brenews?\s+automatically\b/i,
       /\b(?:recurring|automatic)\s+(?:basis|charges?|billing|payments?|fees?)\b/i,
       /\buntil (?:you|the customer|the subscriber|the member|you otherwise|cancell?ed)\b[^.]{0,20}\bcancel?/i,
       /\buntil cancell?ed\b/i,
+      // Accuracy (dropbox): "We'll automatically bill you … on each periodic renewal until cancellation."
+      /\buntil (?:cancell?ation|you cancel)\b/i,
+      /\bautomatically (?:bill|charge)\w*\b[^.]{0,80}\b(?:renewal|recurring|each (?:month|year|period|billing))/i,
       /\bcontinuous (?:service|subscription)\b/i,
       /\b(?:billed|charged)\s+(?:monthly|annually|yearly|weekly|quarterly|each|every|on a (?:monthly|yearly|annual|weekly|recurring))\b/i
     ];
     HOW_TO_CANCEL = [
       ...CANCEL_ONLINE,
       /\bhow to cancel\b/i,
-      /\bto cancel(?:,| your| the| at| from| online)\b/i,
-      /\byou (?:may|can) cancel\b/i
+      /\bto cancel(?:,|\s+(?:your|the|at|from|online)\b)/i,
+      /\byou (?:may|can) cancel\b/i,
+      // Accuracy (getquip): "Unless you opt out of auto-renewal, which can be done through your Account Settings", "TO
+      // TERMINATE YOUR AUTHORIZATION … GO TO WWW.GETQUIP.COM", "If you wish to terminate your Account, you may do so by …".
+      /\b(?:opt(?:ing)? out of|turn(?:ing)? off|disabl(?:e|ing)|stop(?:ping)?)\s+(?:the\s+|your\s+)?(?:auto-?renew\w*|automatic renewal)\b/i,
+      new RegExp(`\\bto ${STOP_SUBSCRIPTION}\\b|\\bto terminate (?:your |this )?(?:authorization|account|subscription|membership)\\b|\\bterminate your (?:account|subscription|membership)\\b[^.]{0,30}\\byou may do so\\b`, "i")
     ];
     NO_REFUNDS = [
       /\bno refunds?\b/i,
-      /\bnon-?refundable\b/i,
+      // Real-site audit round 6 (atlascoffeeclub.com: "Our coffee is non refundable").
+      /\bnon[\s-]?refundable\b/i,
       /\b(?:are|is|will not be|shall not be)\s+not\s+refundable\b/i,
       /\b(?:are|is)\s+not\s+eligible for (?:a )?refunds?\b/i,
       /\bwe (?:do not|don't|will not|won't|cannot) (?:offer|provide|issue|give|grant) (?:any )?refunds?\b/i,
@@ -13485,10 +14194,22 @@ var init_policy_docs = __esm({
     ];
     REFUND_WINDOW = [
       /\b(\d{1,3})[\s-]*days?\b[^.]{0,60}\b(?:refund|money[\s-]back|guarantee)/i,
-      /\b(?:refund|money[\s-]back|guarantee)\w*\b[^.]{0,80}\bwithin (\d{1,3})\s*days?\b/i
+      /\b(?:refund|money[\s-]back|guarantee)\w*\b[^.]{0,80}\bwithin (\d{1,3})\s*days?\b/i,
+      // Real-site audit round 6 (lingoda.com Terms § 8: "You have the right to withdraw from this contract within 14 days without
+      // giving any reason", with reimbursement): a withdrawal right is the refund window the site advertises.
+      /\bright to withdraw from (?:this|the) (?:contract|agreement|subscription)\b[^.]{0,30}\bwithin (\d{1,3})\s*days?\b/i
     ];
-    GUARANTEE = [/\bmoney[\s-]?back\b/i, /\bsatisfaction guarantee/i, /\bguarantee(?:d)?\b[^.]{0,40}\brefund/i, /\brisk[\s-]free\b/i, /\b(?:full|100\s?%) refund\b/i];
+    GUARANTEE = [/\bmoney[\s-]?back\b/i, /\bsatisfaction guarantee/i, /\bguarantee(?:d)?\b[^.]{0,40}\brefund/i, /\brisk[\s-]free\b/i, /\b(?:full|100\s?%) refund\b/i, /\brefund\b[^.]{0,60}\bin full\b/i];
+    REFUND_TERMS_RE = /\b(?:not|never) (?:be )?entitled to (?:a |any )?refunds?\b|\b(?:eligible|qualify) for (?:a |any )?(?:full |partial |prorated |pro-rated )?refunds?\b|\brefunds? (?:may|will|can|shall|are|is) (?:only |not )?(?:be )?(?:issued|given|provided|granted|made|available)\b|\b(?:may|will|can) (?:choose to |elect to )?(?:issue (?:you )?(?:a |any )?)?refund\b|\b(?:do not|don't|will not|won't|cannot|can't) (?:offer|provide|issue|give|grant|make) (?:any )?refunds?\b|\bno (?:refunds?|credits?) (?:or|and) (?:refunds?|credits?)\b|\bnot (?:be )?refund(?:ed|able)\b/i;
     REFUND_EXCEPTION = /\b(?:except|unless|other than|apart from|save for|subject to|excluding|but (?:you|we)|however|guarantee)\b/i;
+    FOCUS = {
+      payment_non_cancelable: /non-?cancell?able/i,
+      no_cancellation: /non-?cancell?able|\bno cancell?ations?\b|\b(?:cannot|can ?not|may not|will not|won't|not able to|not)\s+(?:be\s+)?cancell?/i,
+      no_cancel_mid_term: /\bmid[\s-]?(?:term|cycle|period|subscription)\b/i,
+      cancel_online_restricted: /\b(?:if|when) you (?:are|live|reside)\b/i,
+      // Real-site audit round 3 (docusign.com: the place, "the administrative console", sat past the clip of a long sentence).
+      cancel_online: CANCEL_ONLINE_STRONG
+    };
   }
 });
 
@@ -15964,6 +16685,12 @@ function selectSignupCaptures(captures, opts = {}) {
   );
   return [...checkout, ...other].sort((a, b) => captureLabel(a).localeCompare(captureLabel(b)));
 }
+function isPlanToggle(label) {
+  const t = label.trim();
+  if (!t) return false;
+  if (!/\s/.test(t) && /^[:_]?[a-z]{1,3}[:_-]?\w{0,6}[:_]?$/i.test(t) && /[:_]/.test(t)) return true;
+  return /^(?:pay |billed )?(?:monthly|yearly|annual(?:ly)?|annually|month|year)(?:\s*(?:\/|or|\||-)?\s*(?:pay |billed )?(?:monthly|yearly|annual(?:ly)?|annually|month|year))?(?:\s*\(?save \d{1,2}%\)?)?$/i.test(t);
+}
 function pathOf(url) {
   try {
     return new URL(url).pathname;
@@ -16067,12 +16794,12 @@ function buildSignupView(capture, offer) {
   const c = offer === void 0 ? capture : offerSlice(capture, offer);
   const device = c.device === "mobile" ? "mobile" : "desktop";
   const viewport = c.viewport && c.viewport.width > 0 && c.viewport.height > 0 ? c.viewport : DEFAULT_VIEWPORT[device];
-  const allCtas = c.ctas ?? [];
+  const checkboxes = (c.checkboxes ?? []).filter((cb) => !isPlanToggle(labelOf(cb)));
+  const allCtas = (c.ctas ?? []).filter((el) => !isNewsletterCta(el, checkboxes, c.text));
   const visibleCtas = allCtas.filter(isVisible);
   const ctas = visibleCtas.length ? visibleCtas : allCtas;
   const disclosures = (c.disclosures ?? []).filter((d) => isVisible(d) && !/^\s*(?:©|\(c\)\s|copyright\b)/i.test(d.text ?? ""));
   const primaryCta2 = pickPrimaryCta(ctas, { elements: disclosures, viewport, device }, stripePaySelectors(c));
-  const checkboxes = c.checkboxes ?? [];
   const allLinks = c.links ?? [];
   const links = allLinks.filter((l) => !isProcessorLink(l));
   const processorLinks = allLinks.filter((l) => isProcessorLink(l));
@@ -16377,6 +17104,7 @@ var DAY_MS, HOUR_MS, PLAN_QUERY_PARAM_RE, NON_SIGNUP_KINDS, LOGIN_PATH_RE, LOGIN
 var init_context = __esm({
   "packages/rules/src/checks/context.ts"() {
     "use strict";
+    init_src2();
     init_text();
     init_visual();
     init_hosted();
@@ -17474,14 +18202,14 @@ and click \u201CCancel subscription\u201D. You can cancel anytime online.</p>`;
           stripe: STRIPE_DISCLOSURE,
           shopify: {
             steps: [
-              "Shopify Plus: add a required consent checkbox with a Checkout UI extension (see snippet).",
-              "Other plans: add a required, unchecked consent checkbox to the product form above the buy button for subscription purchases, and keep the subscription policy linked at checkout."
+              "End the renewal line next to the buy button with one sentence naming that button: \u201CBy clicking \u201CAdd to cart\u201D, you agree to these renewal terms.\u201D No checkbox is needed, except where a separate opt-in applies (Vermont plans of a year or more, D.C. free trials); keep the subscription policy linked at checkout.",
+              "Shopify Plus, where a separate opt-in applies: add a required, unchecked consent checkbox with a Checkout UI extension (see snippet)."
             ],
             snippet: { language: "tsx", code: SHOPIFY_CHECKOUT_EXTENSION_TSX }
           },
           recharge: {
             steps: [
-              "Add a required, unchecked renewal-consent checkbox next to the Recharge subscription widget (or via a Shopify Plus checkout extension)."
+              "End the renewal line next to the Recharge subscription widget with \u201CBy clicking \u201CAdd to cart\u201D, you agree to these renewal terms.\u201D (the button the customer clicks). Add a required, unchecked checkbox only where a separate opt-in applies (Vermont plans of a year or more, D.C. free trials), e.g. via a Shopify Plus checkout extension."
             ],
             snippet: { language: "tsx", code: SHOPIFY_CHECKOUT_EXTENSION_TSX }
           },
@@ -17708,9 +18436,9 @@ and click \u201CCancel subscription\u201D. You can cancel anytime online.</p>`;
         platforms: PORTAL_PLATFORMS
       },
       "config.trial_reminder_enabled": {
-        summary: "Turn on your billing platform\u2019s trial-ending reminder emails.",
+        summary: "Send a trial-ending reminder before each free trial converts: let Checkbox send it (only where a state requires it), or turn on your billing platform\u2019s reminder.",
         steps: [
-          "Enable trial-ending reminders in the billing platform, or send them from your own email system and BCC Checkbox.",
+          "Let Checkbox send it (Emails tab: your email provider or Checkbox\u2019s address; only the subscribers whose state requires one get it), or enable trial-ending reminders in the billing platform (they go to every trial), or send them from your own email system and BCC Checkbox.",
           VERIFY_EMAIL
         ],
         suggestedCopy: TRIAL_REMINDER_COPY_TEMPLATE,
@@ -22215,6 +22943,30 @@ var init_notices = __esm({
   }
 });
 
+// packages/rules/src/owner-calls.ts
+function yearlyTotalOf(perMonth, currency) {
+  if (perMonth === null || perMonth === void 0 || !(perMonth > 0) || !Number.isFinite(perMonth)) return void 0;
+  const cents = Math.round(perMonth * 100);
+  if (Math.abs(cents - perMonth * 100) > 1e-6) return void 0;
+  const total = (cents * 12 / 100).toFixed(2);
+  const cur = (currency ?? "").toUpperCase();
+  if (!cur || cur === "USD" || cur === "$") return `$${total}`;
+  if (cur === "EUR" || cur === "\u20AC") return `\u20AC${total}`;
+  if (cur === "GBP" || cur === "\xA3") return `\xA3${total}`;
+  return `${total} ${cur}`;
+}
+var OWNER_CALL_MARKERS;
+var init_owner_calls = __esm({
+  "packages/rules/src/owner-calls.ts"() {
+    "use strict";
+    OWNER_CALL_MARKERS = {
+      until_cancel_wording: "but not in so many words that it continues until the customer cancels",
+      consent_via_terms: "not to the renewal terms shown on the page itself",
+      per_month_equivalent: "the yearly amount charged is not shown"
+    };
+  }
+});
+
 // packages/rules/src/offer-view.ts
 function offerPlans(offers) {
   return offers.map((o) => ({
@@ -22408,12 +23160,26 @@ function boughtPlanSelection(views, input) {
   const uncertain = new Set(out.filter((v) => multi(v) && pressed(v) !== true && !(known.length && statesKnown(v))));
   return { views: out, uncertain };
 }
+function nonRenewingOffer(view) {
+  const a = termsHeuristic(view);
+  if (a.autoRenew.length || a.untilCanceled.length) return void 0;
+  const p = ownPageAnalysis(view);
+  if (p.autoRenew.length || p.untilCanceled.length) return void 0;
+  const neg = a.negatedAutoRenew[0] ?? p.negatedAutoRenew[0];
+  if (neg) return quote(neg);
+  const m = SELF_ENDING_TRIAL_RE.exec(view.termsText) ?? SELF_ENDING_TRIAL_RE.exec(view.ownTermsText ?? "");
+  return m ? m[0] : void 0;
+}
 async function overViews(checkId, input, headlines, evaluateView, adjust) {
   const { views, uncertain } = boughtPlanSelection(input.data.signupViews, input);
   if (views.length === 0) return missingData(checkId, NO_CHECKOUT_CAPTURE_MESSAGE);
   const outcomes = [];
   for (const view of views) {
-    const u = await evaluateView(view);
+    let u = await evaluateView(view);
+    if ((u.status === "fail" || u.status === "needs_review") && checkId !== "signup.disclosure.autorenew_language" && checkId !== "signup.consent.not_prechecked") {
+      const said = nonRenewingOffer(view);
+      if (said) u = { ...u, status: "needs_review", detail: `the checkout says the plan does not renew automatically (\u201C${said}\u201D); if that is accurate, automatic-renewal rules may not apply to this offer`, confidence: 0.5, quote: said };
+    }
     outcomes.push({ view, unit: uncertain.has(view) && u.status === "fail" ? { ...u, status: "needs_review", detail: `${u.detail} (${UNCERTAIN_CARD_NOTE})` } : u });
   }
   adjust?.(outcomes);
@@ -22475,6 +23241,20 @@ function withUnjudgedPaymentLinks(input, r) {
   const data = { ...r.data ?? {}, unjudgedPaymentLinks: links.map((l) => ({ id: l.id, ...l.url ? { url: l.url } : {} })), checkoutStatus: r.status };
   if (r.status === "fail") return { ...r, message: `${r.message} ${note}`, data };
   return { ...r, status: "needs_review", message: `Needs review: an active Payment Link with no renewal terms. ${note}${r.status === "pass" ? ` (The checkout itself: ${r.message})` : ` ${r.message}`}`, confidence: Math.min(r.confidence, 0.6), data };
+}
+function withUntilYouCancel(text, span) {
+  if (span.index < 0) return void 0;
+  let start = 0;
+  for (const m of text.slice(0, span.index).matchAll(/[.!?](?=\s)|\n/g)) start = (m.index ?? 0) + 1;
+  const rest = text.slice(span.index + span.text.length);
+  const endRel = rest.search(/[.!?](?:\s|$)|\n/);
+  const end = endRel === -1 ? text.length : span.index + span.text.length + endRel;
+  const sentence = text.slice(start, end).trim().replace(/[,;:\s]+$/, "");
+  if (!sentence || sentence.length > 240) return void 0;
+  return `${sentence} until you cancel.`;
+}
+function cancelAnytimeSpan(a) {
+  return a.cancelMethod[0] ?? a.cancelPolicy.find((s2) => /\bcancel\w*\s+(?:at\s+)?any\s*time\b|\b(?:can|may)\s+(?:\w+\s+)?cancel\b|\b(?:you\s+can|you\s+may)\s+(?:stop|end|turn\s+off)\b/i.test(s2.text));
 }
 function currencyDigits(currency) {
   try {
@@ -22551,7 +23331,7 @@ function chargeAmounts(a) {
   return positiveAmounts(a).filter((m) => {
     if (m.index < 0) return true;
     const around = a.text.slice(Math.max(0, m.index - 12), m.index + m.text.length + 16);
-    return !NON_CHARGE_AMOUNT_RE.test(around);
+    return !NON_CHARGE_AMOUNT_RE.test(around) && !isNonPlanAmount(a.text, m);
   });
 }
 function buttonName(view) {
@@ -22766,6 +23546,29 @@ function withCouponDrift(input, r) {
   if (r.status === "fail") return { ...r, message: `${r.message} Also: ${note}`, data };
   return { ...r, status: fail ? "fail" : "needs_review", message: `${note}${r.status === "pass" ? ` (The page itself: ${r.message})` : ` ${r.message}`}`, confidence: fail ? Math.max(r.confidence, 0.8) : Math.min(r.confidence, 0.6), data };
 }
+function perMonthOnlyForYearly(view, page) {
+  const toggle = YEARLY_OPTION_RE.exec(normalizeText(view.pageText));
+  const yearlyPlan = view.plan?.plan.interval === "year" && (view.plan.plan.intervalCount ?? 1) === 1;
+  if (!toggle && !yearlyPlan) return void 0;
+  const monthly = page.recurringPrices.filter((r2) => r2.money.amount !== null && r2.money.amount > 0);
+  if (!monthly.length || !monthly.every((r2) => r2.frequency.unit === "month" && r2.frequency.count === 1)) return void 0;
+  const shownAmounts = new Set(monthly.map((r2) => r2.money.amount));
+  if (positiveAmounts(page).some((m) => m.amount === null || !shownAmounts.has(m.amount))) return void 0;
+  if (page.recurringPrices.some((r2) => r2.frequency.unit === "year" || r2.frequency.unit === "month" && r2.frequency.count >= 12)) return void 0;
+  const r = monthly[0];
+  const option = toggle ? capitalize(toggle[1].toLowerCase()) : view.plan.label;
+  return { shown: quote(r) ?? r.money.text, option, amount: r.money.amount, ...r.money.currency ? { currency: r.money.currency } : {} };
+}
+function perMonthOwnerCallUnit(shown0, option, amount, currency, yearlyLabel, extraMeta = {}) {
+  const shown = shown0.replace(/[\s.,;:]+$/, "");
+  const total = yearlyLabel ? void 0 : yearlyTotalOf(amount, currency);
+  return unit(
+    "needs_review",
+    `the only price shown for the ${option} option is \u201C${shown}\u201D, a monthly figure; ${OWNER_CALL_MARKERS.per_month_equivalent}${yearlyLabel ? ` (the plan charges ${yearlyLabel})` : ""} \u2014 the owner decides whether to show the yearly total${total ? ` (e.g. \u201C${total} billed yearly\u201D)` : ""}`,
+    0.55,
+    { quote: shown, meta: { ...extraMeta, ownerCall: "per_month_equivalent", perMonthShown: shown, yearlyOption: option, ...total ? { yearlyTotal: total, suggestedWording: `${total} billed yearly` } : {}, ...yearlyLabel ? { yearlyPlan: yearlyLabel } : {} } }
+  );
+}
 function exclusiveOfflineCancel(sentence) {
   const t = sentence.trim();
   if (/\b(?:also|alternatively|as well|if you prefer|or\s+(?:online|in\s+(?:your|the)\s+account))\b/i.test(t)) return false;
@@ -22920,6 +23723,7 @@ function vermontBoldUnit(input, view, el, meta, setOffMeta, q2) {
   );
 }
 function isMarketingOptIn(label) {
+  if (/\b(?:text|sms|mms)\s+messag\w*|\bmarketing\s+(?:e-?mails?|messages?|texts?)\b|\breply\s+stop\b/i.test(label) && !/\b(?:auto(?:matic(?:ally)?)?[\s-]?renew\w*|renews?\b|subscription\s+(?:terms|fee|price)|billed|charged?)\b/i.test(label)) return true;
   return MARKETING_RE.test(label) && !hasRenewalLanguage(analyzeTerms(label)) && !/\b(terms|conditions|renew\w*|recurring|automatic\w*|charges?|billed|billing)\b/i.test(label);
 }
 function referencesRenewal(label) {
@@ -22981,9 +23785,16 @@ function geoStripeSentence(rules) {
 }
 function clickwrapObjectIsRenewal(object) {
   const o = normalizeText(object);
+  const second = /\band\s+(?:also\s+)?(?:agree|consent|acknowledge)\s+(?:that|to)\b([\s\S]*)$/i.exec(o)?.[1];
+  if (second && (CLICKWRAP_EXPLICIT_RENEWAL_RE.test(second) || CLICKWRAP_THESE_TERMS_RE.test(second) || TRIAL_ROLLOVER_RE.test(second))) return true;
   if (!CLICKWRAP_THESE_TERMS_RE.test(o) && !CLICKWRAP_EXPLICIT_RENEWAL_RE.test(o)) return false;
   if (CLICKWRAP_OTHER_OBJECT_RE.test(o) && !CLICKWRAP_STRONG_OBJECT_RE.test(o)) return false;
   return true;
+}
+function clickwrapViaTermsOfService(object) {
+  const o = normalizeText(object);
+  if (!CLICKWRAP_TOS_RE.test(o) || !INCLUDING_RENEWAL_RE.test(o)) return false;
+  return !clickwrapObjectIsRenewal(o.replace(new RegExp(INCLUDING_RENEWAL_RE.source, "gi"), " "));
 }
 function gerundFits(gerund, rest, cta) {
   const g = gerund.toLowerCase().replace(/\s+/g, " ");
@@ -23048,7 +23859,8 @@ function clickwrapAgreement(texts, ctaText) {
         quote: sentence.trim(),
         ...named ? { names: named } : { gerund: `${gerund}${between2 && !clickType ? ` ${between2}` : ""}` },
         matchesCta,
-        index
+        index,
+        object: (m[3] ?? "").trim()
       };
     }
   }
@@ -23115,11 +23927,12 @@ function boxNearCta(box, cta) {
   const gap2 = box.y >= cta.y + cta.height ? box.y - (cta.y + cta.height) : cta.y >= box.y + box.height ? cta.y - (box.y + box.height) : 0;
   return gap2 <= 200;
 }
-var NO_CHECKOUT_CAPTURE_MESSAGE, NO_PURCHASE_BUTTON, OTHER_PLAN_CARD_NOTE, UNCERTAIN_CARD_NOTE, heuristicCache, PROCESSOR_LINE_NOTE, RENEWAL_CONTEXT_RE, autorenewLanguage, autorenewOverViews, FOOTNOTE_RE, NON_CHARGE_AMOUNT_RE, INTRO_PRICE_RE, RENEWAL_PRICE_RE, PRODUCT_TITLE_RE, CHARGED_NOW_RE, LATER_CHARGE_RE, HOSTED_SET_OFF_NOTE, capitalize, price, priceOverViews, frequency, CANCEL_LINK_RE, cancellationPolicy, TRIAL_DAYS_SLACK, trialTerms2, termLength, PLACEMENT_RANK, proximity, VT_BOLD_REQUIREMENT, VT_BOLD_CITE, conspicuous, RENEWAL_CONSENT_RE, CONSENT_CHECKBOX_RE, TOS_RE, SUBSCRIPTION_CTA_RE, MARKETING_RE, RENEWAL_TERMS_RE, NOTIFICATION_OPT_IN_RE, AGREEMENT_RE, CARD_FIELDS_RE, STRIPE_TOS_BOX_RE, SEPARATE_CONSENT_JURISDICTIONS, DC_GEO_STRIPE_SENTENCE, CLICKWRAP_RE, CLICKWRAP_THESE_TERMS_RE, CLICKWRAP_EXPLICIT_RENEWAL_RE, CLICKWRAP_OTHER_OBJECT_RE, CLICKWRAP_STRONG_OBJECT_RE, wordsOf, CLICK_FILLER_RE, STRIPE_CLICKWRAP_SENTENCE, CA_SEPARATE_CONSENT, consentAffirmative, consentOverViews, notPrechecked, SIGNUP_CHECKS;
+var NO_CHECKOUT_CAPTURE_MESSAGE, NO_PURCHASE_BUTTON, OTHER_PLAN_CARD_NOTE, UNCERTAIN_CARD_NOTE, SELF_ENDING_TRIAL_RE, heuristicCache, PROCESSOR_LINE_NOTE, RENEWAL_CONTEXT_RE, suggested, autorenewLanguage, autorenewOverViews, FOOTNOTE_RE, NON_CHARGE_AMOUNT_RE, INTRO_PRICE_RE, RENEWAL_PRICE_RE, PRODUCT_TITLE_RE, CHARGED_NOW_RE, LATER_CHARGE_RE, HOSTED_SET_OFF_NOTE, capitalize, YEARLY_OPTION_RE, price, priceOverViews, frequency, CANCEL_LINK_RE, cancellationPolicy, TRIAL_DAYS_SLACK, trialTerms2, termLength, PLACEMENT_RANK, proximity, VT_BOLD_REQUIREMENT, VT_BOLD_CITE, conspicuous, RENEWAL_CONSENT_RE, CONSENT_CHECKBOX_RE, TOS_RE, SUBSCRIPTION_CTA_RE, MARKETING_RE, RENEWAL_TERMS_RE, NOTIFICATION_OPT_IN_RE, AGREEMENT_RE, CARD_FIELDS_RE, STRIPE_TOS_BOX_RE, SEPARATE_CONSENT_JURISDICTIONS, DC_GEO_STRIPE_SENTENCE, CLICKWRAP_RE, CLICKWRAP_THESE_TERMS_RE, CLICKWRAP_EXPLICIT_RENEWAL_RE, TRIAL_ROLLOVER_RE, CLICKWRAP_OTHER_OBJECT_RE, CLICKWRAP_STRONG_OBJECT_RE, CLICKWRAP_TOS_RE, INCLUDING_RENEWAL_RE, wordsOf, CLICK_FILLER_RE, STRIPE_CLICKWRAP_SENTENCE, CA_SEPARATE_CONSENT, consentAffirmative, consentOverViews, notPrechecked, SIGNUP_CHECKS;
 var init_signup = __esm({
   "packages/rules/src/checks/signup.ts"() {
     "use strict";
     init_text();
+    init_owner_calls();
     init_visual();
     init_context();
     init_hosted();
@@ -23139,9 +23952,11 @@ var init_signup = __esm({
     NO_PURCHASE_BUTTON = "no purchase button was detected on the page \u2014 the scan may not have reached the payment form: set checkout_url to the page with the pay button, or add checkout_steps";
     OTHER_PLAN_CARD_NOTE = "this plan card may sell a plan other than the one passed in terms \u2014 pass every plan (plans: [...]) so each card is checked against its own price";
     UNCERTAIN_CARD_NOTE = "this test run cannot tell whether the shopper bought from this plan card, so the run does not judge it against the plan bought (run-only; your site\u2019s own checks judge every card): pass plan, or stripe.pre_checkout_steps that click this plan\u2019s button";
+    SELF_ENDING_TRIAL_RE = /\b(?:trial|subscription|access|membership|plan)\b[^.\n]{0,60}?\bwill\s+(?:stop|end|expire|lapse)\s+(?:automatically\s+)?at\s+the\s+end\s+of\b/i;
     heuristicCache = /* @__PURE__ */ new WeakMap();
     PROCESSOR_LINE_NOTE = "the payment processor\u2019s default line (\u201CBy subscribing, you authorize \u2026 to charge you according to the terms until you cancel.\u201D) only refers to terms; it does not state them";
     RENEWAL_CONTEXT_RE = /\b(?:renew\w*|charg\w*|bill\w*|subscri\w*|membership|plan|continu\w*|recurr\w*|pay\w*|automatic\w*|auto-?renew\w*|service|deliver\w*|ship\w*)\b|[$€£]\s?\d/i;
+    suggested = (w) => w ? { suggestedWording: w } : {};
     autorenewLanguage = {
       id: "signup.disclosure.autorenew_language",
       usesText: true,
@@ -23169,6 +23984,17 @@ var init_signup = __esm({
           );
         }
         if (span && a.untilCanceled.length === 0) {
+          const renews = a.autoRenew[0];
+          const frequency3 = a.frequencies.length > 0 || a.recurringPrices.some((r) => !!r.frequency?.unit);
+          const cancel = cancelAnytimeSpan(a);
+          if (renews && frequency3 && cancel) {
+            return unit(
+              "needs_review",
+              `says \u201C${quote(renews)}\u201D (with how often it renews) and \u201C${quote(cancel)}\u201D, ${OWNER_CALL_MARKERS.until_cancel_wording} \u2014 many lawyers recommend adding \u201Cuntil you cancel\u201D; the owner decides whether to add it`,
+              0.6,
+              { quote: quote(renews), meta: { ...hostedMeta(view), missingUntilCanceled: true, ownerCall: "until_cancel_wording", cancelQuote: quote(cancel), ...suggested(withUntilYouCancel(a.text, renews)) } }
+            );
+          }
           return unit(
             "needs_review",
             `says \u201C${quote(span)}\u201D but not that it continues until the customer cancels \u2014 add \u201Cuntil you cancel\u201D`,
@@ -23203,10 +24029,11 @@ var init_signup = __esm({
             { quote: quote(view.processorAuthorization[0]), meta: { ...hostedMeta(view), weakEvidence: "processor_authorization" } }
           );
         }
-        if (a.negatedAutoRenew.length) {
+        const said = a.negatedAutoRenew.length ? quote(a.negatedAutoRenew[0]) : nonRenewingOffer(view);
+        if (said) {
           return unit(
             "needs_review",
-            `the checkout says the plan does not renew automatically (\u201C${quote(a.negatedAutoRenew[0])}\u201D); if that is accurate, automatic-renewal rules may not apply to this offer`,
+            `the checkout says the plan does not renew automatically (\u201C${said}\u201D); if that is accurate, automatic-renewal rules may not apply to this offer`,
             0.5
           );
         }
@@ -23222,6 +24049,7 @@ var init_signup = __esm({
     LATER_CHARGE_RE = /\b(?:then|thereafter|afterwards?|after\s+(?:that|which|the|your|an?)|from\s+(?:the\s+)?(?:second|2nd|next)|renews?\s+(?:automatically\s+)?at)\b/i;
     HOSTED_SET_OFF_NOTE = "This was measured on the Stripe-hosted page, where Stripe sets the size and colour of the text and the merchant cannot restyle it";
     capitalize = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+    YEARLY_OPTION_RE = /\b(annual(?:ly)?|yearly)\b[^\S\n]*(?:\n|[-–(:·|][^\S\n]*)[^\S\n]*((?:get[^\S\n]+)?(?:(?:\d{1,2}|one|two|three)[^\S\n]+months?[^\S\n]+free|save[^\S\n]+(?:up[^\S\n]+to[^\S\n]+)?\d{1,2}[^\S\n]?%))/i;
     price = {
       id: "signup.disclosure.price",
       usesText: true,
@@ -23298,6 +24126,12 @@ var init_signup = __esm({
           if (rp) {
             const parsed = near2.recurringPrices.filter((r) => r.money.amount !== null);
             if (plans.length && parsed.length && !parsed.some(recurringMatches)) {
+              const yearly = plans.filter((p) => p.plan.interval === "year" && (p.plan.intervalCount ?? 1) === 1);
+              const monthlyEquivalentOfYearly = yearly.length > 0 && !otherPlanCard(view, input) && parsed.every((r) => r.frequency.unit === "month" && r.frequency.count === 1 && equivalentOfPlan(r)) && !chargeAmounts(near2).some((m) => m.amount !== null && yearly.some((p) => Math.abs(p.amount - m.amount) < 5e-3));
+              if (monthlyEquivalentOfYearly) {
+                const plan2 = yearly.find((p) => Math.abs(rp.money.amount * 12 - p.amount) <= Math.max(0.02 * p.amount, 0.05)) ?? yearly[0];
+                return perMonthOwnerCallUnit(quote(rp) ?? "", "yearly", rp.money.amount, rp.money.currency, plan2.label.replace(/\s*\([^)]*\)$/, ""), meta(rp.money.amount, rp.money.currency));
+              }
               return mismatchUnit(quote(rp) ?? "", rp.money.amount, rp.money.currency, parsed.some(equivalentOfPlan));
             }
             const contra = contradictoryTerm(near2, plans.map((p) => p.plan));
@@ -23423,7 +24257,7 @@ var init_signup = __esm({
               { quote: quote(summaryPrice), meta: { ...meta(summaryPrice.money.amount), placement: "stripe_order_summary", ...hostedMeta(view) } }
             );
           }
-          const elsewhere = [...positiveAmounts(termsHeuristic(view)), ...positiveAmounts(pageAnalysis(view))];
+          const elsewhere = [...chargeAmounts(termsHeuristic(view)), ...chargeAmounts(pageAnalysis(view))];
           if (view.positionUnknown && elsewhere.length) {
             return unit(
               "needs_review",
@@ -23431,6 +24265,8 @@ var init_signup = __esm({
               0.5
             );
           }
+          const perMonth = elsewhere.length && (!plans.length || plans.some((p) => p.plan.interval === "year")) ? perMonthOnlyForYearly(view, pageAnalysis(view)) : void 0;
+          if (perMonth) return perMonthOwnerCallUnit(perMonth.shown, perMonth.option, perMonth.amount, perMonth.currency);
           return unit(
             "fail",
             elsewhere.length ? `the recurring charge is not stated next to the purchase button (\u201C${quote(elsewhere[0])}\u201D appears elsewhere on the page, e.g. an order summary)` : "no recurring charge amount is stated on the checkout page",
@@ -24050,11 +24886,14 @@ ${view.pageText}`;
     STRIPE_TOS_BOX_RE = /\bagree\b[^.]{0,80}\bterms\b/i;
     SEPARATE_CONSENT_JURISDICTIONS = /* @__PURE__ */ new Set(["US-CA", "US-VT"]);
     DC_GEO_STRIPE_SENTENCE = `on Stripe Checkout that separate opt-in is consent_collection.terms_of_service = "required". You may set it only for visitors there (POST /v1/checks/region with the visitor's IP tells your server when), but Checkbox cannot see that from one Checkout Session, so this stays for you to confirm \u2014 or set consent_collection on every such session`;
-    CLICKWRAP_RE = /\bby\s+(clicking|tapping|pressing|selecting|choosing|subscribing|starting|joining|signing\s+up|continuing|placing|completing|confirming|submitting|purchasing|checking\s+out|activating)\b((?:[^.!?\n]|\.(?=\d)){0,140}?)\b(?:you|i)\s+(?:(?:expressly|hereby|also)\s+)?(?:agree|consent|accept|acknowledge\s+and\s+agree)\b((?:[^.!?\n]|\.(?=\d)){0,240})/i;
+    CLICKWRAP_RE = /\bby\s+(clicking|tapping|pressing|selecting|choosing|subscribing|starting|joining|signing\s+up|continuing|placing|completing|confirming|submitting|purchasing|checking\s+out|activating)\b((?:[^.!?\n]|\.(?=\d|[a-z])){0,140}?)\b(?:you|i)\s+(?:(?:expressly|hereby|also)\s+)?(?:agree|consent|accept|acknowledge\s+and\s+agree)\b((?:[^.!?\n]|\.(?=\d|[a-z])){0,240})/i;
     CLICKWRAP_THESE_TERMS_RE = /\b(?:(?:these|those)\s+(?:(?:automatic[-\s]|auto-?)?renewal\s+|subscription\s+|offer\s+)?terms|the\s+(?:automatic[-\s]|auto-?)?renewal\s+terms|the\s+(?:(?:automatic[-\s]|auto-?)?renewal\s+|subscription\s+)?terms\s+(?:shown\s+)?above|the\s+above\s+(?:renewal\s+)?terms)\b/i;
     CLICKWRAP_EXPLICIT_RENEWAL_RE = /\b(?:automatic(?:ally)?[-\s]+renew\w*|auto-?renew\w*|renew\w*\s+automatically|recurring\s+(?:charges?|billing|payments?)|(?:charged|billed)\b(?:[^.!?]|\.(?=\d)){0,80}?\b(?:every|each)\b(?:[^.!?]|\.(?=\d)){0,80}?\buntil\s+(?:you|i)\s+cancel\w*)/i;
+    TRIAL_ROLLOVER_RE = /\b(?:end|expir\w*|conclusion)\s+of\s+(?:your|the)\s+(?:[\w-]+\s+){0,3}trial\b[^.!?]{0,80}?\b(?:rolled\s+over|convert\w*|enrolled|upgraded|moved|transitioned)\s+(?:in)?to\s+(?:our|a|the|your)\s+(?:paid\s+|monthly\s+|annual\s+)?(?:subscription|membership|plan)\b/i;
     CLICKWRAP_OTHER_OBJECT_RE = /\b(?:text\s+messages?|messages?|sms|e-?mails?|marketing|newsletters?|privacy|data|terms\s+of\s+(?:service|use)|polic(?:y|ies))\b/i;
     CLICKWRAP_STRONG_OBJECT_RE = /\b(?:renewal\s+terms|automatic[-\s]renewal)\b/i;
+    CLICKWRAP_TOS_RE = /\b(?:terms\s+of\s+(?:service|use|sale)|terms\s+(?:and|&)\s+conditions|(?:our|the)\s+terms\b(?!\s+(?:above|below|shown)))/i;
+    INCLUDING_RENEWAL_RE = /\b(?:including|incl\.?|which\s+includes?|that\s+includes?|such\s+as)\s+(?:the\s+|our\s+|its\s+|any\s+|all\s+)?(?:(?:automatic[-\s]|auto-?)renewal(?:\s+(?:terms|provisions?|polic(?:y|ies)|clauses?|conditions))?|(?:renewal|subscription)\s+(?:terms|provisions?|polic(?:y|ies)|clauses?|conditions))\b/i;
     wordsOf = (s2) => normalizeText(s2).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
     CLICK_FILLER_RE = /^(?:on\s+)?(?:(?:the|this|that)\s+)?(.*?)\s*(?:\b(?:button|link)\b)?\s*(?:\b(?:below|above|here)\b)?$/i;
     STRIPE_CLICKWRAP_SENTENCE = "By subscribing, you agree to these renewal terms.";
@@ -24233,6 +25072,19 @@ ${view.pageText}`;
         if (cta && clickwrap) {
           const ctaText2 = quote(cta.text) ?? "the purchase button";
           const carrier = nearTexts[clickwrap.index]?.el;
+          if (clickwrapViaTermsOfService(clickwrap.object ?? "")) {
+            const carrierText = nearTexts[clickwrap.index]?.text ?? "";
+            const named = clickwrap.matchesCta ? cta : [...view.ctas, ...view.capture.ctas ?? []].find((c) => c !== cta && !!c.text?.trim() && !!clickwrapAgreement([carrierText], c.text)?.matchesCta);
+            if (named) {
+              const button = quote(named.text) ?? ctaText2;
+              return unit(
+                "needs_review",
+                `the renewal terms say \u201C${quote(clickwrap.quote)}\u201D: clicking \u201C${button}\u201D agrees to your Terms of Service \u201Cincluding auto-renewal terms\u201D, ${OWNER_CALL_MARKERS.consent_via_terms} \u2014 some states expect agreement to the renewal terms shown next to the button; the owner decides whether to say \u201CBy clicking \u201C${button}\u201D, you agree to these renewal terms.\u201D`,
+                0.55,
+                { quote: quote(clickwrap.quote), meta: { mechanism: "clickwrap", selector: named.selector, ownerCall: "consent_via_terms", consentButton: button, suggestedWording: `By clicking \u201C${button}\u201D, you agree to these renewal terms.` } }
+              );
+            }
+          }
           if (!clickwrap.matchesCta) {
             return unit(
               "needs_review",
@@ -24358,7 +25210,8 @@ ${view.pageText}`;
           }
           const cta = view.primaryCta;
           const nearPre = cta ? prechecked.filter(
-            (cb) => !isPaymentDetailsOptIn(labelOf(cb)) && !isMarketingOptIn(labelOf(cb)) && (consentGate(cb, cta) === "gated" || boxNearCta(cb.rect, cta.rect))
+            (cb) => !isPaymentDetailsOptIn(labelOf(cb)) && !isMarketingOptIn(labelOf(cb)) && // A box the shopper never sees (a hidden widget's input) is not next to the button.
+            isVisible(cb) && (consentGate(cb, cta) === "gated" || boxNearCta(cb.rect, cta.rect))
           ) : [];
           if (nearPre.length) {
             return unit(
@@ -24622,6 +25475,8 @@ function priceClauseOf(units) {
 }
 function unilateralPriceChange(text) {
   const list2 = sentences(normalizeText(text));
+  const priceWord = (t) => !!t && PRICE_TOPIC_RE.test(t);
+  if (list2.some((s2, i) => PRICE_NOTICE_PROMISE_RE.test(s2.text) && (priceWord(s2.text) || /\b(?:these|such) changes?\b/i.test(s2.text) && priceWord(list2[i - 1]?.text)))) return void 0;
   for (let i = 0; i < list2.length; i++) {
     const s2 = list2[i].text;
     if (!PRICE_CHANGE_RE.test(s2)) continue;
@@ -24638,6 +25493,7 @@ function marketingClaims(captures) {
     if (isFetchedDocument(c) || c.pageProblem) continue;
     for (const clause of analyzePolicyText(c.text ?? "")) {
       if (clause.code !== "guarantee") continue;
+      if (!/\bmoney[\s-]?back\b|\brefund|\bsatisfaction guarantee/i.test(clause.quote)) continue;
       const key = `${c.source}|${clause.quote}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -24646,7 +25502,10 @@ function marketingClaims(captures) {
   }
   return out;
 }
-var KIND_LABEL, TERMS_PATH, cancellationPolicyConsistent, renewalTermsPresent, PRICE_CHANGE_RE, PRICE_NOTICE_RE, refundPolicyConsistent, TERMS_CHECKS;
+function isBlanketNoRefund(quote2) {
+  return !SCOPED_NO_REFUND_RE.test(quote2);
+}
+var KIND_LABEL, TERMS_PATH, cancellationPolicyConsistent, renewalTermsPresent, PRICE_CHANGE_RE, PRICE_NOTICE_RE, PRICE_NOTICE_PROMISE_RE, PRICE_TOPIC_RE, SCOPED_NO_REFUND_RE, refundPolicyConsistent, TERMS_CHECKS;
 var init_terms_of_service = __esm({
   "packages/rules/src/checks/terms-of-service.ts"() {
     "use strict";
@@ -24673,6 +25532,10 @@ var init_terms_of_service = __esm({
         const onlineSignup = input.facts.onlineSignup !== false;
         const flow = input.ctx.cancellation;
         const observedOnlineCancel = !!flow?.completed;
+        const siteOnline = docs.some((d) => clausesOf(d.clauses, "cancel_online").some((c) => isStrongOnlineCancel(c.quote)));
+        const siteHowToCancel = docs.some(
+          (d) => clausesOf(d.clauses, "how_to_cancel").length > 0 || clausesOf(d.clauses, "cancel_online").length > 0 || /\b(?:clos(?:e|ing)|terminat\w*|stop\w*|end(?:ing)?|turn(?:ing)? off)\b[^.]{0,80}\b(?:settings|online|dashboard|portal|profile)\b/i.test(d.capture.text ?? "")
+        );
         const units = docs.map((d) => {
           if (!d.readable) return unreadable(d);
           const refs2 = captureRefs(d.capture);
@@ -24683,6 +25546,10 @@ var init_terms_of_service = __esm({
           const online = clausesOf(d.clauses, "cancel_online");
           const contact = clausesOf(d.clauses, "cancel_by_contact");
           const notice = clausesOf(d.clauses, "cancel_notice_period");
+          const restricted = clausesOf(d.clauses, "cancel_online_restricted");
+          const midTerm = clausesOf(d.clauses, "no_cancel_mid_term");
+          const paymentNonCancelable = clausesOf(d.clauses, "payment_non_cancelable");
+          const onlinePlace = online.filter((c) => isStrongOnlineCancel(c.quote));
           if (noCancel.length) {
             return {
               label: d.label,
@@ -24694,41 +25561,66 @@ var init_terms_of_service = __esm({
               meta: { ...meta, clause: "no_cancellation" }
             };
           }
+          const alsoOnline = onlinePlace.length > 0;
           if (offline.length && onlineSignup) {
             return {
               label: d.label,
-              status: "fail",
+              status: alsoOnline ? "needs_review" : "fail",
               detail: `requires cancelling offline: ${q(offline[0])} \u2014 customers who signed up online must be able to cancel online${observedOnlineCancel ? "; your site already offers online cancellation, so the Terms contradict it" : ""}`,
               confidence: 0.8,
               refs: refs2,
               quote: offline[0].quote,
-              meta: { ...meta, clause: "cancel_offline_only" }
+              meta: { ...meta, clause: "cancel_offline_only", ...alsoOnline ? { inContext: true } : {} }
             };
           }
-          if (salesFinal.length && !online.length) {
+          if (restricted.length && onlineSignup) {
             return {
               label: d.label,
-              status: online.length || observedOnlineCancel ? "needs_review" : "fail",
-              detail: `says ${q(salesFinal[0])} without saying subscribers can cancel future renewals${observedOnlineCancel ? " (your site does let them cancel online \u2014 say so in the Terms)" : ""}`,
-              confidence: observedOnlineCancel ? 0.5 : 0.65,
+              status: "fail",
+              detail: `offers online cancellation only to some subscribers: ${q(restricted[0])} \u2014 every customer who signed up online must be able to cancel online`,
+              confidence: 0.75,
               refs: refs2,
-              quote: salesFinal[0].quote,
-              meta: { ...meta, clause: "all_sales_final" }
+              quote: restricted[0].quote,
+              meta: { ...meta, clause: "cancel_online_restricted" }
             };
           }
           if (notice.length) {
+            const cutoff = notice.find((n) => isCancelCutoff(n.quote) && (n.days ?? 99) <= 7);
+            const contactOnly = contact.filter((c) => !isStrongOnlineCancel(c.quote));
+            if (cutoff && onlinePlace.length && !contactOnly.length && !offline.length) {
+              return {
+                label: d.label,
+                status: "needs_review",
+                detail: `asks subscribers to cancel ${cutoff.days ? `at least ${cutoff.days} days ` : ""}before the next charge or shipment: ${q(cutoff)} \u2014 cancelling online is described (${q(onlinePlace[0])}); check that a cancellation made after the cutoff still stops every later charge`,
+                confidence: 0.5,
+                refs: refs2,
+                quote: cutoff.quote,
+                meta: { ...meta, clause: "cancel_notice_period", cutoff: true, days: cutoff.days ?? null }
+              };
+            }
             const byContact = contact.length > 0 || offline.length > 0;
             return {
               label: d.label,
-              status: onlineSignup ? "fail" : "needs_review",
+              status: onlineSignup && !alsoOnline ? "fail" : "needs_review",
               detail: `requires ${notice[0].days ? `${notice[0].days} days' ` : ""}advance notice to cancel${byContact ? ", by contacting you" : ""}: ${q(notice[0])} \u2014 subscribers must be able to cancel online at any time, effective without a notice period (California: "at will", "immediately"); remove the notice requirement${byContact ? " and state the online cancellation path" : ""}`,
               confidence: onlineSignup ? 0.75 : 0.55,
               refs: refs2,
               quote: notice[0].quote,
-              meta: { ...meta, clause: "cancel_notice_period", days: notice[0].days ?? null }
+              meta: { ...meta, clause: "cancel_notice_period", days: notice[0].days ?? null, ...alsoOnline ? { inContext: true } : {} }
             };
           }
-          const onlinePlace = online.filter((c) => isStrongOnlineCancel(c.quote));
+          const contactAll = contact.find((c) => /\b(?:all|every|any) (?:subscriptions?|memberships?|plans?)\b/i.test(c.quote));
+          if (contactAll && onlinePlace.length) {
+            return {
+              label: d.label,
+              status: "needs_review",
+              detail: `says ${q(contactAll)} and describes online cancellation only in places (${q(onlinePlace[0])}) \u2014 check that every subscriber who signed up online can cancel online`,
+              confidence: 0.5,
+              refs: refs2,
+              quote: contactAll.quote,
+              meta: { ...meta, clause: "cancel_by_contact", inContext: true }
+            };
+          }
           if (contact.length && !onlinePlace.length) {
             return {
               label: d.label,
@@ -24740,8 +25632,56 @@ var init_terms_of_service = __esm({
               meta: { ...meta, clause: "cancel_by_contact" }
             };
           }
+          if (salesFinal.length && !online.length && !siteOnline) {
+            return {
+              label: d.label,
+              status: online.length || observedOnlineCancel ? "needs_review" : "fail",
+              detail: `says ${q(salesFinal[0])} without saying subscribers can cancel future renewals${observedOnlineCancel ? " (your site does let them cancel online \u2014 say so in the Terms)" : ""}`,
+              confidence: observedOnlineCancel ? 0.5 : 0.65,
+              refs: refs2,
+              quote: salesFinal[0].quote,
+              meta: { ...meta, clause: "all_sales_final" }
+            };
+          }
+          if (midTerm.length) {
+            return {
+              label: d.label,
+              // Real-site audit round 2 (zoom.us "all payments are non-cancelable for the Initial Subscription Term"): a
+              // prepaid term commitment is a legal choice when disclosed: the owner's call, with or without the online path
+              // (online cancellation itself is judged by the cancel checks).
+              status: "needs_review",
+              detail: `says a subscription ${q(midTerm[0])}${onlinePlace.length ? ` \u2014 renewals can be cancelled online (${q(onlinePlace[0])}); check that a cancellation stops every later charge and that the term is stated at sign-up` : " \u2014 subscribers must be able to stop recurring charges online"}`,
+              confidence: onlinePlace.length ? 0.5 : 0.7,
+              refs: refs2,
+              quote: midTerm[0].quote,
+              meta: { ...meta, clause: "no_cancel_mid_term" }
+            };
+          }
+          if (paymentNonCancelable.length) {
+            return {
+              label: d.label,
+              status: "needs_review",
+              detail: `says ${q(paymentNonCancelable[0])}${onlinePlace.length ? ` while it also describes cancelling online (${q(onlinePlace[0])})` : ""} \u2014 make sure it cannot be read as \u201Cthe subscription cannot be cancelled\u201D: say that subscribers can cancel future renewals at any time`,
+              confidence: 0.5,
+              refs: refs2,
+              quote: paymentNonCancelable[0].quote,
+              meta: { ...meta, clause: "payment_non_cancelable" }
+            };
+          }
           if (online.length) {
             return { label: d.label, status: "pass", detail: `describes online cancellation: ${q(online[0])}`, confidence: 0.8, refs: refs2, quote: online[0].quote, meta: { ...meta, clause: "cancel_online" } };
+          }
+          const renewal = clausesOf(d.clauses, "auto_renewal");
+          if (d.kind === "terms" && renewal.length && !siteHowToCancel) {
+            return {
+              label: d.label,
+              status: "needs_review",
+              detail: `states the automatic renewal (${q(renewal[0])}) but never says how to cancel it \u2014 state the online cancellation path (for example: \u201CYou can cancel anytime online in your account settings.\u201D)`,
+              confidence: 0.5,
+              refs: refs2,
+              quote: renewal[0].quote,
+              meta: { ...meta, clause: "no_cancel_path" }
+            };
           }
           return { label: d.label, status: "pass", detail: "nothing in it restricts online cancellation", confidence: 0.6, refs: refs2, meta };
         });
@@ -24772,6 +25712,7 @@ var init_terms_of_service = __esm({
         const cancelDocs = docsOf(input, ["cancellation"]).filter((d) => d.readable);
         const plans = currentTermsPlans(input.ctx);
         const sold = soldTermsPlans(input.ctx);
+        const pageOnlineCancel = input.ctx.captures.filter((c) => !isFetchedDocument(c) && !c.pageProblem).flatMap((c) => clausesOf(analyzePolicyText(c.text ?? ""), "cancel_online")).find((c) => isStrongOnlineCancel(c.quote));
         const noticeLaw = input.requirements.some((r) => r.id === "US-CA.17602.g.2.terms") ? "California law (Cal. Bus. & Prof. Code \xA7 17602(g)(2))" : void 0;
         const allMismatches = [];
         const units = terms2.map((d) => {
@@ -24787,14 +25728,15 @@ var init_terms_of_service = __esm({
           }
           const renewal = clausesOf(d.clauses, "auto_renewal");
           const how = [...clausesOf(d.clauses, "how_to_cancel"), ...cancelDocs.flatMap((c) => clausesOf(c.clauses, "how_to_cancel"))];
+          if (!how.length && clausesOf(d.clauses, "cancel_online").length && pageOnlineCancel) how.push(pageOnlineCancel);
           if (!renewal.length) {
             return {
               label: d.label,
-              status: "fail",
+              status: "needs_review",
               detail: "does not say that the subscription renews automatically (and is charged) until the customer cancels",
-              confidence: 0.65,
+              confidence: 0.55,
               refs: refs2,
-              meta: { ...meta, missing: ["auto_renewal", ...how.length ? [] : ["how_to_cancel"]] }
+              meta: { ...meta, missing: ["auto_renewal", ...how.length ? [] : ["how_to_cancel"]], renewalSilent: true }
             };
           }
           if (!how.length) {
@@ -24812,12 +25754,12 @@ var init_terms_of_service = __esm({
           if (priceClause) {
             return {
               label: d.label,
-              status: "fail",
-              detail: `says \u201C${priceClause}\u201D without promising advance notice, but ${noticeLaw} requires a notice of a price change, with how to cancel, 7 to 30 days before it takes effect for existing subscribers (the price-change notice task sends it) \u2014 add the notice promise to that clause`,
-              confidence: 0.7,
+              status: "needs_review",
+              detail: `says \u201C${priceClause}\u201D and nowhere promises advance notice of a price change; if this covers subscription prices, ${noticeLaw} requires a notice of the change, with how to cancel, 7 to 30 days before it takes effect for existing subscribers \u2014 add that promise`,
+              confidence: 0.5,
               refs: refs2,
               quote: priceClause,
-              meta: { ...meta, priceChangeClause: priceClause }
+              meta: { ...meta, priceChangeUnclear: true }
             };
           }
           const unconfirmed = trialUnsure ? termsTrialUnconfirmed(d.capture.text ?? "", plans) : void 0;
@@ -24834,6 +25776,15 @@ var init_terms_of_service = __esm({
             meta
           };
         });
+        const statesRenewal = terms2.some((d) => d.readable && clausesOf(d.clauses, "auto_renewal").length > 0);
+        if (statesRenewal) {
+          for (let i = 0; i < units.length; i++) {
+            const u = units[i];
+            if (u.status !== "pass" && u.meta?.renewalSilent === true && Array.isArray(u.meta?.missing) && u.meta.missing.includes("auto_renewal")) {
+              units[i] = { ...u, status: "not_applicable", detail: "does not cover the subscription (another document states the automatic renewal)", meta: { ...u.meta, coveredElsewhere: true } };
+            }
+          }
+        }
         return aggregate(id, units, {
           pass: "Your Terms state the automatic-renewal terms and how to cancel",
           fail: allMismatches.length ? allMismatches.every((m) => /list every plan you sell$/.test(m)) ? "Your Terms do not state every plan you sell" : "Your Terms state a price or trial that none of your current plans has" : units.every((u) => u.status !== "fail" || typeof u.meta?.priceChangeClause === "string") ? "Your Terms reserve price changes without the advance notice the law requires" : "Your Terms do not state the automatic-renewal terms",
@@ -24843,6 +25794,9 @@ var init_terms_of_service = __esm({
     };
     PRICE_CHANGE_RE = /\b(?:we|company|the company|[A-Z][\w&.-]+)\s+(?:may|can|reserves? the right to|has the right to)\s+(?:change|modify|adjust|increase|raise|revise|update)\s+(?:our\s+|the\s+|its\s+|these\s+|any\s+)?(?:subscription\s+|membership\s+|service\s+)?(?:prices?|pricing|fees?|rates?|charges?)\b|\b(?:prices?|pricing|fees?)\s+(?:are|is)\s+subject to change\b/i;
     PRICE_NOTICE_RE = /\bnotice\b|\bnotif(?:y|ied|ication)\b|\b(?:email|tell|inform|let)\s+you\b|\bin advance\b|\badvance\b|\bbefore (?:the|any|a|such) (?:change|increase)\b|\bprior to\b/i;
+    PRICE_NOTICE_PROMISE_RE = /\b(?:will|shall)\s+(?:provide|give|send)\b[^.]{0,50}\bnotice\b|\b(?:will|shall)\s+(?:notify|e-?mail|inform|tell|alert)\s+you\b|\byou will (?:be notified|receive (?:a |an |advance |prior )?(?:notice|notification|e-?mail))\b/i;
+    PRICE_TOPIC_RE = /\b(?:prices?|pricing|rates?|fees?|charges?|amounts?)\b/i;
+    SCOPED_NO_REFUND_RE = /\bfor\s+(?:[\w-]+\s+){0,3}(?:orders?|purchases?|products?|items?|boxes?|gifts?|fees?)\b|\b(?:orders?|purchases?) of\b|\bconsultation\b|\bgift cards?\b|\bresellers?\b|\balcohol\w*|\bmerchandise\b|\bnon-food\b|\bpart(?:ial(?:ly)?| way)\b|\bunused\b|\bredeemed\b|\btesting\b|\bshipping\b|\bprescriptions?\b|\bopened\b|\bdamaged\b|\bonce (?:your|the|an?) (?:order|box|shipment)\b|\breturned\b|\bdonat\w*|\b(?:purchased |lesson |class )?credits?\b(?! cards?)|\bvouchers?\b|\bpoints\b|\btokens?\b|\badd-?ons?\b|\bfees?\b(?: paid)?[^.]{0,30}\bnon-?refundable\b|\bif\b/i;
     refundPolicyConsistent = {
       id: "terms.refund_policy_consistent",
       usesText: false,
@@ -24864,12 +25818,14 @@ var init_terms_of_service = __esm({
           claims: claims.slice(0, 5).map((c) => ({ quote: c.clause.quote, url: c.capture.url, days: c.clause.days ?? null, source: c.capture.source })),
           policyNoRefundClauses: noRefunds.slice(0, 3).map((n) => ({ quote: n.clause.quote, url: policySourceUrl(n.doc.capture.url) }))
         };
+        const blanket = noRefunds.filter((n) => isBlanketNoRefund(`${n.clause.context ?? ""} ${n.clause.quote}`));
+        const moneyBack = docGuarantees.filter((g) => /\bmoney[\s-]?back\b|\bsatisfaction guarantee/i.test(g.clause.quote));
         if (!claims.length) {
-          if (noRefunds.length && docGuarantees.length) {
+          if (blanket.length && moneyBack.length) {
             return makeResult(
               id,
               "needs_review",
-              `Your policies both promise a guarantee (${q(docGuarantees[0].clause)}) and refuse refunds (${q(noRefunds[0].clause)}) \u2014 make the exception explicit`,
+              `Your policies both promise a guarantee (${q(moneyBack[0].clause)}) and refuse refunds (${q(blanket[0].clause)}) \u2014 make the exception explicit`,
               docRefs,
               0.5,
               data
@@ -24881,10 +25837,31 @@ var init_terms_of_service = __esm({
         const claim = trusted[0] ?? claims[0];
         const unverified = !trusted.length;
         const failOrReview = (message, confidence) => makeResult(id, unverified ? "needs_review" : "fail", unverified ? `${message} (claim reported by the in-page snippet; unverified)` : message, [...claimRefs, ...docRefs], unverified ? 0.5 : confidence, data);
-        if (noRefunds.length && !docGuarantees.length) {
+        if (noRefunds.length && !docGuarantees.length && !blanket.length && !windows.length) {
+          return makeResult(
+            id,
+            "needs_review",
+            `Your site promises ${q(claim.clause)} and ${noRefunds[0].doc.label} excludes some refunds (${q(noRefunds[0].clause)}) without describing the guarantee \u2014 say in the policy which purchases the promise covers, for how long and how to claim it`,
+            [...claimRefs, ...docRefs],
+            0.5,
+            data
+          );
+        }
+        if (blanket.length && !docGuarantees.length && !windows.length) {
           return failOrReview(
-            `Your site promises ${q(claim.clause)} but ${noRefunds[0].doc.label} says ${q(noRefunds[0].clause)} \u2014 the policy does not honour the refund promise shown on the site`,
+            `Your site promises ${q(claim.clause)} but ${blanket[0].doc.label} says ${q(blanket[0].clause)} \u2014 the policy does not honour the refund promise shown on the site`,
             0.8
+          );
+        }
+        const sentenceLike = (t) => t.split(/\s+/).length >= 6 && t !== t.toUpperCase();
+        if (blanket.length && docGuarantees.length && !docGuarantees.some((g) => sentenceLike(g.clause.quote))) {
+          return makeResult(
+            id,
+            "needs_review",
+            `Your site promises ${q(claim.clause)}; ${blanket[0].doc.label} refuses refunds (${q(blanket[0].clause)}) and names a guarantee only in a heading (${q(docGuarantees[0].clause)}) \u2014 say in the policy which purchases the promise covers`,
+            [...claimRefs, ...docRefs],
+            0.5,
+            data
           );
         }
         const policyDays = [...windows, ...docGuarantees].map((w) => w.clause.days).filter((d) => d !== void 0);
@@ -24895,7 +25872,8 @@ var init_terms_of_service = __esm({
           );
         }
         if (docGuarantees.length || windows.length) {
-          const match = docGuarantees[0] ?? windows[0];
+          const all = [...docGuarantees, ...windows];
+          const match = all.find((m) => sentenceLike(m.clause.quote)) ?? all[0];
           return makeResult(id, "pass", `Your policy honours the advertised refund promise: ${q(match.clause)} (${match.doc.label})`, [...docRefs, ...claimRefs], 0.7, data);
         }
         if (!readable.length) return makeResult(id, "needs_review", `Your site promises ${q(claim.clause)} but your policy documents could not be read`, claimRefs, 0.3, data);
@@ -25175,6 +26153,13 @@ function quotedIn(detail) {
   const m = /“([^”]{2,400})”/.exec(detail ?? "");
   return m?.[1];
 }
+function quoteOnCapture(c, quote2) {
+  const q2 = quote2.replace(/(?:…|\.\.\.)\s*$/, "").trim();
+  if (!q2) return false;
+  const source = [c.text ?? "", ...elementsOf(c).map((e) => `${e.text ?? ""} ${e.labelText ?? ""}`)].join(" \n ");
+  if (normalizeForCompare(q2).length < 8) return normalizeForCompare(source).includes(normalizeForCompare(q2));
+  return containsVerbatim(source, q2);
+}
 function elementsOf(c) {
   return [...c.disclosures ?? [], ...c.checkboxes ?? [], ...c.ctas ?? [], ...c.links ?? []];
 }
@@ -25266,8 +26251,9 @@ function buildEvidence(result, ctx) {
   const units = Array.isArray(result.data?.units) ? result.data.units : [];
   const rank = { fail: 0, needs_review: 1, pass: 2, not_applicable: 3 };
   for (const u of [...units].sort((a, b) => (rank[a.status ?? "pass"] ?? 2) - (rank[b.status ?? "pass"] ?? 2))) {
-    const quote2 = u.quote ?? quotedIn(u.detail);
     const cap = u.captureId ? captures.get(u.captureId) : void 0;
+    const fromDetail = u.quote ? void 0 : quotedIn(u.detail);
+    const quote2 = u.quote ?? (fromDetail && (!cap || isFetchedDocument(cap) || quoteOnCapture(cap, fromDetail)) ? fromDetail : void 0);
     if (cap) {
       push(pageItem(cap, { ...quote2 ? { quote: quote2 } : {}, ...u.termsSelector ? { selector: u.termsSelector } : {}, ...u.status ? { status: u.status } : {}, ...u.detail ? { detail: u.detail } : {}, ...u.label ? { label: u.label } : {} }), `c:${u.captureId}`);
       continue;
@@ -25283,7 +26269,7 @@ function buildEvidence(result, ctx) {
   for (const ref of result.evidenceRefs) {
     const cap = captures.get(ref);
     if (cap) {
-      push(pageItem(cap, msgQuote ? { quote: msgQuote } : {}), `c:${ref}`);
+      push(pageItem(cap, msgQuote && (isFetchedDocument(cap) || quoteOnCapture(cap, msgQuote)) ? { quote: msgQuote } : {}), `c:${ref}`);
       continue;
     }
     const em = emails.get(ref);
@@ -25816,6 +26802,7 @@ function cancelClauseMerge(e) {
   for (const m of body.matchAll(re)) {
     const s2 = sentenceAround(body, m.index ?? 0, m[0].length);
     if (VALUE_MERGE_TAG_RE.test(m[0])) continue;
+    if (/^\{%|^\{\{\s*(?:[#/^]|else\b)/.test(m[0])) continue;
     if (/cancel|unsubscribe|manage/i.test(s2) && !/\{\{\s*cancel_url\s*\}\}/.test(m[0])) {
       return { status: "fail", reason: `the cancellation instruction points to an unfilled merge tag (${m[0]}), not a working link`, quote: s2 };
     }
@@ -25851,7 +26838,7 @@ function buriedNotice(e) {
   const subject = e.subject ?? "";
   const body = emailBody(e).replace(subject, "").trim();
   const first2 = body.split(/(?<=[.!?])\s+|\n/)[0] ?? "";
-  if (PRICE_TOPIC_RE.test(subject) || PRICE_TOPIC_RE.test(first2)) return void 0;
+  if (PRICE_TOPIC_RE2.test(subject) || PRICE_TOPIC_RE2.test(first2)) return void 0;
   return {
     status: "needs_review",
     reason: `the price change is not in the subject (\u201C${clip3(subject, 80)}\u201D) or the opening sentence; a notice inside a newsletter may not be clear and conspicuous`,
@@ -26044,6 +27031,9 @@ function rule(id, result, input, results) {
         for (const m of text.matchAll(new RegExp(RESTRICTED_OFFLINE_RE.source, "gi"))) {
           const quote2 = sentenceAround(text, m.index, m[0].length);
           if (MERCHANT_ACTS_RE.test(quote2)) continue;
+          if (!SUBSCRIBER_CANCEL_RE.test(quote2) || isUnrelatedCancelSentence(quote2)) continue;
+          const online = policyTexts(input).some(({ text: t }) => analyzePolicyText(t).some((cl) => cl.code === "cancel_online" && isStrongOnlineCancel(cl.quote)));
+          if (online) return result.status === "pass" ? { status: "needs_review", reason: "your Terms describe cancelling online but also mention a written notice to cancel; check which applies", quote: quote2 } : void 0;
           return { status: "fail", reason: "your Terms restrict some subscribers to offline cancellation (a call, letter or written notice)", quote: quote2 };
         }
       }
@@ -26096,7 +27086,7 @@ function screenInput(text) {
   if (lock) return { quote: clip3(lock, 160), reason: "adds a lock-in (notice period, minimum term, fee or non-cancellable period)" };
   return void 0;
 }
-var WORDS, LANGUAGE_NAMES, clip3, NEGATION_BEFORE_RE, money4, near, OFFLINE_CANCEL_RES, LOCK_IN_RES, COMMITMENT_RE, URL_RE, OFFLINE_HREF_RE, ADJACENT_PRICES_RE, FREE_RE, CONVERTS_RE, FOREIGN_MERGE_RE, ANY_MERGE_RE, VALUE_MERGE_TAG_RE, AMOUNT_SRC, NEW_PRICE_RES, PRICE_TOPIC_RE, ALTERNATIVE_BEFORE_RE, FLOW_PAUSE_RE, FLOW_DOWNGRADE_RE, FLOW_PENDING_RE, FLOW_CHARGE_RE, NOT_SUBSCRIPTION_SUBJECT_RE, RESTRICTED_OFFLINE_RE, MERCHANT_ACTS_RE, SIGNUP_TEXT_CHECKS;
+var WORDS, LANGUAGE_NAMES, clip3, NEGATION_BEFORE_RE, money4, near, OFFLINE_CANCEL_RES, LOCK_IN_RES, COMMITMENT_RE, URL_RE, OFFLINE_HREF_RE, ADJACENT_PRICES_RE, FREE_RE, CONVERTS_RE, FOREIGN_MERGE_RE, ANY_MERGE_RE, VALUE_MERGE_TAG_RE, AMOUNT_SRC, NEW_PRICE_RES, PRICE_TOPIC_RE2, ALTERNATIVE_BEFORE_RE, FLOW_PAUSE_RE, FLOW_DOWNGRADE_RE, FLOW_PENDING_RE, FLOW_CHARGE_RE, NOT_SUBSCRIPTION_SUBJECT_RE, RESTRICTED_OFFLINE_RE, SUBSCRIBER_CANCEL_RE, MERCHANT_ACTS_RE, SIGNUP_TEXT_CHECKS;
 var init_skeptic = __esm({
   "packages/rules/src/skeptic.ts"() {
     "use strict";
@@ -26146,7 +27136,7 @@ var init_skeptic = __esm({
     ADJACENT_PRICES_RE = /([$€£]\s?\d[\d,]*(?:\.\d{1,2})?)\s+([$€£]\s?\d[\d,]*(?:\.\d{1,2})?)/g;
     FREE_RE = /\bfree\b/i;
     CONVERTS_RE = /\bautomatic\w*|\bauto-?\s?renew\w*|\brenew\w*|\bwill\s+(?:then\s+)?(?:be\s+)?(?:charged?|billed)|['’]ll\s+be\s+(?:charged|billed)|\bwe(?:['’]ll|\s+will)\s+(?:charge|bill)|\bconverts?\b|\bcontinues?\b|\bcharg(?:ed|es)\s+automatically|\buntil\s+you\s+cancel|\bunless\s+you\s+cancel|\brecurring\b|\bthen\s+[$€£]?\s?\d[^\n]{0,50}\bstarting\b|\bthen\s+[$€£]?\s?\d[^\n]{0,30}\bafter\b|\bafter\s+(?:your|the)\s+(?:free\s+)?trial\b/i;
-    FOREIGN_MERGE_RE = /\*\|[A-Z0-9_:]+\|\*|\{%[^%]*%\}|\{\{[^}]*[|.][^}]*\}\}|\[\[[^\]]+\]\]|%%[A-Za-z_]+%%|%[A-Z_]{3,}%/;
+    FOREIGN_MERGE_RE = /\*\|[A-Z0-9_:]+\|\*|\{%[^%]*%\}|\{\{[#/^][^}]*\}\}|\{\{\s*else\b[^}]*\}\}|\{\{[^}]*[|.][^}]*\}\}|\[\[[^\]]+\]\]|%%[A-Za-z_]+%%|%[A-Z_]{3,}%/;
     ANY_MERGE_RE = /\*\|[A-Z0-9_:]+\|\*|\{%[^%]*%\}|\{\{[^}]*\}\}|\[\[[^\]]+\]\]|%%[A-Za-z_]+%%|%[A-Z_]{3,}%/;
     VALUE_MERGE_TAG_RE = /^(?:\{\{\s*|\{%\s*|\*\||\[\[|%%?)[^}|\]%]*?(?:date|day|time|amount|price|total|name|plan|interval|period|count|currency|quantity)\w*\s*(?:\}\}|%\}|\|\*|\]\]|%%?)$/i;
     AMOUNT_SRC = "((?:US\\$|\\$|\u20AC|\xA3)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?)";
@@ -26158,7 +27148,7 @@ var init_skeptic = __esm({
       new RegExp(`\\b(?:is\\s+)?now\\s+${AMOUNT_SRC}`, "i"),
       new RegExp(`${AMOUNT_SRC}[^.\\n]{0,20}\\binstead\\s+of\\b`, "i")
     ];
-    PRICE_TOPIC_RE = /\bpric\w*|\brate\b|\bplan\b|\bbilling\b|\bsubscription\b|\bmembership\b|\bchang\w*|\bincreas\w*|\bcost\w*|\bfees?\b|\bcharge\w*|[$€£]\s?\d/i;
+    PRICE_TOPIC_RE2 = /\bpric\w*|\brate\b|\bplan\b|\bbilling\b|\bsubscription\b|\bmembership\b|\bchang\w*|\bincreas\w*|\bcost\w*|\bfees?\b|\bcharge\w*|[$€£]\s?\d/i;
     ALTERNATIVE_BEFORE_RE = /\b(?:(?:switch|chang|mov|upgrad|downgrad|convert)\w*\s+(?:(?:your|the|this)\s+)?(?:(?:plan|subscription|billing|membership)\s+)?(?:over\s+)?to|(?:prefer|rather|option|choose|opt)\w*\s+(?:to\s+)?(?:pay|be\s+billed|billing)|pay\s+instead)\s+(?:(?:a|an|the)\s+)?$/i;
     FLOW_PAUSE_RE = /\b(?:has\s+been\s+|was\s+|is\s+)?paused\b|\bpause[sd]?\s+(?:for|until)\b|\b(?:billing|subscription|deliveries)\s+resumes?\b/i;
     FLOW_DOWNGRADE_RE = /\b(?:moved|switched|downgraded|changed|transferred)\s+(?:you\s+)?(?:to|onto)\s+(?:our|the|a)?\s*[\w-]+\s+(?:plan|tier|membership)\b|\bnow\s+on\s+(?:our|the)\s+[\w-]+\s+(?:plan|tier)\b/i;
@@ -26166,6 +27156,7 @@ var init_skeptic = __esm({
     FLOW_CHARGE_RE = /\b(?:billed|charged)\s+(?:one\s+)?(?:final|last|more|another)\s+time\b|\bone\s+(?:final|last|more)\s+(?:charge|payment|bill|invoice)\b|\bfinal\s+(?:charge|payment|invoice|bill)\b|\bwill\s+(?:still\s+)?be\s+(?:billed|charged)\b/i;
     NOT_SUBSCRIPTION_SUBJECT_RE = /\b(?:delivery|order|box|shipment|trial)\s+(?:for\s+[\w\s,]+\s+)?(?:has\s+been|was|is)\s+(?:cancell?ed|skipped)\b/i;
     RESTRICTED_OFFLINE_RE = /\b(?:may|can|must)\s+only\s+be\s+cancell?ed\s+by\s+(?:calling|phone|telephone|e-?mail(?:ing)?|mail|writing|written\s+notice|contacting)\b|\bonly\s+by\s+(?:calling|phone|telephone|written\s+notice|mail)\b|\b(?:require|requires|required)\s+\d+\s+days?['’]?\s+written\s+notice\b|\bwritten\s+notice\b/i;
+    SUBSCRIBER_CANCEL_RE = /\bcancell?\w*|\bterminat\w*\s+(?:your |the |my |this |an? )?(?:paid )?(?:subscription|account|membership|plan|service)|\bclos(?:e|ing|ure)\b[^.]{0,20}\baccount|\b(?:stop|end|discontinue)\s+(?:your |the |my |this )?(?:subscription|membership|plan|auto-?renewal)/i;
     MERCHANT_ACTS_RE = /\b(?:we|the company)\s+(?:may|can|will|shall|might|reserve)\b|\bat our (?:sole )?discretion\b/i;
     SIGNUP_TEXT_CHECKS = /* @__PURE__ */ new Set([
       "signup.disclosure.autorenew_language",
@@ -26265,6 +27256,10 @@ function testRunCovers(checkId) {
 }
 function tierOf(checkId) {
   return CHECK_TIERS[checkId] ?? "required";
+}
+function termsOwnerUnit(c) {
+  const units = Array.isArray(c.data?.units) ? c.data.units : [];
+  return units.find((u) => u && u.status === "needs_review" && (typeof u.clause === "string" && TERMS_OWNER_CLAUSES.has(u.clause) || u.cutoff === true || u.priceChangeUnclear === true || u.renewalSilent === true || u.inContext === true || Array.isArray(u.missing) && u.missing.length === 1 && u.missing[0] === "how_to_cancel"));
 }
 function isoDateIn(text) {
   const re = /(deadline|due|around|ends?|ending|renew\w*|charge[sd]?|send(?:ing)?|on or before|before|by)\W{1,3}(?:\w+\W{1,3}){0,2}?(20\d\d-\d\d-\d\d)/i;
@@ -26404,6 +27399,67 @@ function registerCheckoutPageFix(urls, discovered = false) {
   const one = urls.length === 1;
   const seen = discovered ? `Your Stripe Checkout params send shoppers back to ${one ? "it" : "them"}, so ${one ? "it is" : "they are"} where a plan is sold, and Checkbox has never seen ${one ? "it" : "them"}: not checked yet.` : `Only the in-page snippet has seen ${one ? "it" : "them"} so far, which does not count as checked.`;
   return `Register ${one ? "this checkout page" : "these checkout pages"} so every scan judges ${one ? "it" : "them"} against ${one ? "its" : "their"} own plan: ${list2} (updateSite checkout_pages [{ "url": "\u2026", "plan": "\u2026" }]; MCP update_site). ${seen}`;
+}
+function ownerCallUnits(c, code2) {
+  if (c.status !== "needs_review") return null;
+  const units = Array.isArray(c.data?.units) ? c.data.units : null;
+  if (units) {
+    const open2 = units.filter((u) => u && (u.status === "fail" || u.status === "needs_review"));
+    return open2.length > 0 && open2.every((u) => u.ownerCall === code2) ? open2 : null;
+  }
+  return c.text.includes(OWNER_CALL_MARKERS[code2]) ? [] : null;
+}
+function ownerCallField(c, code2, key, re) {
+  const fromUnit = (ownerCallUnits(c, code2) ?? []).map((u) => u[key]).find((v) => typeof v === "string" && !!v.trim());
+  if (fromUnit) return fromUnit;
+  const m = re?.exec(`${c.detail ?? ""} ${c.missing ?? ""}`);
+  return m?.[1]?.trim() || void 0;
+}
+function untilCancelCall(c) {
+  const wording = ownerCallField(c, "until_cancel_wording", "suggestedWording");
+  return {
+    status: "your_call",
+    fix: wording ? `Add "until you cancel" to the renewal line: "${wording}"` : 'Add "until you cancel" to the renewal line.',
+    question: ask(
+      UNTIL_CANCEL_QUESTION,
+      wording ? `Add "until you cancel" (for example: "${wording}"). Nothing else in the line needs to change.` : 'Add "until you cancel" to the renewal line. Nothing else in the line needs to change.',
+      "The line already states the automatic renewal, how often it renews and how to cancel; whether it must also say in those words that it continues until the customer cancels (as California's law describes the offer) is a judgment call."
+    )
+  };
+}
+function consentViaTermsCall(c) {
+  const button = ownerCallField(c, "consent_via_terms", "consentButton", /clicking “([^”]{1,80})” agrees to your Terms/);
+  const wording = ownerCallField(c, "consent_via_terms", "suggestedWording") ?? (button ? `By clicking \u201C${button}\u201D, you agree to these renewal terms.` : "By clicking the button below, you agree to these renewal terms.");
+  return {
+    status: "your_call",
+    fix: `Say next to the button: "${wording}" (your Terms of Service sentence can stay).`,
+    question: ask(
+      CONSENT_VIA_TERMS_QUESTION,
+      `Add one sentence next to the button: "${wording}" The sentence about your Terms of Service can stay.`,
+      "The click agrees to your Terms of Service, which include the renewal terms; California (\xA7 17602(a)(4)) asks for consent to the automatic-renewal terms themselves, and whether agreement through the Terms is enough is not settled."
+    )
+  };
+}
+function perMonthQuestion(shown, option, total, plan2) {
+  const planName = !option || option.toLowerCase() === "yearly" ? "yearly" : option;
+  const example = total ? ` (e.g. '${total} billed yearly')` : plan2 ? ` (${plan2})` : "";
+  return `Your pricing shows ${shown ? `'${shown}'` : "a per-month price"} for the ${planName} plan, but not the yearly amount charged. Decide whether to show the yearly total${example}.`;
+}
+function perMonthCall(c) {
+  const shown = ownerCallField(c, "per_month_equivalent", "perMonthShown", /the only price shown for the \S+ option is “([^”]{1,60})”/);
+  const option = ownerCallField(c, "per_month_equivalent", "yearlyOption", /the only price shown for the (\S+) option is/);
+  const total = ownerCallField(c, "per_month_equivalent", "yearlyTotal", /\(e\.g\. “([^”]{1,30}) billed yearly”\)/);
+  const plan2 = ownerCallField(c, "per_month_equivalent", "yearlyPlan", /\(the plan charges ([^)]{1,80})\)/);
+  const how = total ? ` ("${total} billed yearly")` : plan2 ? ` (${plan2})` : "";
+  return {
+    status: "your_call",
+    fix: `Show the yearly amount charged next to the per-month figure${how}; the per-month figure can stay.`,
+    question: ask(
+      perMonthQuestion(shown, option, total, plan2),
+      `Show the yearly total next to the per-month figure${how}; the per-month figure can stay.`,
+      "Auto-renewal laws ask for the amount charged each time; a per-month figure for a yearly charge states it only indirectly, and whether that is enough is a judgment call."
+    )
+  };
 }
 function finish(base, reason0, checkId, tier = tierOf(checkId)) {
   const reason = reason0.startsWith(NOT_CHECKED_BY_DEFAULT_REASON) ? NOT_CHECKED_BY_DEFAULT_REASON : reason0;
@@ -26678,11 +27734,12 @@ function classifyFindings(findings) {
     info: classify({ checkId: f.checkId, status: f.status, detail: f.detail, missing: f.evidence?.missing, data: f.data, origin: "evaluation", siblings })
   }));
 }
-var STATUS_LABELS, CHECK_TIERS, LIVE_CHECKS, has, extrasOnlyFinding, notCheckedByDefaultUnits, isStripeInput, HOSTED_BEFORE_LINE_NOTE, HOSTED_SMALLER_NEAR_BUTTON_NOTE, HOSTED_CHECKOUT_NOTE, family, isEmailCheck, ask, NOT_CHECKED_BY_DEFAULT_REASON, NOT_CHECKED_BY_DEFAULT_NOTE, notCheckedByDefault, PLAN_FACTS_FIX, STRIPE_CANCEL_UNREAD_FIX, BILLING_CONTRADICTS_FIX, VERIFIED_FROM_STRIPE_NOTE, VERIFIED_FROM_HOSTED_NOTE, HOSTED_UNLINKED_FIX, NOT_CHECKED_CANCEL_FIX, CANCEL_STEPS_FIX, EMAIL_EXISTS, RULES, NOT_CHECKED_BY_DEFAULT_RULES, STATUS_RULES, NY_EMAIL_ONLY_LABEL, NY_EMAIL_ONLY_NOTE, RECOMMENDED_FIX_LABEL, STRIPE_HOSTED_UNITS, PLATFORM_NAMES3, PORTAL_REQUIRED_FIX, PORTAL_IN_APP_BROKEN_FIX, PORTAL_OFFLINE_FIX, PAYMENT_LINK_PORTAL_FIX, PAYMENT_LINK_OFFLINE_FIX, RENEWAL_LINE_EXAMPLE, OWN_PAGE_CONSENT_FIX, FAIL_FIX, CHECKS_PASS_UNREAD_LABEL, STATUS_RANK;
+var STATUS_LABELS, CHECK_TIERS, LIVE_CHECKS, has, extrasOnlyFinding, notCheckedByDefaultUnits, isStripeInput, HOSTED_BEFORE_LINE_NOTE, HOSTED_SMALLER_NEAR_BUTTON_NOTE, HOSTED_CHECKOUT_NOTE, family, TERMS_OWNER_CLAUSES, isEmailCheck, ask, NOT_CHECKED_BY_DEFAULT_REASON, NOT_CHECKED_BY_DEFAULT_NOTE, notCheckedByDefault, PLAN_FACTS_FIX, STRIPE_CANCEL_UNREAD_FIX, BILLING_CONTRADICTS_FIX, VERIFIED_FROM_STRIPE_NOTE, VERIFIED_FROM_HOSTED_NOTE, HOSTED_UNLINKED_FIX, NOT_CHECKED_CANCEL_FIX, CANCEL_STEPS_FIX, EMAIL_EXISTS, ownerCall, UNTIL_CANCEL_QUESTION, CONSENT_VIA_TERMS_QUESTION, RULES, NOT_CHECKED_BY_DEFAULT_RULES, STATUS_RULES, NY_EMAIL_ONLY_LABEL, NY_EMAIL_ONLY_NOTE, RECOMMENDED_FIX_LABEL, STRIPE_HOSTED_UNITS, PLATFORM_NAMES3, PORTAL_REQUIRED_FIX, PORTAL_IN_APP_BROKEN_FIX, PORTAL_OFFLINE_FIX, PAYMENT_LINK_PORTAL_FIX, PAYMENT_LINK_OFFLINE_FIX, RENEWAL_LINE_EXAMPLE, OWN_PAGE_CONSENT_FIX, FAIL_FIX, CHECKS_PASS_UNREAD_LABEL, STATUS_RANK;
 var init_status = __esm({
   "packages/rules/src/status.ts"() {
     "use strict";
     init_set_off_fix();
+    init_owner_calls();
     init_separate_act();
     init_src2();
     init_notice_content();
@@ -26764,6 +27821,7 @@ var init_status = __esm({
     HOSTED_SMALLER_NEAR_BUTTON_NOTE = "This passes on the larger line that states the renewal terms (for example the product name). The renewal text next to the pay button is still smaller, and the checkout provider sets its style. Also show the same line, set off, on your own page before the redirect.";
     HOSTED_CHECKOUT_NOTE = "Stripe shows custom text small and grey below the button, and you cannot change that. What you can change: put the renewal terms in the product name or description in Stripe (shown larger in the order summary), and show the same line, set off, on your own page before the redirect.";
     family = (c) => String(c.checkId).split(".")[0];
+    TERMS_OWNER_CLAUSES = /* @__PURE__ */ new Set(["payment_non_cancelable", "no_cancel_mid_term", "no_cancel_path"]);
     isEmailCheck = (id) => id.startsWith("confirmation.") || id.startsWith("reminder.");
     ask = (text, recommended, why) => ({ text, recommended, why });
     NOT_CHECKED_BY_DEFAULT_REASON = "not_checked_by_default";
@@ -26778,6 +27836,9 @@ var init_status = __esm({
     NOT_CHECKED_CANCEL_FIX = "Let Checkbox try your cancel flow: add a test subscriber account in Site settings \u2192 Test account (agents: updateSite field test_account { login_url, email, password }; the shopper signs in and cancels), or start a test run in Stripe test mode (it signs up and cancels a test subscription). If subscribers cancel in the Stripe customer portal, no test account is needed: turn on cancellation there and link its login page from your site.";
     CANCEL_STEPS_FIX = `Shorten the cancellation to 4 steps or fewer from the account page. With Stripe, make your "Cancel subscription" button create a customer portal session with flow_data: { type: "subscription_cancel", subscription_cancel: { subscription: "<the subscriber's subscription id>" } } and redirect to its url: the subscriber lands straight on Stripe's cancel confirmation. In your own flow, drop extra pages (one confirmation and at most one save offer). Then run a test run again.`;
     EMAIL_EXISTS = /not seen sent yet|only a template or sample|shows the template, not that|turned on in your billing platform|only been received for|captured, but its timing|from another system|not linked to a subscriber|sign-ups have no acknowledgment on record|window has not closed yet|upcoming .* observed|no price change observed yet|confirm they reach every/;
+    ownerCall = (code2) => (c) => ownerCallUnits(c, code2) !== null;
+    UNTIL_CANCEL_QUESTION = 'Your checkout says plans renew automatically and that customers can cancel anytime, but not in so many words that it continues until they cancel. Many lawyers recommend adding "until you cancel"; decide whether to add it.';
+    CONSENT_VIA_TERMS_QUESTION = "Your checkout says buyers agree to your Terms 'including auto-renewal terms'. Some states expect agreement to the renewal terms shown on the page itself; decide whether to say 'you agree to these renewal terms'.";
     RULES = [
       // Round 35 (pilot 34 item 1, core-change-guard): a plan's own checkout page that only the in-page snippet saw is not
       // checked (never "Checks pass" next to it): register it, then the scan judges it.
@@ -26859,6 +27920,12 @@ var init_status = __esm({
           question: ask("Checkbox hit an internal error on this check. Re-run the check, or confirm it yourself?", "Re-run the check (Verify); tell us if it repeats.", "Nothing was evaluated, so Checkbox cannot say either way.")
         })
       },
+      // Founder decision (2026-11-22): these three are the owner's call (owner-calls.ts), not "Needs a fix" and never a
+      // pass. Before the content rules ("but not that it continues until the customer cancels", "per-month equivalent",
+      // "but that is about"), which still decide any verdict with another open unit.
+      { code: "renewal_until_cancel_wording", category: "legal_choice", when: ownerCall("until_cancel_wording"), build: untilCancelCall },
+      { code: "consent_via_terms_of_service", category: "legal_choice", when: ownerCall("consent_via_terms"), build: consentViaTermsCall },
+      { code: "per_month_equivalent_of_yearly", category: "legal_choice", when: ownerCall("per_month_equivalent"), build: perMonthCall },
       // Round 25 (pilot 24 item 7, python-flask: no way to finish): the owner recorded "email only" as their decision on the
       // New York notice channel. Still not verified (the law is not settled for that case), so never a pass: a decided
       // "Your call" that is not counted as open, with the honest note.
@@ -27038,7 +28105,25 @@ var init_status = __esm({
         })
       },
       { code: "consent_to_unseen_terms", category: "content", when: has(/refers to renewal terms the checkout does not show/), build: () => ({ status: "needs_fix", fix: "Show the renewal line right above the checkbox it refers to." }) },
-      { code: "offline_cancel_link", category: "content", when: has(/opens (mailto|tel|sms)|phone call, email or text message, not online|only way to cancel .* is offline|offline/), build: () => ({ status: "needs_fix", fix: 'Point "how to cancel" to an online page (account \u2192 cancel), not an email address or phone number.' }) },
+      // Real-site audit round 2 (weightwatchers, wix, fubo): a Terms verdict the check left open (an offline clause next to
+      // Terms that describe cancelling online) stays the owner's call; only a failed one is this fix.
+      { code: "offline_cancel_link", category: "content", when: (c) => (family(c) !== "terms" || c.status === "fail") && has(/opens (mailto|tel|sms)|phone call, email or text message, not online|only way to cancel .* is offline|offline/)(c), build: () => ({ status: "needs_fix", fix: 'Point "how to cancel" to an online page (account \u2192 cancel), not an email address or phone number.' }) },
+      // Accuracy (real sites: sweat "Cancel anytime.", scribd "Cancel anytime" next to the trial card): a checkout that says
+      // subscribers can cancel anytime but not where states the policy; naming the place is the owner's call, not a fix.
+      {
+        code: "cancel_anytime_without_place",
+        category: "legal_choice",
+        when: (c) => c.checkId === "signup.disclosure.cancellation_policy" && /states a cancellation policy \(["“][^"”]*\bany\s*time\b[^"”]*["”]\) but not how to cancel/.test(c.text),
+        build: () => ({
+          status: "your_call",
+          fix: 'Say where to cancel in the same line: "Cancel anytime online in your account", linked to your cancel page.',
+          question: ask(
+            'Your checkout says subscribers can cancel anytime but not where. Name the place (for example "Cancel anytime online in your account")?',
+            'Add where to cancel, linked to your cancel page: "Cancel anytime online in your account."',
+            'Several state renewal laws ask the checkout to explain how to cancel; "cancel anytime" alone states the policy but not the way.'
+          )
+        })
+      },
       { code: "how_to_cancel_missing", category: "content", when: has(/states a cancellation policy .* but not how to cancel|mentions cancellation .* but not how to cancel|cancellation is only mentioned outside the terms block/), build: () => ({ status: "needs_fix", fix: 'Say how to cancel in the same line: "Cancel anytime online", linked to your cancel page.' }) },
       { code: "trial_cancel_before_charge", category: "content", when: has(/not that cancelling before the trial ends avoids the charge|does not say that the trial turns into a paid|terms do not say that the trial turns into/), build: () => ({ status: "needs_fix", fix: 'Say that the trial turns into a paid subscription and how to cancel before it does: "After <N> days it renews at <price>/<interval> unless you cancel before then."' }) },
       { code: "trial_charge_hidden", category: "content", when: has(/free trial, but your custom_text\.submit states the charge without mentioning it|states a \d+-day trial .* but (?:your billing|your declared plans|your plans|the plan )/), build: () => ({ status: "needs_fix", fix: "State the trial exactly as the plan runs it, then the charge after it." }) },
@@ -27060,7 +28145,7 @@ var init_status = __esm({
       { code: "consent_box_other_form", category: "content", when: has(/is not in the same form as the purchase control/), build: () => ({ status: "needs_fix", fix: "Put the renewal checkbox inside the same form as its pay button and mark it required (one box per plan form is fine)." }) },
       { code: "per_period_equivalent", category: "content", when: has(/per-period equivalent|per-month equivalent/), build: () => ({ status: "needs_fix", fix: 'State the amount actually charged and how often ("$99/year"); a per-month equivalent can stay next to it.' }) },
       { code: "price_in_title_only", category: "content", when: has(/appears only in the product title|nothing says it is a recurring/), build: () => ({ status: "needs_fix", fix: 'State the price and how often it is charged in the renewal line ("$24 every month").' }) },
-      { code: "intro_price_only", category: "content", when: has(/price next to the button is introductory|introductory price|intro price/), build: () => ({ status: "needs_fix", fix: 'State the intro price and the recurring price together: "First box $X, then $Y every month until you cancel."' }) },
+      { code: "intro_price_only", category: "content", when: has(/price next to the button is introductory|introductory price|intro price/), build: () => ({ status: "needs_fix", fix: "State the intro price and the recurring price together, with how long the intro price lasts and how often the regular price is charged (for example: \u201C$X for the first month, then $Y every month until you cancel\u201D, with your own amounts and billing period)." }) },
       { code: "side_by_side_prices", category: "content", when: has(/two prices stand side by side/), build: () => ({ status: "needs_fix", fix: 'Make the charged price unambiguous in the renewal line ("then $19.99/month"); a struck-through price can stay.' }) },
       { code: "several_frequencies", category: "content", when: has(/more than one billing frequency|another billing interval/), build: () => ({ status: "needs_fix", fix: 'State each recurring charge with its own frequency ("$10/month, plus $20/year for the domain").' }) },
       { code: "thirty_days_vs_month", category: "content", when: has(/every 30 days.* billed every month/), build: () => ({ status: "needs_fix", fix: 'Say "every month" (the plan bills calendar months, not 30 days).' }) },
@@ -27125,6 +28210,48 @@ var init_status = __esm({
       { code: "cancel_email_incomplete", category: "content", when: has(/does not say when access ends or that no further charges/), build: () => ({ status: "needs_fix", fix: 'Say "Your subscription is cancelled. You keep access until <date> and will not be charged again."' }) },
       { code: "notice_in_newsletter", category: "content", when: has(/not in the subject .* or the opening sentence/), build: () => ({ status: "needs_fix", fix: "Put the price change in the subject line and the first sentence." }) },
       // --- real legal choices (your_call) -------------------------------------------------------------------------------
+      // Accuracy (real sites, 2026-11-22): Terms wording the owner decides on, never a fix: fee boilerplate ("payment
+      // obligations are non-cancelable"), a prepaid term that runs out ("cannot be canceled mid-term"), a short cutoff before
+      // the next charge next to online cancellation, renewal with no way to cancel stated, a scoped refund exclusion next to a
+      // money-back promise, catalog "prices are subject to change" boilerplate. The question quotes what the Terms say.
+      {
+        code: "terms_wording_owner_call",
+        category: "legal_choice",
+        when: (c) => family(c) === "terms" && c.status === "needs_review" && (!!termsOwnerUnit(c) || /excludes some refunds/.test(c.text)),
+        build: (c) => {
+          const u = termsOwnerUnit(c);
+          const detail = (typeof u?.detail === "string" ? `your ${String(u.label ?? "Terms").replace(/\s*\(.*$/, "").replace(/^Terms of service$/, "Terms")} ${u.detail}` : String(c.detail ?? "")).trim();
+          const short = detail.length > 280 ? `${detail.slice(0, 277)}\u2026` : detail;
+          if (u && u.renewalSilent === true) {
+            return {
+              status: "your_call",
+              question: ask(
+                "Your Terms don't mention that the subscription renews automatically. Add a short section that matches your checkout?",
+                'Add: "Your subscription renews automatically at the then-current price each billing period until you cancel. You can cancel anytime online in your account settings."',
+                "The law asks for these terms at checkout; stating them in the Terms too keeps the contract from differing from what customers saw."
+              )
+            };
+          }
+          if (u && (u.clause === "no_cancel_path" || Array.isArray(u.missing))) {
+            return {
+              status: "your_call",
+              question: ask(
+                "Your Terms say the subscription renews automatically but not how to cancel it. Add one sentence on how to cancel?",
+                'Add: "You can cancel anytime online in your account settings; cancelling stops future renewals."',
+                "The renewal laws ask that subscribers are told how to cancel; the Terms are where many look for it."
+              )
+            };
+          }
+          return {
+            status: "your_call",
+            question: ask(
+              `Keep this wording? Checkbox read: ${short}`,
+              "Reword it so it plainly says subscribers can cancel online at any time and what they are charged until then.",
+              "On its own this wording is not decisive: it depends on what the rest of the Terms and the checkout say."
+            )
+          };
+        }
+      },
       {
         code: "lock_in_terms",
         category: "legal_choice",
@@ -27234,7 +28361,12 @@ var init_status = __esm({
         code: "declared_term_not_stated",
         category: "content",
         when: (c) => c.checkId === "signup.disclosure.term_length" && /your subscription has a \d+(?:\.\d+)?-month term, but the checkout only states/.test(c.text),
-        build: () => ({ status: "needs_fix", fix: 'State the commitment next to the button, e.g. "12-month plan, billed $X every month, renews until you cancel."' })
+        // Accuracy (babbel, bokksu: "billed $X every month" suggested for plans billed every 12 / 6 months): the line names
+        // what to state, never a billing interval the plan may not have.
+        build: (c) => {
+          const n = /has a (\d+(?:\.\d+)?)-month term/.exec(c.text)?.[1];
+          return { status: "needs_fix", fix: `State the commitment next to the button: that the plan runs for ${n ? `${n} months` : "its minimum term"}, the amount charged and how often (as it is actually billed), and that it renews until the customer cancels.` };
+        }
       },
       // Round 20 (pilot 19): a stateless page check of HTML with no purchase button next to renewal terms (a pricing page
       // of plan cards, or "x") has nothing to judge. That is "Not checked yet", never "Checks pass · live checks pending".
@@ -29621,7 +30753,7 @@ async function buildReplacement(plan2, jurisdictions, asOf, now, opts = {}) {
   const tryBoxed = !opts.boxed && page.length > 0 && !v0.passes && v0.remaining.includes("signup.disclosure.conspicuous");
   const vb = tryBoxed ? await verifyFix({ ctx, target: "html", texts: verifyTexts, terms: verifyTerms, now, boxed: true, ...opts.onStripe ? { consentCheckbox: false } : {} }) : void 0;
   const boxedOnPage = !!vb && !vb.remaining.includes("signup.disclosure.conspicuous") && vb.remaining.length < v0.remaining.length;
-  const boxed = opts.boxed === true || boxedOnPage;
+  let boxed = opts.boxed === true || boxedOnPage;
   const v = boxedOnPage ? vb : v0;
   const sha = textsSha256(shown);
   const placeholders = plan2.cancelUrl ? [] : [CANCEL_URL_PLACEHOLDER2];
@@ -29652,8 +30784,13 @@ async function buildReplacement(plan2, jurisdictions, asOf, now, opts = {}) {
   const lineShown = shortDisclosureText(merchantTerms(plan2, false), button);
   const lineVerify = shortDisclosureText(verifyTerms, button);
   const named = !!button && namedButtonLabel(verifyTerms, button) !== null && !!opts.page && (opts.page.ctas?.length ?? 0) > 0;
-  const cwCtx = named ? modelContext(jurisdictions, asOf, planFacts(plan2), { config: planConfig(plan2, asOf), captures: [{ ...opts.page, pageKind: "checkout", source: "scanner" }], ...plan2.merchantName ? { merchantNames: [plan2.merchantName] } : {} }) : ctx;
-  const cw = await verifyFix({ ctx: cwCtx, target: "html", texts: { ...verifyTexts, disclosure: lineVerify }, terms: verifyTerms, now, consentCheckbox: false, targeted: SIGNUP_FIX_CHECKS, ...boxed ? { boxed: true } : {} });
+  const own = opts.replacing ? opts.page && { ...opts.page, disclosures: (opts.page.disclosures ?? []).filter((d) => d.text !== opts.replacing), text: (opts.page.text ?? "").replace(opts.replacing, "") } : opts.page;
+  const cwCtx = named ? modelContext(jurisdictions, asOf, planFacts(plan2), { config: planConfig(plan2, asOf), captures: [{ ...own, pageKind: "checkout", source: "scanner" }], ...plan2.merchantName ? { merchantNames: [plan2.merchantName] } : {} }) : ctx;
+  const cw0 = await verifyFix({ ctx: cwCtx, target: "html", texts: { ...verifyTexts, disclosure: lineVerify }, terms: verifyTerms, now, consentCheckbox: false, targeted: SIGNUP_FIX_CHECKS, ...boxed ? { boxed: true } : {} });
+  const cwBoxed = !cw0.passes && !boxed && cw0.remaining.length > 0 && cw0.remaining.every((id) => id === "signup.disclosure.conspicuous");
+  const cwb = cwBoxed ? await verifyFix({ ctx: cwCtx, target: "html", texts: { ...verifyTexts, disclosure: lineVerify }, terms: verifyTerms, now, consentCheckbox: false, targeted: SIGNUP_FIX_CHECKS, boxed: true }) : void 0;
+  const cw = cwb?.passes ? cwb : cw0;
+  if (cwb?.passes) boxed = true;
   if (cw.passes) {
     const cwSha = textsSha256({ ...shown, disclosure: lineShown });
     return {
@@ -29884,7 +31021,7 @@ async function checkDisclosure(input, opts = {}) {
   }
   const ownButton = str2(input.button_text, 200, "button_text");
   const keepOwn = !!ownButton && buttonFitsPlan(ownButton, plan2) && !onStripe;
-  const replacement = await buildReplacement(plan2, jurisdictions, asOf, now, onStripe ? { onStripe } : keepOwn ? { ownButton, page: captures[0] } : {});
+  const replacement = await buildReplacement(plan2, jurisdictions, asOf, now, onStripe ? { onStripe } : keepOwn ? { ownButton, page: captures[0], replacing: text } : {});
   const reportPlan = plan2.cancelUrl ? { ...plan2, texts: { disclosure: replacement.short_disclosure_text ?? replacement.disclosure_text, ...onStripe ? {} : { consentLabel: replacement.consent_label } } } : plan2;
   return { ...baseReport("disclosure", checks, jurisdictions, asOf, warnings, nextActionFor(checks, replacement, { text, bold: placement.bold, boxed: placement.boxed, regionScript: placement.region_script, ...onStripe ? { onStripe } : {} }), `${input.text}
 ${input.consent?.label ?? ""}`, reportPlan), kind: "disclosure", replacement };
@@ -31398,11 +32535,14 @@ function withPriceDiffers(next, differs) {
   if (!differs.length) return next;
   return { ...next, message: `The price on the page differs from the plan terms you passed (warning page_price_differs): confirm which price subscribers are charged first. ${next.message}` };
 }
-function nextAction3(checks, replacement, buttons, perPlan = false, onStripe) {
+function nextAction3(checks, replacement, buttons, perPlan = false, onStripe, pageKind) {
   if (!buttons) {
     return { type: "provide_input", message: "No purchase button was found. Pass the rendered checkout HTML (after JavaScript runs), or the page that contains the subscribe button." };
   }
-  const real = checks.filter((c) => c.status === "fail" || c.status === "needs_review" && (!LAYOUT_CHECKS.has(c.check_id) || /^Measured from the inline styles in this HTML/.test(c.explanation ?? "")));
+  const notChecked = new Set(checks.filter((c) => (c.status === "fail" || c.status === "needs_review") && withCompliance(c, "page", checks).compliance.reason === NOT_CHECKED_BY_DEFAULT_REASON).map((c) => c.check_id));
+  const atCheckout = (c) => pageKind === "pricing" && c.check_id === "signup.consent.affirmative" && c.status === "needs_review" && /this is the pricing page/i.test(c.explanation ?? "");
+  const real = checks.filter((c) => !notChecked.has(c.check_id) && !atCheckout(c)).filter((c) => c.status === "fail" || c.status === "needs_review" && (!LAYOUT_CHECKS.has(c.check_id) || /^Measured from the inline styles in this HTML/.test(c.explanation ?? "")));
+  const consentElsewhere = checks.some(atCheckout) ? " Consent is requested on the checkout page the buttons lead to: check that page (or its Stripe Checkout Session params); nothing to paste on this page for it." : "";
   const stripeOnly = onStripe ? real.filter((c) => c.check_id !== "signup.consent.affirmative") : real;
   if (onStripe && !stripeOnly.length) {
     return {
@@ -31424,7 +32564,7 @@ function nextAction3(checks, replacement, buttons, perPlan = false, onStripe) {
   }
   return {
     type: "human_review",
-    message: "The text-based checks pass. Placement and conspicuousness were estimated from static HTML (needs_review): after deploying, install the Checkbox snippet or run a scan to measure the rendered page."
+    message: `The text-based checks pass.${consentElsewhere} Placement and conspicuousness were estimated from static HTML (needs_review): after deploying, install the Checkbox snippet or run a scan to measure the rendered page.`
   };
 }
 async function checkPageHtml(input, opts = {}) {
@@ -31554,7 +32694,7 @@ async function checkPageHtml(input, opts = {}) {
   } : built;
   const planReplacements = multi ? await Promise.all(plans.map(async (p, i) => ({ plan: planDisplay(p, i), ...await buildReplacement(p, jurisdictions, asOf, now, repOpts) }))) : void 0;
   return {
-    ...baseReport("page", checks, jurisdictions, asOf, warnings, withPriceDiffers(withPlansPartial(nextAction3(checks, replacement ?? planReplacements?.[0], capture.ctas.length, !!planReplacements, onStripe), checks, partial ? capture.offers?.length : void 0), differs), capture.text, multi ? void 0 : plan2),
+    ...baseReport("page", checks, jurisdictions, asOf, warnings, withPriceDiffers(withPlansPartial(nextAction3(checks, replacement ?? planReplacements?.[0], capture.ctas.length, !!planReplacements, onStripe, pageKind), checks, partial ? capture.offers?.length : void 0), differs), capture.text, multi ? void 0 : plan2),
     kind: "page",
     source: opts.source ?? "html",
     extraction: {
@@ -31579,6 +32719,7 @@ var init_page = __esm({
     init_verify();
     init_signup();
     init_set_off_fix();
+    init_status();
     init_common();
     init_disclosure();
     init_html_page();
@@ -31863,6 +33004,58 @@ var init_terms_page = __esm({
   }
 });
 
+// packages/rules/src/preflight/notice-copy.ts
+async function gradeNoticeCopy(input) {
+  const kind = KIND[input.kind];
+  const t = input.terms;
+  const body = (input.text ?? "").trim() || (input.html ?? "").trim();
+  if (!kind || !body || !input.subject?.trim() || typeof t.amount !== "number" || !t.currency || !t.interval) return { complete: true, graded: false };
+  try {
+    const report = await checkEmail(
+      {
+        kind,
+        subject: input.subject.slice(0, 1e3),
+        ...input.text?.trim() ? { text: input.text } : {},
+        ...input.html?.trim() ? { html: input.html } : {},
+        terms: {
+          ...input.brandName ? { merchant_name: input.brandName } : {},
+          ...t.productName ? { plan_name: t.productName } : {},
+          amount: t.amount,
+          currency: t.currency,
+          interval: t.interval,
+          interval_count: t.intervalCount ?? 1,
+          ...t.trialDays ? { trial_days: t.trialDays } : {},
+          ...t.previousAmount !== void 0 ? { previous_amount: t.previousAmount } : {},
+          ...input.cancelUrl ? { cancel_url: input.cancelUrl } : {},
+          cancel_timing: input.cancelTiming ?? "period_end",
+          ...input.supportContact ? { support_contact: input.supportContact } : {}
+        },
+        ...input.jurisdictions.length ? { jurisdictions: input.jurisdictions } : {}
+      },
+      input.now ? { now: input.now } : {}
+    );
+    const missing = [...new Set(report.checks.filter((c) => c.status === "fail").map((c) => c.title))];
+    return missing.length ? { complete: false, graded: true, missing } : { complete: true, graded: true };
+  } catch {
+    return { complete: true, graded: false };
+  }
+}
+var KIND;
+var init_notice_copy = __esm({
+  "packages/rules/src/preflight/notice-copy.ts"() {
+    "use strict";
+    init_email();
+    KIND = {
+      acknowledgment: "acknowledgment",
+      trial_ending: "trial_reminder",
+      renewal_reminder: "renewal_reminder",
+      annual_terms: "annual_terms",
+      price_change: "price_change",
+      cancellation_confirmation: "cancellation_confirmation"
+    };
+  }
+});
+
 // packages/rules/src/preflight/index.ts
 var preflight_exports = {};
 __export(preflight_exports, {
@@ -31890,6 +33083,7 @@ __export(preflight_exports, {
   checkoutSessionsOf: () => checkoutSessionsOf,
   emailTemplate: () => emailTemplate,
   extractStaticPage: () => extractStaticPage,
+  gradeNoticeCopy: () => gradeNoticeCopy,
   intervalHintOf: () => intervalHintOf,
   lineItemPriceIds: () => lineItemPriceIds,
   longCancelUrlWarning: () => longCancelUrlWarning,
@@ -31930,6 +33124,7 @@ var init_preflight = __esm({
     init_stripe_objects();
     init_plan_terms();
     init_terms_page();
+    init_notice_copy();
   }
 });
 
@@ -32898,6 +34093,117 @@ var init_unlisted_emails = __esm({
   }
 });
 
+// packages/cli/src/ci/template-logic.ts
+function trialCondition(cond, trialDays) {
+  let c = cond.trim().replace(/^\((.*)\)$/, "$1").trim();
+  let negate = false;
+  for (; ; ) {
+    const m2 = /^(?:not\s+|!\s*)([\s\S]+)$/i.exec(c);
+    if (!m2) break;
+    negate = !negate;
+    c = m2[1].trim();
+  }
+  const m = /^([\w.]+)(?:\s*(==|!=|>=|<=|>|<|is\s+not|is)\s*([\w.]+))?$/i.exec(c);
+  if (!m || !TRIAL_VAR.test(m[1])) return void 0;
+  const has2 = trialDays > 0;
+  let v;
+  if (!m[2]) v = has2;
+  else {
+    const op = m[2].toLowerCase().replace(/\s+/g, " ");
+    const rhs = m[3].toLowerCase();
+    if (/^\d+$/.test(rhs)) {
+      const n = Number(rhs);
+      v = op === "==" || op === "is" ? trialDays === n : op === "!=" || op === "is not" ? trialDays !== n : op === ">" ? trialDays > n : op === ">=" ? trialDays >= n : op === "<" ? trialDays < n : trialDays <= n;
+    } else if (/^(true|false|none|null|nil|blank|empty)$/.test(rhs)) {
+      const target = rhs === "true";
+      const eq = op === "==" || op === "is";
+      if (op !== "==" && op !== "!=" && op !== "is" && op !== "is not") return void 0;
+      v = eq ? has2 === target : has2 !== target;
+    } else return void 0;
+  }
+  return negate ? !v : v;
+}
+function resolveTrialBlocks(input, trialDays) {
+  let text = input;
+  const decided = [];
+  const kept = [];
+  for (const f of FLAVORS) {
+    for (let guard = 0; guard < 500; guard++) {
+      const close = new RegExp(f.close.source, "g");
+      let found;
+      for (const cm of text.matchAll(close)) {
+        const before = text.slice(0, cm.index);
+        const opens = [...before.matchAll(new RegExp(f.open.source, "g"))];
+        const om = opens[opens.length - 1];
+        if (!om || om[1] !== cm[1]) continue;
+        const inner = text.slice(om.index + om[0].length, cm.index);
+        if (f.anyOpen.test(inner)) continue;
+        found = { start: om.index, end: cm.index + cm[0].length, kind: om[1], cond: om[2], openTag: om[0], inner };
+        break;
+      }
+      if (!found) break;
+      const parts = [];
+      let last = 0;
+      let cond = found.cond;
+      let negateFirst = found.kind === "unless";
+      for (const bm of found.inner.matchAll(new RegExp(f.branch.source, "g"))) {
+        parts.push({ cond, body: found.inner.slice(last, bm.index) });
+        cond = bm[1].toLowerCase() === "else" ? void 0 : bm[2];
+        last = bm.index + bm[0].length;
+      }
+      parts.push({ cond, body: found.inner.slice(last) });
+      let chosen = "";
+      for (const [i, p] of parts.entries()) {
+        if (p.cond === void 0) {
+          chosen = p.body;
+          break;
+        }
+        let v = trialCondition(p.cond, trialDays);
+        if (v === void 0) {
+          chosen = void 0;
+          break;
+        }
+        if (i === 0 && negateFirst) v = !v;
+        if (v) {
+          chosen = p.body;
+          break;
+        }
+      }
+      negateFirst = false;
+      if (chosen === void 0) {
+        kept.push(text.slice(found.start, found.end));
+        text = `${text.slice(0, found.start)}\0${kept.length - 1}\0${text.slice(found.end)}`;
+        continue;
+      }
+      decided.push(found.openTag.replace(/\s+/g, " "));
+      text = `${text.slice(0, found.start)}${chosen}${text.slice(found.end)}`;
+    }
+  }
+  for (let i = kept.length - 1; i >= 0; i--) text = text.replace(`\0${i}\0`, kept[i]);
+  for (let n = 0; n < 5 && /\u0000\d+\u0000/.test(text); n++) text = text.replace(/\u0000(\d+)\u0000/g, (_m, i) => kept[Number(i)]);
+  if (!decided.length) return { text: input, decided };
+  return { text: text.replace(/[ \t]{2,}/g, " "), decided };
+}
+var DJ_OPEN, DJ_ANY_OPEN, DJ_CLOSE, DJ_BRANCH, HB_OPEN, HB_ANY_OPEN, HB_CLOSE, HB_BRANCH, TRIAL_VAR, FLAVORS;
+var init_template_logic = __esm({
+  "packages/cli/src/ci/template-logic.ts"() {
+    "use strict";
+    DJ_OPEN = /\{%-?\s*(if|unless)\s+([\s\S]+?)\s*-?%\}/;
+    DJ_ANY_OPEN = /\{%-?\s*(?:if|unless)\s/;
+    DJ_CLOSE = /\{%-?\s*end(if|unless)\s*-?%\}/;
+    DJ_BRANCH = /\{%-?\s*(elif|elsif|else\s+if|else)\b\s*([\s\S]*?)\s*-?%\}/g;
+    HB_OPEN = /\{\{#(if|unless)\s+([^}]+?)\s*\}\}/;
+    HB_ANY_OPEN = /\{\{#(?:if|unless)\s/;
+    HB_CLOSE = /\{\{\/(if|unless)\s*\}\}/;
+    HB_BRANCH = /\{\{\s*(else\s+if|else)\b\s*([^}]*?)\s*\}\}/g;
+    TRIAL_VAR = /^(?:[A-Za-z_]\w*\.)*(?:has_|is_|on_|in_|with_)?(?:free_)?trial(?:_(?:days|period(?:_days)?|length|end(?:s|_date|_at|s_at|s_on)?))?$/i;
+    FLAVORS = [
+      { open: DJ_OPEN, anyOpen: DJ_ANY_OPEN, close: DJ_CLOSE, branch: DJ_BRANCH },
+      { open: HB_OPEN, anyOpen: HB_ANY_OPEN, close: HB_CLOSE, branch: HB_BRANCH }
+    ];
+  }
+});
+
 // packages/cli/src/ci/inputs.ts
 import { execFile } from "node:child_process";
 import { existsSync as existsSync8, readFileSync as readFileSync10, statSync as statSync3 } from "node:fs";
@@ -33570,6 +34876,19 @@ async function emailJob(loaded, e, o, root, planName = e.plan, name = e.name) {
     } else msg2 = { subject: e.subject, ...e.text ? { text: e.text } : {}, ...e.html ? { html: e.html } : {} };
     const tags = { ...config.merge_tags ?? {}, ...e.merge_tags ?? {} };
     if (Object.keys(tags).length) msg2 = fillMergeTags(msg2, tags, config, pickPlan(config, planName));
+    const logicPlan = pickPlan(config, planName);
+    if (logicPlan) {
+      const trialDays = typeof logicPlan.trial_days === "number" ? logicPlan.trial_days : 0;
+      const decided = /* @__PURE__ */ new Set();
+      const resolve11 = (t) => {
+        if (t === void 0) return void 0;
+        const r = resolveTrialBlocks(t, trialDays);
+        r.decided.forEach((d) => decided.add(d));
+        return r.text;
+      };
+      msg2 = { ...msg2.subject !== void 0 ? { subject: resolve11(msg2.subject) } : {}, ...msg2.text !== void 0 ? { text: resolve11(msg2.text) } : {}, ...msg2.html !== void 0 ? { html: resolve11(msg2.html) } : {} };
+      if (decided.size) job.warnings.push(`Template logic read for plan "${logicPlan.name}" (${trialDays > 0 ? `${trialDays}-day trial` : "no trial"}): ${[...decided].join(", ")}. The email is checked as this plan's subscribers receive it.`);
+    }
     if (!msg2.subject) throw new InputError(`no subject: add "subject" to the entry, a first line "Subject: \u2026" to the file, or an HTML <title>`);
     if (!msg2.text && !msg2.html) throw new InputError("the email body is empty");
     const terms2 = { ...planTerms(config, pickPlan(config, planName)) };
@@ -33652,6 +34971,7 @@ var init_inputs = __esm({
     init_detect();
     init_literal();
     init_py_literal();
+    init_template_logic();
     init_config2();
     InputError = class extends Error {
       constructor(message) {
@@ -34085,6 +35405,7 @@ function noticeTiming(input) {
   }
   const all = combineWindows(windows.map((w) => w.window), FALLBACK_WINDOWS[kind]);
   const groups = all.conflict ? stabWindows(windows) : [{ range: { minDays: all.minDays, maxDays: all.maxDays }, members: windows }];
+  attachWindowless(kind, reqs, windows, groups);
   return {
     kind,
     governed: true,
@@ -34094,6 +35415,21 @@ function noticeTiming(input) {
     fallback: false,
     slots: withinTrial(kind, input.facts, input.anchorAt, groups).sort((a, b) => a.sendAt.getTime() - b.sendAt.getTime())
   };
+}
+function attachWindowless(kind, reqs, windows, groups) {
+  if (!groups.length) return;
+  const timed = new Set(windows.flatMap((w) => w.requirementIds));
+  const loose = reqs.filter((r) => !timed.has(r.id) && requirementWindow(r) === null);
+  if (!loose.length) return;
+  const fb = FALLBACK_WINDOWS[kind];
+  const meets = groups.filter((g) => g.range.minDays <= fb.maxDays && g.range.maxDays >= fb.minDays);
+  const target = [...meets.length ? meets : groups].sort((a, b) => a.range.minDays - b.range.minDays)[0];
+  target.members = [...target.members];
+  for (const r of loose) {
+    const i = target.members.findIndex((m) => m.jurisdiction === r.jurisdiction);
+    if (i >= 0) target.members[i] = { ...target.members[i], requirementIds: [...target.members[i].requirementIds, r.id] };
+    else target.members.push({ jurisdiction: r.jurisdiction, requirementIds: [r.id], window: fb });
+  }
 }
 function withinTrial(kind, facts, anchorAt, groups) {
   const trial = kind === "trial_ending" && typeof facts.trialDays === "number" && facts.trialDays > 0 ? facts.trialDays : void 0;
@@ -34113,7 +35449,7 @@ function renewalReminderApplies(termMonths2, jurisdictions, asOf, requirements) 
     (r) => r.appliesWhen?.minTermMonths !== void 0 && r.appliesWhen.minTermMonths <= termMonths2
   );
 }
-var DAY_MS5, HOUR_MS2, OPEN_ENDED_DAYS2, OPEN_WINDOW_MARGIN_DAYS, TRIAL_MIN_MARGIN_DAYS, TRIAL_SIGNUP_GAP_DAYS, BOUNDED_SEND_MARGIN_DAYS, PRICE_CHANGE_MAX_LEAD_DAYS, ANNUAL_TERMS_DEFAULT_WINDOW, NOTICE_CHECKS2, isImmediateKind, KIND_ANCHORS, FALLBACK_WINDOWS, BUSINESS_DAY_MINIMUMS;
+var DAY_MS5, HOUR_MS2, OPEN_ENDED_DAYS2, OPEN_WINDOW_MARGIN_DAYS, TRIAL_MIN_MARGIN_DAYS, TRIAL_SIGNUP_GAP_DAYS, BOUNDED_SEND_MARGIN_DAYS, PRICE_CHANGE_MAX_LEAD_DAYS, ANNUAL_TERMS_DEFAULT_WINDOW, NOTICE_CHECKS2, COMPARISON_REMINDER_KINDS, isImmediateKind, KIND_ANCHORS, FALLBACK_WINDOWS, BUSINESS_DAY_MINIMUMS;
 var init_timing = __esm({
   "apps/api/src/notices/timing.ts"() {
     "use strict";
@@ -34136,6 +35472,7 @@ var init_timing = __esm({
       cancellation_confirmation: ["cancel.confirmation"],
       charge_notice: ["reminder.charge_notice"]
     };
+    COMPARISON_REMINDER_KINDS = /* @__PURE__ */ new Set(["trial_ending", "renewal_reminder", "annual_terms"]);
     isImmediateKind = (k) => k === "acknowledgment" || k === "cancellation_confirmation";
     KIND_ANCHORS = {
       trial_ending: ["trial_end", "cancellation_deadline"],
@@ -34164,9 +35501,11 @@ var init_timing = __esm({
 // apps/api/src/v1/checks/notice-schedule.ts
 var notice_schedule_exports = {};
 __export(notice_schedule_exports, {
+  NOTICE_DELIVERY_CAVEAT_IDS: () => NOTICE_DELIVERY_CAVEAT_IDS,
   checkoutTrialTerms: () => checkoutTrialTerms,
   computeNoticeSchedule: () => computeNoticeSchedule,
   noticesKindsNote: () => noticesKindsNote,
+  reminderCount: () => reminderCount,
   sentTrialTerms: () => sentTrialTerms,
   singleDayNote: () => singleDayNote
 });
@@ -34194,18 +35533,97 @@ function addInterval(d, interval, n) {
   out.setUTCDate(Math.min(dom, last));
   return out;
 }
+function parseStart(v, dflt) {
+  if (v !== void 0 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(v)) {
+    const t = Date.parse(v);
+    if (Number.isNaN(t)) throw new PreflightInputError("start_date must be a date YYYY-MM-DD or a timestamp like 2026-12-02T09:30:00Z", "start_date");
+    return new Date(Math.floor(t / 1e3) * 1e3);
+  }
+  if (v !== void 0 && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new PreflightInputError("start_date must be a date YYYY-MM-DD or a timestamp like 2026-12-02T09:30:00Z", "start_date");
+  return parseDate(v, "start_date", dflt);
+}
 function parseDate(v, param, dflt) {
   if (v === void 0) return dflt;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw new PreflightInputError(`${param} must be a date YYYY-MM-DD`, param);
   return /* @__PURE__ */ new Date(`${v}T12:00:00.000Z`);
 }
 function computeNoticeSchedule(input, now = /* @__PURE__ */ new Date()) {
+  const schedule = input?.schedule ?? "simple";
+  if (schedule !== "simple" && schedule !== "minimum_per_state") throw new PreflightInputError('schedule must be "simple" or "minimum_per_state"', "schedule");
+  const { schedule: _s, state: rawState, ...rest } = input ?? {};
+  if (schedule === "simple") {
+    if (rawState !== void 0) throw new PreflightInputError('state is used only with schedule "minimum_per_state"', "state");
+    return computeSimpleSchedule(rest, now);
+  }
+  const simple = computeSimpleSchedule(rest, now);
+  const selling = simple.jurisdictions === "all" ? STATE_JURISDICTIONS : simple.jurisdictions.filter((j) => j !== "US-FED");
+  const count = (j) => computeSimpleSchedule({ ...rest, jurisdictions: [j] }, now);
+  if (rawState !== void 0) {
+    const [state] = parseJurisdictionList([rawState], "state");
+    if (!state) throw new PreflightInputError('state must be one state code like "US-CA"', "state");
+    const own = count(state);
+    const comparison = compareReminders(simple, own, state);
+    return {
+      ...own,
+      jurisdictions: simple.jurisdictions,
+      schedule,
+      state,
+      comparison,
+      next_action: {
+        type: "schedule_notices",
+        message: `${comparison.message} ${own.next_action.message} Collect the billing address (with the state) at checkout (Stripe Checkout: billing_address_collection "required"), so each subscriber's state is known; without it a subscriber gets the simple schedule.`
+      }
+    };
+  }
+  const simpleReminders = reminderCount(simple.notices);
+  const everyCharge = chargesIn(simple);
+  const byState = selling.map((j) => {
+    const own = count(j);
+    const reminders = reminderCount(own.notices);
+    return { jurisdiction: j, notices: own.notices.length, reminders, kinds: [...new Set(own.notices.map((n) => n.kind))], fewer: everyCharge - reminders, fewer_than_simple: simpleReminders - reminders };
+  });
+  return {
+    ...simple,
+    schedule,
+    by_state: byState,
+    next_action: {
+      type: "schedule_notices",
+      message: `notices lists the simple schedule (${simple.notices.length} notice(s), ${simple.emails_to_send} separate email(s)), which a subscriber with no billing state on file gets; by_state gives each state's own count of reminder emails (fewer: than one reminder before each of the ${everyCharge} charges). Pass state (e.g. "US-CA") for one subscriber's notices. Collect the billing address (with the state) at checkout (Stripe Checkout: billing_address_collection "required"), so each subscriber's state is known.`
+    }
+  };
+}
+function reminderCount(notices) {
+  return notices.filter((n) => COMPARISON_REMINDER_KINDS.has(n.kind) && n.email === "separate").length;
+}
+function chargesIn(s2) {
+  return CHARGES.get(s2) ?? 0;
+}
+function compareReminders(simple, own, state) {
+  const everyCharge = chargesIn(simple);
+  const a = reminderCount(simple.notices);
+  const b = reminderCount(own.notices);
+  const fewer = everyCharge - b;
+  const vsBaseline = fewer > 0 ? `${fewer} fewer reminder email${fewer === 1 ? "" : "s"} than one before every charge (${b} instead of ${everyCharge})` : fewer === 0 ? `as many reminder emails as one before every charge (${b})` : `${-fewer} more reminder email${fewer === -1 ? "" : "s"} than one before every charge (${b} instead of ${everyCharge})`;
+  const vsSimple = a === b ? `the same as the simple schedule` : `${a > b ? `${a - b} fewer` : `${b - a} more`} than the simple schedule's ${a}`;
+  return {
+    baseline: "one_reminder_before_every_charge",
+    baseline_description: COMPARISON_BASELINE,
+    every_charge: everyCharge,
+    simple: a,
+    minimum_per_state: b,
+    fewer,
+    fewer_than_simple: a - b,
+    counted: COMPARISON_COUNTED,
+    message: `A ${state} subscriber gets ${vsBaseline}; ${vsSimple}.`
+  };
+}
+function computeSimpleSchedule(input, now) {
   if (!input || typeof input.terms !== "object" || !input.terms) throw new PreflightInputError("terms is required (price, interval, trial_days)", "terms");
   const plan2 = resolvePlan(input.terms, "terms.");
   const jurisdictions = parseJurisdictionList(input.jurisdictions);
   const asOf = input.as_of ?? day(now);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw new PreflightInputError("as_of must be a date YYYY-MM-DD", "as_of");
-  const start = parseDate(input.start_date, "start_date", /* @__PURE__ */ new Date(`${day(now)}T12:00:00.000Z`));
+  const start = parseStart(input.start_date, /* @__PURE__ */ new Date(`${day(now)}T12:00:00.000Z`));
   const termMonths2 = plan2.interval === "year" ? 12 * plan2.intervalCount : plan2.interval === "month" ? plan2.intervalCount : 1;
   const facts = {
     hasFreeTrial: !!plan2.trialDays,
@@ -34233,7 +35651,8 @@ function computeNoticeSchedule(input, now = /* @__PURE__ */ new Date()) {
         requirement_ids: s2.requirementIds,
         citations: [...new Set(s2.requirementIds.map((id) => CITATION.get(id)).filter((c) => !!c))],
         default_window: t.fallback,
-        ...s2.closesAt.getTime() - s2.opensAt.getTime() < DAY_MS5 && s2.daysBefore > 0 ? { timing_note: singleDayNote(s2.requirementIds, s2.daysBefore) } : {}
+        ...s2.closesAt.getTime() - s2.opensAt.getTime() < DAY_MS5 && s2.daysBefore > 0 ? { timing_note: singleDayNote(s2.requirementIds, s2.daysBefore) } : {},
+        email: kind === "charge_notice" ? "receipt" : "separate"
       });
     }
   };
@@ -34290,7 +35709,22 @@ function computeNoticeSchedule(input, now = /* @__PURE__ */ new Date()) {
     else notRequired.push({ kind: "price_change", reason: "No applicable requirement demands a price-change notice under these jurisdictions." });
   }
   notices.sort((a, b) => a.send_at - b.send_at);
-  return {
+  const checkedAt = asOf === day(now) ? now : /* @__PURE__ */ new Date(`${asOf}T00:00:00.000Z`);
+  annotate(notices, termMonths2, unix(checkedAt), input.start_date !== void 0);
+  const separate = notices.filter((n) => n.email === "separate").length;
+  const past = notices.filter((n) => n.past);
+  const sendNow = notices.filter((n) => n.send_now);
+  const upcoming = notices.length - past.length - sendNow.length;
+  const anchorTime = start.toISOString().slice(11, 16);
+  const how = [
+    notices.some((n) => n.email === "receipt") ? 'a notice with email "receipt" is the charge receipt, which Checkbox does not send' : "",
+    notices.some((n) => n.email === "with_renewal_reminder") ? 'one with email "with_renewal_reminder" goes in that renewal reminder' : ""
+  ].filter(Boolean);
+  const timeParts = [
+    past.length ? `${past.length} notice(s) are past their window (past: true): send the trial-ending, renewal or yearly terms ones now anyway, late is better than never, while the event is still ahead (guide: Late notices).` : "",
+    sendNow.length ? `${sendNow.length} notice(s) are due now (send_now: true): their send_at has passed but the window is open until window_closes_at.` : ""
+  ].filter(Boolean);
+  const out = {
     object: "notice_schedule",
     start_date: day(start),
     notices,
@@ -34304,9 +35738,41 @@ function computeNoticeSchedule(input, now = /* @__PURE__ */ new Date()) {
     disclaimer: PREFLIGHT_DISCLAIMER,
     next_action: {
       type: "schedule_notices",
-      message: `Send ${notices.length} notice(s) at send_at (inside window_opens_at..window_closes_at), each checked with /v1/checks/email first \u2014 or turn on Checkbox Notices to have them sent and recorded as evidence for you.`
-    }
+      message: `${timeParts.length ? `${timeParts.join(" ")} ` : ""}${upcoming ? `Send ${past.length || sendNow.length ? `the other ${upcoming}` : `${notices.length}`} notice(s) at send_at (inside window_opens_at..window_closes_at). ` : ""}${separate} separate email(s) in all${how.length ? ` (${how.join("; ")})` : ""}, each checked with /v1/checks/email first \u2014 or have Checkbox send them and record each delivery: through your Resend, Postmark or SendGrid (connectNoticeProvider) or from Checkbox (updateNoticeSettings mode checkbox); guide: https://checkbox.site/docs/guides/sending-required-emails.`
+    },
+    emails_to_send: separate,
+    checked_at: unix(checkedAt),
+    anchor_time: anchorTime,
+    anchor_time_note: input.start_date && input.start_date.includes("T") ? `Anchors (sign-up, trial end, renewals) are at ${anchorTime} UTC, the time in start_date; windows and send_at follow from it.` : `Anchors (sign-up, trial end, renewals) are taken at ${DEFAULT_ANCHOR_TIME} UTC on their date; windows and send_at follow from it, and a single-day window is only hours wide. Pass start_date as a timestamp (e.g. ${day(start)}T09:30:00Z) for the subscription's real renewal time.`
   };
+  CHARGES.set(out, renewals.length + (plan2.trialDays ? 1 : 0));
+  return out;
+}
+function annotate(notices, termMonths2, checkedAt, startGiven) {
+  const renewals = notices.filter((n) => n.kind === "renewal_reminder");
+  for (const n of notices) {
+    const notes2 = [];
+    const carrier = n.kind === "annual_terms" && termMonths2 >= 12 ? renewals.find((r) => r.anchor_date === n.anchor_date && r.send_at >= n.window_opens_at - 43200 && r.send_at <= n.window_closes_at) : void 0;
+    if (carrier) {
+      n.email = "with_renewal_reminder";
+      notes2.push(
+        `One email may carry both: Checkbox Notices sends a yearly plan's yearly terms reminder inside the renewal reminder for the same renewal, and the yearly terms check accepts a renewal reminder that states the product, the amount and frequency of the charges and how to cancel. The catalog texts (e.g. Cal. Bus. & Prof. Code \xA7 17602(h)) say what the yearly reminder must state, not that it must be a separate email, and do not address combining it either way. The renewal reminder's send_at (${carrier.send_date}) is inside this notice's window too.`
+      );
+    }
+    if (n.kind === "charge_notice") notes2.push("Checkbox does not send this notice: a receipt (or upcoming-charge email) for each charge that states the amount and how to cancel usually covers it; the charge notice check grades your receipts.");
+    for (const id of n.requirement_ids) if (DELIVERY_CAVEATS[id]) notes2.push(DELIVERY_CAVEATS[id]);
+    if (n.kind === "acknowledgment" && !startGiven) {
+    } else if (n.window_closes_at < checkedAt) {
+      n.past = true;
+      notes2.push(
+        n.kind === "acknowledgment" ? `Past: the acknowledgment was due by ${new Date(n.window_closes_at * 1e3).toISOString()}.` : `Past: the window closed ${new Date(n.window_closes_at * 1e3).toISOString()}, before checked_at. ${Date.parse(`${n.anchor_date}T23:59:59Z`) / 1e3 > checkedAt ? "The event is still ahead: send it now anyway (late is better than never; guide: Late notices)." : "The event has passed too."}`
+      );
+    } else if (n.send_at < checkedAt) {
+      n.send_now = true;
+      notes2.push(`Due now: send_at has passed; the window is open until ${new Date(n.window_closes_at * 1e3).toISOString()}.`);
+    }
+    if (notes2.length) n.notes = notes2;
+  }
 }
 function noticesKindsNote(kinds, settings) {
   const scheduled = [...new Set(kinds)];
@@ -34314,7 +35780,7 @@ function noticesKindsNote(kinds, settings) {
   if (!settings || settings.mode !== "checkbox") {
     return {
       code: "notices_you_send",
-      message: `This site's notices are in "You send" mode: your code sends ${scheduled.join(", ")} at these dates (Checkbox tracks them and can call your webhook when each is due). To have Checkbox send them: updateNoticeSettings { "mode": "checkbox", "add_kinds": ${JSON.stringify(scheduled)} }.`,
+      message: `This site's notices are sent by "Your code" (mode "merchant"): your code sends ${scheduled.join(", ")} at these dates (Checkbox tracks them and can call your webhook when each is due). To send them "From Checkbox": updateNoticeSettings { "mode": "checkbox", "add_kinds": ${JSON.stringify(scheduled)} }.`,
       param: "site"
     };
   }
@@ -34355,7 +35821,7 @@ function sentTrialTerms(sentTrialDays, siteTrialDays, label) {
     }
   };
 }
-var CITATION, BY_ID2, day, unix;
+var CITATION, BY_ID2, day, unix, STATE_JURISDICTIONS, COMPARISON_BASELINE, COMPARISON_COUNTED, CHARGES, DELIVERY_CAVEATS, NOTICE_DELIVERY_CAVEAT_IDS, DEFAULT_ANCHOR_TIME;
 var init_notice_schedule = __esm({
   "apps/api/src/v1/checks/notice-schedule.ts"() {
     "use strict";
@@ -34366,6 +35832,15 @@ var init_notice_schedule = __esm({
     BY_ID2 = new Map(CATALOG2.map((r) => [r.id, r]));
     day = (d) => d.toISOString().slice(0, 10);
     unix = (d) => Math.floor(d.getTime() / 1e3);
+    STATE_JURISDICTIONS = [...new Set(CATALOG2.map((r) => r.jurisdiction))].filter((j) => j !== "US-FED").sort();
+    COMPARISON_BASELINE = `One reminder before every charge in the planned period (what Stripe's upcoming-renewal email sends), as in the Notices guide's "fewer emails than reminding every subscriber".`;
+    COMPARISON_COUNTED = "Counted: trial-ending, renewal and yearly terms reminders that go out as their own email (the Notices cohorts count the same). Not counted: the sign-up acknowledgment (every schedule sends it), a yearly terms reminder the renewal reminder carries, and per-charge notices (Massachusetts, Georgia) that receipts usually cover; Checkbox does not send those.";
+    CHARGES = /* @__PURE__ */ new WeakMap();
+    DELIVERY_CAVEATS = {
+      "US-NM.12.2.11.8.C.1": "New Mexico (12.2.11.8(C)(1) NMAC) lists certified mail or the first page of a monthly statement as the ways to serve this notice; email is not listed. Whether an email satisfies it, and whether the rule reaches digital subscriptions at all, is unsettled: ask counsel before relying on email for New Mexico subscribers."
+    };
+    NOTICE_DELIVERY_CAVEAT_IDS = Object.keys(DELIVERY_CAVEATS);
+    DEFAULT_ANCHOR_TIME = "12:00";
   }
 });
 
@@ -34815,6 +36290,45 @@ function unverifiedOffer(r) {
   if (coupon && open2.length) return coupon.message;
   return void 0;
 }
+function unresolvedTemplateReview(report, emailText) {
+  const include = emailText ? TEMPLATE_INCLUDE.exec(emailText)?.[0] : void 0;
+  const ok = (c) => !!c.compliance_status && OK_STATUSES.has(c.compliance_status);
+  const why = (c) => {
+    if (include && (c.status === "fail" || c.status === "needs_review")) return "include";
+    if (c.status === "needs_review" && UNRESOLVED_TEMPLATE.test(`${c.explanation ?? ""}`)) return "logic";
+    if (c.status === "needs_review" && UNRESOLVED_PLACEHOLDERS.test(`${c.explanation ?? ""}`)) return "placeholder";
+    if (c.status === "needs_review" && c.severity === "critical" && ok(c)) return "critical";
+    return null;
+  };
+  const open2 = (report.checks ?? []).filter((c) => why(c) !== null);
+  if (!open2.length) return report;
+  if (!include && (report.verdict === "fail" || report.compliance_status === "needs_fix")) return report;
+  const first2 = open2[0];
+  const kind = why(first2);
+  const syntax = UNRESOLVED_TEMPLATE.exec(first2.explanation ?? "")?.[1] ?? "template syntax";
+  const tags = UNRESOLVED_PLACEHOLDERS.exec(open2.map((c) => c.explanation ?? "").join(" "))?.[1]?.replace(/,\s*$/, "") ?? "";
+  const sample = [...new Set(tags.match(/[\w.-]+/g) ?? [])].slice(0, 3).map((t) => `"${t}": "${/cancel/i.test(t) ? "merchant.cancel_url" : /price|amount/i.test(t) ? "plan.price" : /interval|period/i.test(t) ? "plan.interval" : /trial/i.test(t) ? "plan.trial_days" : "a sample value"}"`);
+  const fixes = {
+    logic: `Render the email before the check: Checkbox cannot resolve ${syntax}, so it never saw what a subscriber receives. Point this entry at a module that returns the rendered email ("module" in checkbox.json), or check the rendered email by hand. Only a condition about the trial ({% if trial %}) is decided from the entry's plan.`,
+    placeholder: `Give ${tags || "each placeholder"} its value: add "merge_tags": { ${sample.join(", ") || '"cancel_url": "merchant.cancel_url"'} } to this entry in checkbox.json (merchant.cancel_url, plan.price, \u2026 take checkbox.json's values), then run checkbox ci again. Until then Checkbox cannot confirm what a subscriber reads there.`,
+    include: `Render the email before the check: it includes text Checkbox cannot see (${include ?? "an include"}), so a term or cancel link that lives there was never read. Point this entry at a module that returns the rendered email ("module" in checkbox.json), or paste the included text into the file you check.`,
+    critical: 'Checkbox could not confirm this critical check from the template. Check the rendered email (a "module" entry that returns it) or give its merge tags values under "merge_tags".'
+  };
+  const fix = fixes[kind];
+  const checks = (report.checks ?? []).map((c) => open2.includes(c) ? { ...c, status: "needs_review", compliance_status: "not_checked", fix, compliance: { ...c.compliance ?? {}, fix } } : c);
+  const compliance = report.compliance ?? {};
+  const counts = { ...compliance.counts ?? {} };
+  for (const c of open2) {
+    const was = c.compliance_status;
+    if (was && typeof counts[was] === "number" && counts[was] > 0) counts[was] = counts[was] - 1;
+  }
+  counts.not_checked = (counts.not_checked ?? 0) + open2.length;
+  const reason = { logic: "template logic not resolved", placeholder: `unresolved placeholder${/,/.test(tags) ? "s" : ""} ${tags}`.trim(), include: `included text not seen (${include ?? "include"})`, critical: "not confirmed from the template" }[kind];
+  const label = `Needs review \xB7 ${open2.length} check${open2.length === 1 ? "" : "s"} not judged: ${reason}`;
+  const stillFails = checks.some((c) => !open2.includes(c) && (c.status === "fail" || c.compliance_status === "needs_fix"));
+  if (stillFails) return { ...report, checks, compliance: { ...compliance, counts } };
+  return { ...report, checks, verdict: "needs_review", compliance_status: "not_checked", compliance: { ...compliance, counts, status: "not_checked", label } };
+}
 function consentOnStripeCovered(report) {
   const c = (report.checks ?? []).find((x) => x.check_id === "signup.consent.affirmative" && x.status === "needs_review" && !(x.compliance_status && OK_STATUSES.has(x.compliance_status)));
   if (!c) return report;
@@ -34968,11 +36482,16 @@ async function runJob(job, engine, config, opts = {}) {
   const consentOnly = stripeConsent && !consentCovered && onlyConsentOpen(report);
   const consentPending = consentCovered && consentOnStripeCovered(report) !== report;
   if (consentCovered) report = consentOnStripeCovered(report);
+  if (job.type === "email") {
+    const b = job.body;
+    report = unresolvedTemplateReview(report, `${b?.text ?? ""}
+${b?.html ?? ""}`);
+  }
   const status = ciStatusOf(report);
   const params = job.type === "stripe_checkout" ? job.body?.params ?? void 0 : void 0;
   let fixes = (status === "pass" || status === "not_applicable" ? [] : fixesOf(report, false, job.type === "stripe_checkout" || job.type === "page" || job.type === "disclosure")).map((f) => ciVocabulary(job.type === "stripe_checkout" ? stripeConsentFix2(f, params) : f));
   const tagsLeft = job.type === "email" && status !== "pass" ? (report.warnings ?? []).find((w) => w.code === "unresolved_placeholders") : void 0;
-  if (tagsLeft) {
+  if (tagsLeft && !fixes.some((f) => /^Give \{\{/.test(f))) {
     const tags = [...new Set(tagsLeft.message.match(/\{\{\{?\s*[\w.-]+\s*\}?\}\}|\*\|[\w.-]+\|\*/g) ?? [])];
     const sample = tags.slice(0, 3).map((t) => t.replace(/[{}*|\s]/g, "")).map((t) => `"${t}": "${/price|amount|cost/i.test(t) ? "plan.price" : /interval|period|frequency|cycle/i.test(t) ? "plan.interval" : /trial/i.test(t) ? "plan.trial_days" : /plan/i.test(t) ? "plan.name" : /cancel/i.test(t) ? "merchant.cancel_url" : "a sample value"}"`);
     fixes.unshift(`Checkbox cannot read the terms behind ${tags.join(", ")}. Add "merge_tags": { ${sample.join(", ")} } to this entry in checkbox.json (plan.price, plan.interval, \u2026 take the entry's plan), then run checkbox ci again; no render module is needed.`);
@@ -35243,7 +36762,7 @@ async function runCi(jobs, engine, opts) {
     result: resultOf(status, exit, opts.strict)
   };
 }
-var ENGINE_KIND, TERMS_NOT_CHECKED_LINE, STRIPE_OBJECTS_OFFLINE_NOTICE, STRIPE_ONLINE_WORKFLOW_DIFF, STRIPE_ONLINE_WORKFLOW_DIFF_REQUIRE, WORKFLOW_ALREADY_ONLINE, CI_DISCLAIMER, RANK2, PLACEHOLDER_LINE_RE, OK_STATUSES, INTERVAL_WORDS3, BOXED_HTML, GEO_TITLE, ADD_LINE_RE, BOXED_LINE, NOTICE_TO_EMAIL, EMAIL_LABEL, DEFAULT_LABEL, CONSENT_COVERED, OPEN_COUNTS, ALERT_CODES, OWNER_FIX_RE, FACT_SYNC_RE, ACTOR_LEGEND, STALE_LINK_LABEL, KEPT_LINK_LABEL, KEPT_IN_REPO_LABEL, PRICE_UNRESOLVED_LABEL;
+var ENGINE_KIND, TERMS_NOT_CHECKED_LINE, STRIPE_OBJECTS_OFFLINE_NOTICE, STRIPE_ONLINE_WORKFLOW_DIFF, STRIPE_ONLINE_WORKFLOW_DIFF_REQUIRE, WORKFLOW_ALREADY_ONLINE, CI_DISCLAIMER, RANK2, PLACEHOLDER_LINE_RE, OK_STATUSES, INTERVAL_WORDS3, BOXED_HTML, GEO_TITLE, ADD_LINE_RE, BOXED_LINE, NOTICE_TO_EMAIL, EMAIL_LABEL, DEFAULT_LABEL, UNRESOLVED_TEMPLATE, UNRESOLVED_PLACEHOLDERS, TEMPLATE_INCLUDE, CONSENT_COVERED, OPEN_COUNTS, ALERT_CODES, OWNER_FIX_RE, FACT_SYNC_RE, ACTOR_LEGEND, STALE_LINK_LABEL, KEPT_LINK_LABEL, KEPT_IN_REPO_LABEL, PRICE_UNRESOLVED_LABEL;
 var init_runner = __esm({
   "packages/cli/src/ci/runner.ts"() {
     "use strict";
@@ -35321,6 +36840,9 @@ var init_runner = __esm({
       cancellation_confirmation: "cancellation confirmation"
     };
     DEFAULT_LABEL = { pass: "Checks pass", fail: "Fixes needed", needs_review: "Needs review", not_applicable: "Not required for this plan" };
+    UNRESOLVED_TEMPLATE = /merge syntax Checkbox cannot resolve \(([^)]*\)?)\)/i;
+    UNRESOLVED_PLACEHOLDERS = /unresolved placeholders? ((?:\{\{\{?\s*[\w.-]+\s*\}?\}\}(?:,\s*)?)+)/i;
+    TEMPLATE_INCLUDE = /\{%-?\s*(?:include|extends|import|from|render)\b[^%]*%\}|\{\{>\s*[^}]+\}\}|<%-?\s*include\b[^%]*%>/;
     CONSENT_COVERED = "Consent is collected on Stripe Checkout, not on this page: this run checks it in checkbox.json's stripe_checkout entries (consent_collection.terms_of_service and the renewal terms in custom_text). No checkbox is needed on this page.";
     OPEN_COUNTS = ["needs_fix", "not_set_up", "your_call", "not_checked"];
     ALERT_CODES = /* @__PURE__ */ new Set(["coupon_unverified", "coupon_read", "merchant_trial_ignored", "merchant_price_ignored", "price_not_in_site_plans", "price_from_setup_plan", "plan_terms_conflict", "trial_mismatch", "intro_mismatch"]);
@@ -37486,7 +39008,7 @@ var init_check = __esm({
         async build(p, ctx) {
           const f = p.flags;
           const kind = str(f, "kind");
-          if (!kind) throw new UsageError("--kind is required: acknowledgment, trial_reminder, renewal_reminder, price_change, annual_terms or cancellation_confirmation");
+          if (!kind) throw new UsageError("--kind is required: acknowledgment, trial_reminder (or trial_ending), renewal_reminder, price_change, annual_terms or cancellation_confirmation");
           let subject = str(f, "subject");
           let text = str(f, "text");
           let html;
@@ -37510,7 +39032,7 @@ var init_check = __esm({
           const pp = str(f, "previous-price");
           if (pp) terms2.previous_price = /^[\d.]+$/.test(pp) ? Number(pp) : pp;
           if (str(f, "support-contact")) terms2.support_contact = str(f, "support-contact");
-          return { kind: kind.replace(/-/g, "_"), subject, ...text ? { text } : {}, ...html ? { html } : {}, terms: terms2, ...common2(f) };
+          return { kind: kind.replace(/-/g, "_").replace(/^trial_ending$/, "trial_reminder"), subject, ...text ? { text } : {}, ...html ? { html } : {}, terms: terms2, ...common2(f) };
         },
         async runOffline(body) {
           return (await preflight()).checkEmail(body);
@@ -37548,9 +39070,12 @@ var init_check = __esm({
       },
       "notice-schedule": {
         endpoint: "/v1/checks/notice_schedule",
-        offline: false,
-        summary: "Exact dates each legally required notice must be sent",
-        flags: { string: ["start-date", "price-change-date", "new-price", "cycles"] },
+        offline: true,
+        // Synthetic-agent round 3 (N4): the endpoint works with no API key (terms, not site); without one the CLI said
+        // "Not logged in" instead of calling it.
+        keyless: true,
+        summary: "Exact dates each legally required notice must be sent (--offline: CLI 0.4.25+)",
+        flags: { string: ["start-date", "price-change-date", "new-price", "cycles", "schedule", "state"] },
         async build(p) {
           const f = p.flags;
           const terms2 = planFrom(f);
@@ -37561,8 +39086,21 @@ var init_check = __esm({
             ...str(f, "start-date") ? { start_date: str(f, "start-date") } : {},
             ...pcd || np ? { price_change: { ...pcd ? { effective_date: pcd } : {}, ...np ? { new_price: Number(np) } : {} } } : {},
             ...num(f, "cycles") !== void 0 ? { cycles: num(f, "cycles") } : {},
+            ...str(f, "schedule") ? { schedule: str(f, "schedule").replace(/-/g, "_") } : {},
+            ...str(f, "state") ? { state: str(f, "state") } : {},
             ...common2(f)
           };
+        },
+        // Synthetic-agent round 2 (F3: "needs the API (no --offline mode)" while `checkbox ci` computed the same schedule
+        // offline): the schedule is computed by the code the API runs (notice timing from the legal catalog).
+        async runOffline(body) {
+          const { site, plan: plan2, merchant, ...rest } = body;
+          if (site !== void 0) throw new UsageError("--offline cannot read a site (site_\u2026): pass the plan flags (--price, --interval, --trial-days) instead");
+          const input = { ...rest, ...rest.terms === void 0 && merchant !== void 0 ? { terms: merchant } : {} };
+          const terms2 = input.terms;
+          if (!terms2 || !Object.keys(terms2).length) throw new UsageError("notice-schedule needs the plan: --price 19.99 --interval month [--trial-days 7]");
+          const { computeNoticeSchedule: computeNoticeSchedule2 } = await Promise.resolve().then(() => (init_notice_schedule(), notice_schedule_exports));
+          return computeNoticeSchedule2(input);
         }
       }
     };
@@ -37583,6 +39121,7 @@ var init_check = __esm({
       "page:           --file checkout.html | --url https://\u2026 (url: online, activated live accounts) [--page-kind checkout|pricing]",
       '                [--plan "9/month,name=Monthly" --plan "90/year,trial=14,name=Yearly"] (every plan a pricing page sells)',
       "notice-schedule: plan flags + [--start-date YYYY-MM-DD] [--price-change-date YYYY-MM-DD --new-price 24.99] [--cycles 2]",
+      "                [--schedule minimum-per-state [--state US-CA]] (CLI 0.4.25+: only what one billing state requires, and how many fewer)",
       "",
       "Common: --jurisdictions US-CA,US-NY (default all) \xB7 --as-of YYYY-MM-DD \xB7 --body request.json (send a full request body)",
       "        --offline (run the rules engine locally; no key or network) \xB7 --strict (needs_review exits 2) \xB7 --verbose \xB7 --json",
@@ -37632,7 +39171,7 @@ var init_check = __esm({
             throw err;
           }
         } else {
-          report = await ctx.client().sdk.call(operationFor2(sub.endpoint), body);
+          report = await ctx.client(sub.keyless ? { keyless: true } : {}).sdk.call(operationFor2(sub.endpoint), body);
         }
         ctx.out.result(report, () => renderReport(report, ctx.out, { offline, verbose: bool(p.flags, "verbose") === true }));
         return exitCodeFor(report, bool(p.flags, "strict") === true);
