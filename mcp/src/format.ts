@@ -2,7 +2,7 @@
 // JSON. Errors are tool results with isError (not protocol errors) so the model can read the stable code and recover.
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { CheckboxApiError, type NextAction } from './api.ts';
-import { dedupeResult, nextToolCall } from './compact.ts';
+import { dedupeResult, nextToolCall, withoutLegacyCompliant } from './compact.ts';
 
 /** API operationId → the MCP tool that performs it. Operations without a tool are reached with call_api. */
 export const OPERATION_TOOLS: Record<string, string> = {
@@ -122,7 +122,7 @@ export const CI_DOCS_URL = 'https://checkbox.site/docs/guides/ci';
  */
 export function ciHint(passing: boolean, published: boolean = CLI_PUBLISHED): string | null {
   if (!published || !passing) return null;
-  return `Optional, ask the human once: keep these checks passing on every pull request. With a yes, write checkbox.json listing the files you just checked (Stripe params via "source" or "module", disclosure / email template files, the plans) and .github/workflows/checkbox.yml (uses: checkbox-site/checkbox@v1; offline, no key), then run \`npx @checkbox-site/cli ci\` to confirm. \`npx @checkbox-site/cli ci init --yes\` drafts both. ${CI_DOCS_URL}`;
+  return `Optional, ask the human once: keep these checks passing on every pull request. With a yes, write checkbox.json listing the files you just checked (Stripe params via "source" or "module", disclosure / email template files, the plans; a cancel flow as a pages entry with "kind": "account" and "steps": the screens' HTML files in order) and .github/workflows/checkbox.yml (uses: checkbox-site/checkbox@v1; offline, no key), then run \`npx @checkbox-site/cli ci\` to confirm. \`npx @checkbox-site/cli ci init --yes\` drafts both. ${CI_DOCS_URL}`;
 }
 
 /** REST paths of the preflight checks → their MCP tools (for text written for API users). */
@@ -150,7 +150,11 @@ export function mcpText(text: string): string {
   // arguments (store_stripe_test_key takes { secret_key }; `type` is accepted but not needed).
   let s = text.replace(/\{ ?type: ?"stripe_test", ?secret_key\b/g, '{ secret_key');
   s = s.replace(/(?:POST )?\/v1\/checks\/(disclosure|stripe_checkout_session|stripe_payment_link|email|page|notice_schedule)\b/g, (_m, k: string) => CHECK_PATH_TOOLS[k]!);
-  s = s.replace(OP_RE, (op: string) => {
+  // Round 7 signed-in flow (H3): names Checkbox stores (a config named “Verified with verifyTask (session 1)”, a plan)
+  // are quoted values, never instructions: rewriting them ("verify_task") made start_test_run's plan argument, copied
+  // from the next step, match nothing. Operation names inside quotes, or in such a stored name, stay as they are.
+  s = s.replace(OP_RE, (op: string, _g: string, at: number, whole: string) => {
+    if (insideQuotes(whole, at) || /Verified with $/.test(whole.slice(Math.max(0, at - 14), at))) return op;
     // Round 16 (pilot 15, sveltekit): "verifySetupSession" became plain get_setup_status, which only reads the checklist,
     // so the agent looped on "Snippet installed: pending". The re-check is get_setup_status with verify=true.
     if (op === 'verifySetupSession') return 'get_setup_status (verify=true)';
@@ -165,6 +169,8 @@ export function mcpText(text: string): string {
   // Round 45 (pilot 44 core-new-app: "store_stripe_test_key / store_stripe_test_key"): "MCP tool / REST operation" pairs
   // the API writes for both audiences become the same tool twice over MCP: said once.
   s = s.replace(/\b([a-z][a-z_]+) \/ \1\b/g, '$1');
+  // R11-N5: "run a scan (createScan, MCP run_scan)" becomes "(run_scan, MCP run_scan)" over MCP: said once.
+  s = s.replace(/\b([a-z][a-z_]+),? MCP(?: tool)? \1\b/g, '$1');
   if (!CLI_PUBLISHED) {
     s = s
       .replace(/\s*\((?:or )?(?:run )?`(?:npx [^`]*)?checkbox [^`]*`[^)]*\)/g, '')
@@ -173,6 +179,21 @@ export function mcpText(text: string): string {
       .replace(/(?:run )?`checkbox ([a-z-]+)[^`]*`/g, (_m, cmd: string) => `\`${CLI_TOOLS[cmd] ?? 'get_compliance_plan'}\``);
   }
   return s;
+}
+
+/** Whether position `at` of `text` sits inside a quoted value (“…”, ‘…’ or a straight-quoted '…' / "…" on one line). Pure. */
+export function insideQuotes(text: string, at: number): boolean {
+  const before = text.slice(0, at);
+  const open = (o: string, c: string) => before.lastIndexOf(o) > before.lastIndexOf(c);
+  if (open('“', '”') || open('‘', '’')) return true;
+  const line = before.slice(before.lastIndexOf('\n') + 1);
+  for (const q of ["'", '"']) {
+    // A straight quote opens a value when it follows a space, a bracket or a colon (not an apostrophe in a word).
+    const opens = [...line.matchAll(new RegExp(`(^|[\\s(\\[{:=,])${q}`, 'g'))].length;
+    const all = line.split(q).length - 1;
+    if (opens > 0 && all % 2 === 1) return true;
+  }
+  return false;
 }
 
 const TEXT_KEYS = new Set(['message', 'description', 'summary', 'fix', 'note', 'how', 'detail', 'headline']);
@@ -206,7 +227,9 @@ function argHint(next: NextAction, ctx: { data?: unknown }): string {
 export function describeNextAction(next: NextAction | null | undefined, ctx: { data?: unknown } = {}): string | null {
   if (!next || typeof next !== 'object' || !next.type) return null;
   const text = mcpText((next.message ?? next.description ?? '').trim());
-  if (next.type === 'done' || next.type === 'none') return `Next: nothing left to do${text ? ` — ${text}` : '.'}`;
+  // Round 5 (R5-N3): with checks this input cannot decide still open, "nothing left to do" contradicted the headline.
+  const incomplete = (ctx.data as { compliance?: { status?: unknown } } | null | undefined)?.compliance?.status === 'incomplete';
+  if (next.type === 'done' || next.type === 'none') return `Next: ${incomplete ? 'nothing to change in what you sent' : 'nothing left to do'}${text ? ` — ${text}` : '.'}`;
   // Round 23 (pilot 22, headless-agent-pr): everything left waits for a deploy or the owner.
   if (next.type === 'done_for_now') return `Next: done for this change — ${text || 'the rest waits for a deploy or the owner.'}`;
   const op = next.operation_id ?? undefined;
@@ -220,7 +243,15 @@ export function describeNextAction(next: NextAction | null | undefined, ctx: { d
     const site = (ctx.data as { site?: unknown; id?: unknown } | undefined) ?? {};
     const siteId = typeof site.site === 'string' && site.site.startsWith('site_') ? site.site : typeof site.id === 'string' && site.id.startsWith('site_') ? site.id : undefined;
     if (endpoint && siteId) endpoint = endpoint.replace('{site}', siteId);
-    parts.push(endpoint ? `→ MCP tool \`call_api\` with ${endpoint}.` : `→ MCP tool \`call_api\` (operation ${op}; paths in /v1/openapi.json).`);
+    // Round 13 (agent 5, N24): call_api's path takes no query string; the query parameters are said apart, as `query`.
+    let query: Record<string, string> = {};
+    if (endpoint && endpoint.includes('?')) {
+      query = Object.fromEntries(new URLSearchParams(endpoint.slice(endpoint.indexOf('?') + 1)));
+      endpoint = endpoint.slice(0, endpoint.indexOf('?'));
+    }
+    if (next.query && typeof next.query === 'object') query = { ...query, ...next.query };
+    const q = Object.keys(query).length ? ` and query ${JSON.stringify(query)}` : '';
+    parts.push(endpoint ? `→ MCP tool \`call_api\` with ${endpoint}${q}.` : `→ MCP tool \`call_api\` (operation ${op}; paths in /v1/openapi.json).`);
   }
   if (next.url && !tool) parts.push(`Docs: ${next.url}`);
   return parts.join(' ');
@@ -397,7 +428,7 @@ export function renderOutput(out: ToolOutput, opts: RenderOptions = {}): CallToo
   const shown = opts.verbose || out.compact === undefined ? out.data : out.compact;
   if (shown !== undefined) {
     // Round 39: by default no block is printed twice, and next_action is its tool call (the words are on the Next line).
-    const data = opts.verbose ? forMcp(shown) : dedupeResult(forMcp(shown), { opTools: OPERATION_TOOLS });
+    const data = opts.verbose ? forMcp(shown) : dedupeResult(withoutLegacyCompliant(forMcp(shown)), { opTools: OPERATION_TOOLS });
     // Flat JSON (no indentation) fits the most; a full plan over the limit is paged by task.
     const fitted = fitJson(data, MAX_JSON_CHARS, true);
     if (fitted.page) lines.push(`- ${fitted.page}`);
@@ -415,7 +446,8 @@ export function renderError(err: unknown): CallToolResult {
     if (err.requestId) data.request_id = err.requestId;
     if (err.docUrl) data.doc_url = err.docUrl;
     if (err.nextAction) data.next_action = err.nextAction;
-    const hint = err.code === 'resource_missing' ? missingHint(err.message) : ERROR_HINTS[err.code];
+    const hint = err.code === 'resource_missing' ? missingHint(err.message) : err.problems?.length ? `${ERROR_HINTS[err.code] ?? ''} Problems: ${err.problems.join(' | ')}`.trim() : ERROR_HINTS[err.code];
+    if (err.problems?.length) data.problems = err.problems;
     return renderOutput({
       headline: `Checkbox API error ${err.code}${err.param ? ` (param: ${err.param})` : ''}: ${err.message}`,
       notes: hint ? [hint] : [],
@@ -428,8 +460,12 @@ export function renderError(err: unknown): CallToolResult {
   return renderOutput({ headline: `Tool failed: ${message}`, isError: true });
 }
 
+/** The server's answer to a test key approving a live group that waits (providers-v1-module testKeyApproveMessage). */
+const LIVE_GROUP_RE = /is a live-mode group waiting for the owner's approval/;
+
 /** Audit P2: where to find a valid id of the kind that was missing (by its prefix in the message). */
-function missingKind(message: string): 'task' | 'site' | 'finding' | 'verification' | 'other' {
+function missingKind(message: string): 'task' | 'site' | 'finding' | 'verification' | 'cohort' | 'other' {
+  if (/\bcoh_/.test(message)) return 'cohort';
   if (/\btask_/.test(message)) return 'task';
   if (/\bver(?:ification)?_/.test(message)) return 'verification';
   if (/\bfinding_/.test(message)) return 'finding';
@@ -437,13 +473,17 @@ function missingKind(message: string): 'task' | 'site' | 'finding' | 'verificati
   return 'other';
 }
 function missingHint(message: string): string {
-  const where = { task: 'get_compliance_plan lists the current task ids', verification: 'get_task shows a task\'s last_verification id', finding: 'list_findings lists finding ids', site: 'list_sites lists site ids', other: 'get_compliance_plan and list_sites list the current ids' }[missingKind(message)];
+  // Round 12 (B5 polish): the server said the group exists, live: "does not exist in this mode" would contradict it.
+  if (LIVE_GROUP_RE.test(message)) return 'This is a live group: only the owner approves it, at the link in the message (a test key cannot). Tell them what it sends; never approve for them unasked.';
+  const where = { task: 'get_compliance_plan lists the current task ids', verification: 'get_task shows a task\'s last_verification id', finding: 'list_findings lists finding ids', site: 'list_sites lists site ids', cohort: 'get_notice_cohorts lists the test-mode cohorts; a live group waiting for the owner cannot be approved with a test key (call_api listLiveNoticeApprovals lists it; the owner approves it on the dashboard\'s Emails tab, at the approve_url it returns)', other: 'get_compliance_plan and list_sites list the current ids' }[missingKind(message)];
   return `The id does not exist in this mode (test keys only see test-mode objects): ${where}.`;
 }
 function missingNext(message: string): NextAction {
   const k = missingKind(message);
   if (k === 'site') return { type: 'find_id', message: 'Call list_sites for the site ids in this mode.', operation_id: 'listSites' };
   if (k === 'finding') return { type: 'find_id', message: 'Call list_findings for the finding ids.', operation_id: 'listFindings' };
+  // Round 11 signed-in flow (N18): a cohort id is never looked up in the compliance plan.
+  if (k === 'cohort') return { type: 'find_id', message: 'Call get_notice_cohorts for the test-mode cohorts. For live groups waiting for the owner, call_api listLiveNoticeApprovals (read-only) and tell the owner to approve them on the dashboard; never approve for them unasked.', operation_id: 'listNoticeCohorts' };
   return { type: 'find_id', message: 'Call get_compliance_plan for the current task ids (each task carries its last_verification id).', operation_id: 'retrieveCompliancePlan' };
 }
 

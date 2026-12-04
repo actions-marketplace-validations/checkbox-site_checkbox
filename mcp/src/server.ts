@@ -6,8 +6,8 @@ import { z } from 'zod';
 import type { CheckboxApi } from './api.ts';
 import { renderError, renderOutput } from './format.ts';
 import type { KeyContext } from './permissions.ts';
-import { CATALOG_URI, QUICKSTART_URI, loadCatalog, makeMyCheckoutCompliantPrompt, quickstartMarkdown } from './resources.ts';
-import { TOOLS, ToolError, describeTool, toolVisible, type IssuedKeys, type ToolContext, type ToolDef } from './tools.ts';
+import { CATALOG_URI, QUICKSTART_URI, fixMyCheckoutPrompt, loadCatalog, quickstartMarkdown } from './resources.ts';
+import { TOOLS, TOOL_ALIASES, ToolError, describeTool, toolVisible, type IssuedKeys, type ToolContext, type ToolDef } from './tools.ts';
 import { likelyMisspelling, unknownArgumentsMessage, unknownKeysParams } from './unknown-args.ts';
 import { outdatedNotice } from './version-check.ts';
 
@@ -29,8 +29,8 @@ export const SERVER_INSTRUCTIONS = `Checkbox: subscription / automatic-renewal l
 - Wording: say "Checkbox's checks pass" or, in site copy, "renewal terms, reminders and cancellation checked by Checkbox against U.S. automatic-renewal laws"; never "compliant", "fully compliant" or "guaranteed", to the human or in site copy (a plan status value "compliant" means the checks pass).
 - Test keys (ck_test_) only see test-mode data. Read checkbox://docs/quickstart for the full loop and checkbox://catalog for the laws covered. Not legal advice.`;
 
-/** Replaces the preflight line while the server has no key: only setup_checkbox is available until the human approves. */
-export const KEYLESS_PREFLIGHT_LINE = `- No API key yet: only setup_checkbox and get_notice_schedule (send terms and jurisdictions; schedule "minimum_per_state" with state shows one subscriber's required emails) work on this server; the other check tools appear once the human approves its one link. To check code before that, without an account: npx @checkbox-site/cli check disclosure|stripe-session|payment-link|email|page --offline (prints the same verdicts and fixes); the notice dates offline: check notice-schedule --offline (CLI 0.4.25+).`;
+/** Replaces the preflight line while the server has no key: the stateless checks work (batch 5); the site tools wait for setup_checkbox. */
+export const KEYLESS_PREFLIGHT_LINE = `- No API key yet: the preflight checks work anyway — check_stripe_checkout_session, check_disclosure, check_page_html (html), check_email and get_notice_schedule answer without a key (send the plan as terms, or merchant for the Stripe check; not site, plan or a page url, which need a key). They return engine-verified fixes; calls without a key are rate-limited. setup_checkbox (one approval link for the human) adds the site tools: consent records, scans, the compliance plan and sending the required emails. Without network: npx @checkbox-site/cli check disclosure|stripe-session|payment-link|email|page|notice-schedule --offline (CLI 0.4.25+ for notice-schedule).`;
 
 /** The CLI command that runs a check tool's check without an account, for the "needs a key" answer. */
 export const OFFLINE_CLI_COMMAND: Readonly<Record<string, string>> = {
@@ -48,7 +48,7 @@ const OFFLINE_CLI_SINCE: Readonly<Record<string, string>> = { get_notice_schedul
 export function keylessToolMessage(tool: string): string {
   const cli = OFFLINE_CLI_COMMAND[tool];
   const since = OFFLINE_CLI_SINCE[tool];
-  return `${tool} needs a Checkbox API key, and this server has none yet. Call setup_checkbox first (free; the human approves one link and the tools appear).${cli ? ` Or check without an account: ${cli}${since ? ` (CLI ${since}+)` : ''}` : ''}`;
+  return `${tool} needs a Checkbox API key, and this server has none yet. Call setup_checkbox first (free; the human approves one link and the tools appear).${cli ? ` Or check without an account: ${cli}${since ? ` (CLI ${since}+)` : ''}` : ' The check tools (check_disclosure, check_stripe_checkout_session, check_email, check_page_html, get_notice_schedule) work without a key meanwhile.'}`;
 }
 
 /** The initialize instructions, with the update hint when the API already said this server is too old (stdio). */
@@ -58,6 +58,19 @@ export function instructionsFor(api: Pick<CheckboxApi, 'minimumMcpVersion'> & { 
   const keyless = key ? !key.authenticated : api.hasKey === false;
   const base = keyless ? SERVER_INSTRUCTIONS.replace(/^- Building or changing[^\n]*$/m, KEYLESS_PREFLIGHT_LINE) : SERVER_INSTRUCTIONS;
   return notice ? `${base}\n- ${notice}` : base;
+}
+
+/** The prompt's name, and its deprecated name (the same prompt). */
+export const FIX_MY_CHECKOUT_PROMPT = 'fix_my_checkout';
+export const DEPRECATED_PROMPT = 'make_my_checkout_compliant';
+
+/** A result of a call made with a deprecated tool name, with a first line naming the new tool. */
+export function withAliasNote(result: unknown, asked: string, tool: string): unknown {
+  const r = result as { content?: Array<{ type: string; text?: string }> } | null;
+  if (!r || !Array.isArray(r.content)) return result;
+  const note = `Note: ${asked} is a deprecated name; call ${tool} (the same tool).`;
+  const [first, ...rest] = r.content;
+  return { ...r, content: first && first.type === 'text' ? [{ ...first, text: `${first.text ?? ''}\n- ${note}` }, ...rest] : [{ type: 'text', text: note }, ...r.content] };
 }
 
 export interface CheckboxMcpOptions {
@@ -260,8 +273,11 @@ export function createCheckboxMcpServer(opts: CheckboxMcpOptions): CheckboxMcp {
     async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: quickstartMarkdown({ mcpUrl, apiBase: api.apiBase, keyless: !key.authenticated }) }] }),
   );
 
+  // Synthetic-agent round 5 (F16, 10.2): the prompt is fix_my_checkout; make_my_checkout_compliant stays as a deprecated
+  // name for the same prompt (clients that saved it as a slash command keep working). R9: the deprecated name is no
+  // longer listed (prompts/list shows fix_my_checkout only); prompts/get still answers it with the same prompt.
   server.registerPrompt(
-    'make_my_checkout_compliant',
+    FIX_MY_CHECKOUT_PROMPT,
     {
       title: 'Fix my checkout against the automatic-renewal checks',
       description: 'Guides the agent: inspect the code → preflight checks → patch → verify, and set up monitoring with one approval.',
@@ -273,21 +289,33 @@ export function createCheckboxMcpServer(opts: CheckboxMcpOptions): CheckboxMcp {
     },
     (args) => ({
       description: 'Make the subscription checkout pass the automatic-renewal checks using Checkbox.',
-      messages: [{ role: 'user', content: { type: 'text', text: makeMyCheckoutCompliantPrompt({ ...args, keyless: !key.authenticated }) } }],
+      messages: [{ role: 'user', content: { type: 'text', text: fixMyCheckoutPrompt({ ...args, keyless: !key.authenticated }) } }],
     }),
   );
+  {
+    const promptHandlers = (server.server as unknown as { _requestHandlers?: Map<string, (req: { params?: { name?: string } }, extra: unknown) => Promise<unknown>> })._requestHandlers;
+    const getPrompt = promptHandlers?.get('prompts/get');
+    if (promptHandlers && getPrompt) {
+      promptHandlers.set('prompts/get', (req, extra) => getPrompt(req.params?.name === DEPRECATED_PROMPT ? { ...req, params: { ...req.params, name: FIX_MY_CHECKOUT_PROMPT } } : req, extra));
+    }
+  }
 
   // A hidden tool called anyway (agents call tools named in docs): say why and what to do instead of "Tool … disabled".
   const handlers = (server.server as unknown as { _requestHandlers?: Map<string, (req: { params?: { name?: string } }, extra: unknown) => Promise<unknown>> })._requestHandlers;
   const callTool = handlers?.get('tools/call');
   if (handlers && callTool) {
     handlers.set('tools/call', async (req, extra) => {
+      // A deprecated tool name (TOOL_ALIASES) runs its new tool, and the result says the new name.
+      const asked = req.params?.name;
+      const alias = asked && !registered.has(asked) ? TOOL_ALIASES[asked] : undefined;
+      if (alias && req.params) req = { ...req, params: { ...req.params, name: alias } };
       const name = req.params?.name;
       const entry = name ? registered.get(name) : undefined;
       if (entry && !entry.handle.enabled && !key.authenticated) {
         return { content: [{ type: 'text', text: keylessToolMessage(entry.def.name) }], isError: true };
       }
-      return callTool(req, extra);
+      const result = await callTool(req, extra);
+      return alias ? withAliasNote(result, asked!, alias) : result;
     });
   }
 

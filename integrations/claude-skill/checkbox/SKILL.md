@@ -1,6 +1,6 @@
 ---
 name: checkbox
-description: Checks and fixes subscription code against US automatic-renewal laws (ROSCA, California ARL, New York GBL 527-a and other states) with Checkbox - the renewal disclosure and consent checkbox by the pay button, Stripe Checkout params, acknowledgment and reminder emails, and online cancellation. Use whenever the user builds or changes how customers are charged again automatically - a subscription, membership or recurring billing, a free trial that converts to paid, Stripe Checkout, Billing or Payment Links in subscription mode (mode subscription, recurring prices), a pricing page with monthly or annual plans, trial-ending or renewal emails, or a cancel-subscription flow - and when the user mentions Checkbox, auto-renewal laws, click-to-cancel or ROSCA. Not for one-time payments, or for bug fixes, refactors and SDK upgrades that leave the price, trial, renewal terms, disclosure, emails and cancellation unchanged.
+description: Checks and fixes subscription code against US automatic-renewal laws (ROSCA, California ARL, New York GBL 527-a and other states) with Checkbox - the renewal disclosure and consent line by the pay button, Stripe Checkout params, acknowledgment and reminder emails, and online cancellation. Use whenever the user builds or changes how customers are charged again automatically - a subscription, membership or recurring billing, a free trial that converts to paid, Stripe Checkout, Billing or Payment Links in subscription mode (mode subscription, recurring prices), a pricing page with monthly or annual plans, trial-ending or renewal emails, or a cancel-subscription flow - and when the user mentions Checkbox, auto-renewal laws, click-to-cancel or ROSCA. Not for one-time payments, or for bug fixes, refactors and SDK upgrades that leave the price, trial, renewal terms, disclosure, emails and cancellation unchanged.
 ---
 
 # Checkbox: automatic-renewal compliance for subscription code
@@ -119,7 +119,8 @@ the human its `comparison`. Collect the billing address (with the state) at chec
 SendGrid account (`call_api` `connectNoticeProvider`), from Checkbox (`call_api` `updateNoticeSettings` with
 `mode: "checkbox"`), or
 the project's own code (`list_due_notices` or the `notice.due` webhook; send only `email.ready` emails, BCC the
-notice's `bcc` address). Tell Checkbox what Stripe's own reminders do (`setStripeEmails`). The first send of each
+notice's `bcc` address). Tell Checkbox what Stripe's own reminders do (`setStripeEmails`; in the Stripe Dashboard they are usually under
+Settings → Billing → Subscriptions and emails). The first send of each
 group waits for the human's approval (`approveNoticeCohort`): show it to them first, never approve unasked.
 Guide: https://checkbox.site/docs/guides/sending-required-emails
 
@@ -130,7 +131,12 @@ Apply these when the user asks for auto-renewal compliance, with or without Chec
 - Disclosure directly above the pay button: price, billing interval, renews until cancelled, how to cancel online,
   trial length and the charge after it. Body text size or larger, set off by a border or background. If the project
   uses Checkbox, Checkbox Elements (`<checkbox-disclosure>`) renders it and records the consent.
-- Consent checkbox for the renewal terms: unchecked by default, required, labelled with the terms.
+- Consent: usually no checkbox. End the renewal terms with the consent sentence ("By subscribing, you agree to these
+  renewal terms." / "By starting your free trial, …") directly above the pay button: with the button next to it, that
+  click is the consent; never disable the button. Add a separate, unchecked, required opt-in checkbox only where a law
+  asks for one: Vermont (plans with a first term of a year or more) and the District of Columbia (free trials), or for
+  every such visitor when the region is unknown (`POST /v1/checks/region`; Stripe Checkout:
+  `consent_collection.terms_of_service: "required"`). Never pre-check it.
 - Acknowledgment email right after sign-up with the same terms and how to cancel; trial-ending and renewal reminders
   inside each jurisdiction's window (with Checkbox, dates come from `get_notice_schedule`).
 - Online cancellation reachable from the account page without calling or chatting; any retention offer keeps a

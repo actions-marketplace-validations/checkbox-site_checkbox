@@ -45,6 +45,9 @@ No key yet? Connect the MCP server (`setup_checkbox`) or call `POST /v1/device/a
 - **Webhooks:** `from checkbox import webhook; webhook.construct_event(raw_body, signature_header, secret)` (as in the docs), or the Stripe-style alias `checkbox.Webhook.construct_event(...)`.
 - **Agents / MCP:** `cb.call("verifyTask", {"task": "task_…", "wait": 30})` calls any operation by its operationId with
   flat arguments.
+- **Check results:** branch on `verdict` and `checks_status` (on the report and on each `checks[]` entry; `checks_pass`
+  when Checkbox's checks pass). `compliance_status` is a deprecated alias kept for older integrations (it says
+  `compliant` where `checks_status` says `checks_pass`); it is not a legal conclusion, so never relay it as "compliant".
 
 ## Usage
 

@@ -1,4 +1,5 @@
-// MCP resources (checkbox://catalog, checkbox://docs/quickstart) and the make_my_checkout_compliant prompt.
+// MCP resources (checkbox://catalog, checkbox://docs/quickstart) and the fix_my_checkout prompt (also served under its
+// deprecated name make_my_checkout_compliant).
 import type { CheckboxApi } from './api.ts';
 
 export const CATALOG_URI = 'checkbox://catalog';
@@ -98,8 +99,8 @@ what to change. Free. Every feature. No credit card. Fair-use limits.
 1. **setup_checkbox** — connected through the Checkbox connector (OAuth: claude.ai, Claude Desktop, Claude Code, Cursor)
    the human already approved: it registers the site and runs the first checks at once, no key involved. Without any
    credential (device login) it returns ONE link for the human ("Open … and click Approve"); call it again with the
-   device_code (the local stdio server saves the key to the project's git-ignored .env.local itself and shows only a
-   hint; prefer OAuth wherever the client supports it). With an API key it starts a setup session. Pass what you know:
+   device_code (the local stdio server saves the key itself to the git-ignored env file the project loads, .env.local or
+   .env, and shows only a hint; prefer OAuth wherever the client supports it). With an API key it starts a setup session. Pass what you know:
    site_url, checkout_url, terms_url / refund_url / cancellation_url, billing_platform, plans, project.layout_file.
    (The \`checkbox init\` CLI, \`npx @checkbox-site/cli init\`, does the same and patches the layout file.)
 2. Follow the setup **next_action** (install the snippet on the homepage, pricing, checkout and account pages, give the owner the one “Connect with Stripe” link when it names one (read-only, no key; else store the one Stripe TEST restricted key yourself with store_stripe_test_key; with Connect with Stripe the test key is only for test runs, asked for when the plan wants one),
@@ -122,16 +123,17 @@ Every tool result is a short summary and a compact JSON, ending with "Next: …"
 
 ## Before shipping code (no site needed)
 ${opts.keyless ? `
-**This server has no API key yet: get_notice_schedule works now (keyless, from 0.4.16); the other tools below are
-available once setup_checkbox finishes.** Without an account, run the same checks with the CLI: \`npx @checkbox-site/cli
+**This server has no API key yet: the five tools below work now without one (keyless, from 0.4.16): send the plan as
+terms (merchant for the Stripe check) and the page as html; \`site\`, \`plan\` and a page \`url\` need a key (setup_checkbox,
+one approval link).** Without network, run the same checks with the CLI: \`npx @checkbox-site/cli
 check disclosure|stripe-session|payment-link|email|page --offline\`.
 ` : ''}
-- **check_disclosure** — disclosure text next to the pay button → verdicts + engine-verified replacement.
-- **check_stripe_checkout_session** — the params you pass to stripe.checkout.sessions.create → corrected_params.
-- **check_email** — a lifecycle email → verdicts + a template that passes the checks.
-- **check_page_html** — the rendered checkout page HTML → verdicts.
+- **check_disclosure** — disclosure text next to the pay button → verdicts + engine-verified replacement (works without a key, from 0.4.16).
+- **check_stripe_checkout_session** — the params you pass to stripe.checkout.sessions.create → corrected_params (works without a key, from 0.4.16).
+- **check_email** — a lifecycle email → verdicts + a template that passes the checks (works without a key, from 0.4.16).
+- **check_page_html** — the rendered checkout page HTML → verdicts (html works without a key, from 0.4.16).
 - **get_notice_schedule** — when each required notice must be sent for a plan (works without a key, from 0.4.16).
-- **get_compliant_disclosure** / **get_elements_snippet** — locked wording that passes the checks, or the drop-in
+- **get_checked_disclosure** (from 0.4.16; before: get_compliant_disclosure, still accepted) / **get_elements_snippet** — locked wording that passes the checks, or the drop-in
   \`<checkbox-disclosure>\` element that also records consent as evidence.
 
 ## Keys and modes
@@ -139,7 +141,7 @@ check disclosure|stripe-session|payment-link|email|page --offline\`.
 - \`ck_test_…\` keys act on an isolated test-mode sandbox (use them while building). \`ck_live_…\` keys need a verified
   domain before live scans. \`ckr_…\` restricted keys (older ones start with \`rk_…\`) only see the tools their permissions allow; a read-only key gives a
   read-only server. The --read-only flag only hides tools: it is not a security boundary, the key keeps its permissions.
-- Keep secret keys server-side (CHECKBOX_SECRET_KEY in .env.local, git-ignored). Publishable keys (\`pk_…\`) are for the
+- Keep secret keys server-side (CHECKBOX_SECRET_KEY in .env.local or the .env your app loads, git-ignored). Publishable keys (\`pk_…\`) are for the
   browser snippet / Elements.
 
 ## Connect
@@ -150,29 +152,31 @@ check disclosure|stripe-session|payment-link|email|page --offline\`.
   \`Authorization: Bearer <key>\`. Agents without a browser: \`${opts.mcpUrl}?login=device\` offers setup_checkbox's
   device login.
 - Local (stdio): the \`checkbox-mcp\` binary (packages/mcp) with CHECKBOX_API_KEY set; without a key it starts with
-  setup_checkbox and the keyless get_notice_schedule (from 0.4.16) and switches to the issued key after the human approves (it saves the key to the project's
-  git-ignored .env.local itself; the key never appears in the conversation).
+  setup_checkbox and the keyless check tools (check_disclosure, check_stripe_checkout_session, check_email,
+  check_page_html with html, get_notice_schedule; from 0.4.16) and switches to the issued key after the human approves (it saves the key to the project's
+  git-ignored env file the project loads itself: .env when package.json scripts or dotenv load .env, else .env.local;
+  the key never appears in the conversation).
 - REST: ${opts.apiBase}/v1 — OpenAPI at ${opts.apiBase}/v1/openapi.json.
 
-Automated compliance checks, not legal advice.
+Automated checks, not legal advice.
 `;
 }
 
 export interface PromptArgs {
-  /** The server has no key yet: the check tools (all but get_notice_schedule) are hidden until setup_checkbox finishes. */
+  /** The server has no key yet: the stateless check tools work (terms, not site); the rest appear once setup_checkbox finishes. */
   keyless?: boolean;
   site_url?: string;
   framework?: string;
   billing_platform?: string;
 }
 
-/** The make_my_checkout_compliant prompt: inspect the code → preflight → patch → verify. */
-export function makeMyCheckoutCompliantPrompt(args: PromptArgs): string {
+/** The fix_my_checkout prompt (deprecated name: make_my_checkout_compliant): inspect the code → preflight → patch → verify. */
+export function fixMyCheckoutPrompt(args: PromptArgs): string {
   const target = args.site_url ? ` for ${args.site_url}` : '';
   return `Make this project's subscription checkout pass the automatic-renewal checks${target}, using the Checkbox MCP tools. Work autonomously; only stop to ask me (the human) when a tool says a human must decide or approve.
 
 1. Inspect the code first. Find: the framework${args.framework ? ` (expected: ${args.framework})` : ''}, the root layout file, where the subscribe / pay button is rendered, where subscriptions are created (stripe.checkout.sessions.create, payment links, or ${args.billing_platform ?? 'the billing platform'} calls), the plans and prices (amount, interval, trial), the Terms / refund / cancellation policy pages, and which emails are sent to subscribers (acknowledgment, trial / renewal reminders, cancellation confirmation).
-2. Preflight before changing anything${args.keyless ? ' (this server has no key yet: get_notice_schedule works now; for the other check tools either call setup_checkbox first — one approval link for me — or run the same checks without an account with `npx @checkbox-site/cli check stripe-session|disclosure|email|page --offline`)' : ''}:
+2. Preflight before changing anything${args.keyless ? ' (this server has no key yet: these check tools work now without one — send the plan as terms / merchant and the page as html, not site or url; or run the same checks offline with `npx @checkbox-site/cli check stripe-session|disclosure|email|page --offline`; setup_checkbox — one approval link for me — is only needed later, for consent records, scans and sending the emails)' : ''}:
    - check_stripe_checkout_session with the exact params the code passes to Stripe (plus merchant terms when it uses a Price id);
    - check_disclosure with the text next to the pay button (or check_page_html with the rendered checkout HTML);
    - check_email for each subscriber email template, and get_notice_schedule for when reminders must go out.
@@ -181,3 +185,6 @@ export function makeMyCheckoutCompliantPrompt(args: PromptArgs): string {
 5. If Checkbox is not set up for this project yet, call setup_checkbox (one approval link for me), then get_compliance_plan and work the tasks: apply → verify_task → next, until the checks pass (label "Checks pass"; tell me "the checks pass", never that the site is compliant). Ask me any "manual" task questions verbatim; never answer them yourself.
 6. Finish with a short summary: what changed (files), which laws/citations each change satisfies, and anything still open.`;
 }
+
+/** @deprecated The old name of fixMyCheckoutPrompt. */
+export const makeMyCheckoutCompliantPrompt = fixMyCheckoutPrompt;

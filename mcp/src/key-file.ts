@@ -3,9 +3,11 @@
 // writes the issued keys to a git-ignored file in the project itself and returns only a hint ("ck_test_…ab12" and the
 // file name). The next start of `checkbox-mcp` in the same folder reads the key back from that file.
 //
-// Where: .env.local in the project folder (what `checkbox init` writes, and what most frameworks load), unless git
-// tracks .env.local (a secret written there would go into the next commit even with .gitignore): then
-// .checkbox/keys.env, in a folder whose own .gitignore ignores everything.
+// Where: the env file the project actually loads (batch 5, F8: a project started with `node --env-file=.env` never saw a
+// key written to .env.local, so its preflight kept saying "Set CHECKBOX_SECRET_KEY"). envFileFor() picks .env.local
+// (Next.js, Vite and most frameworks load it; the default) or .env (package.json scripts load .env, dotenv without a
+// framework, or only .env exists), unless git tracks that file (a secret written there would go into the next commit
+// even with .gitignore): then .checkbox/keys.env, in a folder whose own .gitignore ignores everything.
 import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +22,43 @@ export interface KeysToSave {
 export type SavedKeys = { ok: true; file: string; gitignored: boolean; note?: string } | { ok: false; error: string };
 
 export const ENV_FILE = '.env.local';
+export const DOT_ENV_FILE = '.env';
 export const FALLBACK_FILE = '.checkbox/keys.env';
+
+/** Frameworks whose dev server / build loads .env.local (so a key there reaches the app). */
+const LOADS_ENV_LOCAL = /^(?:next|vite|nuxt|astro|gatsby|react-scripts|@sveltejs\/kit|@remix-run\/dev|@react-router\/dev|@angular\/cli|vue-cli-service|@vue\/cli-service|expo|@redwoodjs\/core)$/;
+
+/**
+ * Which env file this project loads, and why (said in the setup result). Pure apart from reading package.json and
+ * checking which env files exist.
+ */
+export function envFileFor(root: string): { file: string; why: string } {
+  const pkgText = read(join(root, 'package.json'));
+  let scripts = '';
+  let deps: string[] = [];
+  if (pkgText) {
+    try {
+      const pkg = JSON.parse(pkgText) as { scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+      scripts = Object.values(pkg.scripts ?? {}).join('\n');
+      deps = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})];
+    } catch {
+      // not JSON: decide from the files alone
+    }
+  }
+  const hasLocal = existsSync(join(root, ENV_FILE));
+  const hasEnv = existsSync(join(root, DOT_ENV_FILE));
+  const loadsLocal = /--env-file(?:-if-exists)?[= ]\.env\.local\b/.test(scripts);
+  const loadsEnv = /--env-file(?:-if-exists)?[= ]\.env(?![\w.])/.test(scripts) || /dotenv(?:-cli)?\s+(?:-e\s+)?\.env(?![\w.])/.test(scripts);
+  if (loadsEnv && loadsLocal) return hasLocal && !hasEnv ? { file: ENV_FILE, why: 'package.json scripts load .env and .env.local, and .env.local exists' } : { file: DOT_ENV_FILE, why: 'package.json scripts load .env (and .env.local)' };
+  if (loadsLocal) return { file: ENV_FILE, why: 'package.json scripts load .env.local' };
+  if (loadsEnv) return { file: DOT_ENV_FILE, why: 'package.json scripts load .env' };
+  const framework = deps.find((d) => LOADS_ENV_LOCAL.test(d));
+  if (framework) return { file: ENV_FILE, why: `${framework} loads .env.local` };
+  if (hasLocal) return { file: ENV_FILE, why: '.env.local exists' };
+  if (deps.includes('dotenv')) return { file: DOT_ENV_FILE, why: 'dotenv loads .env' };
+  if (hasEnv) return { file: DOT_ENV_FILE, why: 'the project has a .env file and no .env.local' };
+  return { file: ENV_FILE, why: 'the usual file for local secrets' };
+}
 
 function read(path: string): string | null {
   try {
@@ -65,7 +103,7 @@ function upsertLines(existing: string | null, entries: Array<[string, string]>, 
   return text;
 }
 
-/** Makes sure .gitignore covers .env.local (only in a git project, or when a .gitignore already exists). */
+/** Makes sure .gitignore covers the env file (only in a git project, or when a .gitignore already exists). */
 function ensureIgnored(root: string, file: string): boolean {
   const ignored = gitIgnores(root, file);
   if (ignored === true) return true;
@@ -73,7 +111,8 @@ function ensureIgnored(root: string, file: string): boolean {
   const existing = read(path);
   if (existing !== null) {
     const lines = existing.split(/\r?\n/).map((l) => l.trim());
-    if (lines.some((l) => l === file || l === `/${file}` || l === '.env*' || l === '.env*.local' || l === '*.local' || l === '.env.local*')) return true;
+    const covers = file === DOT_ENV_FILE ? ['.env', '/.env', '.env*'] : [file, `/${file}`, '.env*', '.env*.local', '*.local', '.env.local*', '.env.*'];
+    if (lines.some((l) => covers.includes(l))) return true;
   }
   if (existing === null && !existsSync(join(root, '.git'))) return false;
   writeFileSync(path, `${existing ?? ''}${existing && !existing.endsWith('\n') ? '\n' : ''}# Checkbox keys (checkbox-mcp)\n${file}\n`);
@@ -87,24 +126,25 @@ export function saveKeysToProject(root: string, keys: KeysToSave): SavedKeys {
   if (keys.live_secret_key) entries.push(['CHECKBOX_LIVE_SECRET_KEY', keys.live_secret_key]);
   if (keys.live_publishable_key) entries.push(['CHECKBOX_LIVE_PUBLISHABLE_KEY', keys.live_publishable_key]);
   const header = '# Checkbox (subscription compliance), written by checkbox-mcp. Secret: never commit this file.';
+  const target = envFileFor(root);
   try {
-    if (!gitTracked(root, ENV_FILE)) {
-      const path = join(root, ENV_FILE);
+    if (!gitTracked(root, target.file)) {
+      const path = join(root, target.file);
       writeFileSync(path, upsertLines(read(path), entries, header), { mode: 0o600 });
       try {
         chmodSync(path, 0o600);
       } catch {
         // best effort (some file systems ignore modes)
       }
-      const gitignored = ensureIgnored(root, ENV_FILE);
-      return { ok: true, file: ENV_FILE, gitignored };
+      const gitignored = ensureIgnored(root, target.file);
+      return { ok: true, file: target.file, gitignored, note: `Written to ${target.file} because ${target.why}.` };
     }
     const dir = join(root, '.checkbox');
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     if (read(join(dir, '.gitignore')) === null) writeFileSync(join(dir, '.gitignore'), '# Checkbox local secrets: never committed\n*\n');
     const path = join(root, FALLBACK_FILE);
     writeFileSync(path, upsertLines(read(path), entries, header), { mode: 0o600 });
-    return { ok: true, file: FALLBACK_FILE, gitignored: true, note: `${ENV_FILE} is tracked by git, so the key was not written there.` };
+    return { ok: true, file: FALLBACK_FILE, gitignored: true, note: `${target.file} is tracked by git, so the key was not written there: load ${FALLBACK_FILE} too, or set CHECKBOX_SECRET_KEY from it.` };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
@@ -125,9 +165,9 @@ export function readEnvValue(text: string, name: string): string | undefined {
   return found || undefined;
 }
 
-/** Every key an earlier device login saved in this folder (.env.local, then .checkbox/keys.env), per variable. */
+/** Every key an earlier device login saved in this folder (.env.local, .env, then .checkbox/keys.env), per variable. */
 export function readSavedKeys(root: string): Partial<KeysToSave> & { file?: string } {
-  for (const file of [ENV_FILE, FALLBACK_FILE]) {
+  for (const file of [ENV_FILE, DOT_ENV_FILE, FALLBACK_FILE]) {
     const text = read(join(root, file));
     if (!text) continue;
     const secret = readEnvValue(text, 'CHECKBOX_SECRET_KEY');
@@ -144,7 +184,7 @@ export function readSavedKeys(root: string): Partial<KeysToSave> & { file?: stri
   return {};
 }
 
-/** The CHECKBOX_SECRET_KEY saved by an earlier device login in this folder (.env.local, then .checkbox/keys.env). */
+/** The CHECKBOX_SECRET_KEY saved by an earlier device login in this folder (.env.local, .env, then .checkbox/keys.env). */
 export function readSavedKey(root: string): string | undefined {
   return readSavedKeys(root).secret_key;
 }

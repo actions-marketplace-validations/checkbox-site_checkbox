@@ -25,6 +25,8 @@ NextAction = TypedDict(
         "endpoint": str,
         #: Documentation or dashboard URL for the step, when there is one. (optional)
         "url": str,
+        #: Query parameters of the call, when it takes any (endpoint never carries a query string): pass them as query parameters (MCP call_api: `query`). (optional)
+        "query": Dict[str, str],
     },
     total=False,
 )
@@ -1538,8 +1540,10 @@ ComplianceRollupCounts = TypedDict(
         "pending_live_check": int,
         #: Verified live.
         "verified_live": int,
-        #: Checks pass.
+        #: Deprecated alias of checks_pass (the same count). Kept for older clients.
         "compliant": int,
+        #: Checks pass (preferred over compliant; the same count). (optional)
+        "checks_pass": int,
         #: Not applicable.
         "not_applicable": int,
         #: Not set up yet (no sign the email or setting exists).
@@ -1671,7 +1675,7 @@ SiteShopifyValue = TypedDict(
 SiteShopify = Optional["SiteShopifyValue"]
 
 
-#: The compliance status of the evaluation this scan produced (null until evaluated). Retrieve the evaluation for the checks and counts.
+#: The compliance status of the evaluation this scan produced (null until evaluated). On retrieveScan, the scan that produced the site's newest evaluation reads the compliance plan's status, the same status the site object and get_site_status show (round 9). Retrieve the evaluation for the checks and counts.
 ScanComplianceValue = TypedDict(
     "ScanComplianceValue",
     {
@@ -1684,7 +1688,7 @@ ScanComplianceValue = TypedDict(
 )
 
 
-#: The compliance status of the evaluation this scan produced (null until evaluated). Retrieve the evaluation for the checks and counts.
+#: The compliance status of the evaluation this scan produced (null until evaluated). On retrieveScan, the scan that produced the site's newest evaluation reads the compliance plan's status, the same status the site object and get_site_status show (round 9). Retrieve the evaluation for the checks and counts.
 ScanCompliance = Optional["ScanComplianceValue"]
 
 
@@ -1850,6 +1854,23 @@ SiteCheckoutTestAccount = TypedDict(
 )
 
 
+#: Round 8: the test account a test run saved after it cancelled through it (stripe.test_account); later real-checkout runs given no test_account sign in with it. Mirror runs and scans do not use it (an {{inbox}} account exists only for a real-checkout shopper); save test_account for those. The password is never returned.
+SiteCheckoutRunTestAccount = TypedDict(
+    "SiteCheckoutRunTestAccount",
+    {
+        #: Login page.
+        "login_url": str,
+        #: The email it signs in with ("{{inbox}}": the account each real-checkout run's shopper creates at sign-up).
+        "email": str,
+        #: When a test run saved it (unix seconds).
+        "saved": Optional[int],
+        #: The test run that cancelled through it and saved it.
+        "test_run": Optional[str],
+    },
+    total=False,
+)
+
+
 #: Synthetic-shopper configuration (secrets are never returned).
 SiteCheckout = TypedDict(
     "SiteCheckout",
@@ -1870,6 +1891,8 @@ SiteCheckout = TypedDict(
         "has_test_account": bool,
         #: The test account as configured (the password is write-only and never returned).
         "test_account": Optional["SiteCheckoutTestAccount"],
+        #: Round 8: the test account a test run saved after it cancelled through it (stripe.test_account); later real-checkout runs given no test_account sign in with it. Mirror runs and scans do not use it (an {{inbox}} account exists only for a real-checkout shopper); save test_account for those. The password is never returned.
+        "run_test_account": Optional["SiteCheckoutRunTestAccount"],
         #: Number of explicit cancellation steps.
         "cancel_steps": int,
         #: Public account / cancellation page visited on every scan.
@@ -2334,8 +2357,10 @@ CheckSummary = TypedDict(
         "severity": Literal["critical", "high", "medium", "low"],
         #: Lifecycle stage.
         "stage": Literal["signup", "confirmation", "reminder", "cancellation", "config"],
-        #: User-facing status. needs_fix (a requirement is clearly not met: `compliance.fix` is the one change), pending_live_check (everything Checkbox can see is right; the live event has not been observed yet — counts as passing the checks), verified_live (observed live: proof run, real BCC'd send, Stripe-confirmed cancellation), your_call (a real decision for a person: `compliance.question`), compliant (passes; grey areas carry a `compliance.note`), not_applicable, not_set_up (no sign the email or setting exists yet: `compliance.fix` is the one-click way to set it up; never counts as passing the checks), not_checked (Checkbox has not tried it yet, e.g. the cancel flow: `compliance.fix` says how; never counts as passing the checks).
+        #: Deprecated alias of checks_status (the same value, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "pending_live_check", "verified_live", "your_call", "compliant", "not_applicable", "not_set_up", "not_checked"],
+        #: Preferred over compliance_status (the same value, in neutral words: checks_pass where compliance_status says compliant; compliance_status is kept as a deprecated alias). Checkbox's checks pass is not a legal conclusion: never tell anyone they are "compliant".
+        "checks_status": Literal["needs_fix", "pending_live_check", "verified_live", "your_call", "checks_pass", "not_applicable", "not_set_up", "not_checked"],
         #: The status in words to show a person ("Needs a fix", "Your call", "Not set up yet", "Not checked yet", "Checks pass"…). Show this, never the machine value.
         "compliance_status_label": str,
     },
@@ -2629,8 +2654,10 @@ Finding = TypedDict(
         #: Check-specific details (failing regions/devices/URLs, measurements, quotes).
         "details": Dict[str, Any],
         "evidence": "VerdictEvidence",
-        #: User-facing status. needs_fix (a requirement is clearly not met: `compliance.fix` is the one change), pending_live_check (everything Checkbox can see is right; the live event has not been observed yet — counts as passing the checks), verified_live (observed live: proof run, real BCC'd send, Stripe-confirmed cancellation), your_call (a real decision for a person: `compliance.question`), compliant (passes; grey areas carry a `compliance.note`), not_applicable, not_set_up (no sign the email or setting exists yet: `compliance.fix` is the one-click way to set it up; never counts as passing the checks), not_checked (Checkbox has not tried it yet, e.g. the cancel flow: `compliance.fix` says how; never counts as passing the checks).
+        #: Deprecated alias of checks_status (the same value, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "pending_live_check", "verified_live", "your_call", "compliant", "not_applicable", "not_set_up", "not_checked"],
+        #: Preferred over compliance_status (the same value, in neutral words: checks_pass where compliance_status says compliant; compliance_status is kept as a deprecated alias). Checkbox's checks pass is not a legal conclusion: never tell anyone they are "compliant".
+        "checks_status": Literal["needs_fix", "pending_live_check", "verified_live", "your_call", "checks_pass", "not_applicable", "not_set_up", "not_checked"],
         "compliance": "ComplianceInfo",
         #: The compliance plan task this check belongs to and what the plan says about it. The plan decides what is left to do: when compliance and plan_task.label differ (a check pending a live send, a decision you recorded), follow the plan. Null when no task covers the check. (optional)
         "plan_task": Optional["FindingPlanTask"],
@@ -2823,6 +2850,8 @@ PlanNextAction = TypedDict(
         "endpoint": Optional[str],
         #: Equivalent CLI command.
         "command": Optional[str],
+        #: The request body to send with operation_id, when the step needs exact parameters (createTestRun: mode, advance_time, stripe.checkout_url). Send it as given; the MCP tool call carries it as its arguments. (optional)
+        "body": Dict[str, Any],
     },
     total=False,
 )
@@ -4188,6 +4217,8 @@ VerifyTaskParamsEmail = TypedDict(
         "text": str,
         #: HTML body. (optional)
         "html": str,
+        #: Trial and renewal reminders: how many days before the trial ends (or the renewal) your code sends this email. Judged against each plan's send window; a reminder task passes only once its copy and this timing were checked (a test run cannot show a reminder a daily job sends). (optional)
+        "days_before": float,
     },
     total=False,
 )
@@ -4593,6 +4624,18 @@ NoticeSettingsClosedTasksItem = TypedDict(
 )
 
 
+NoticeSettingsIgnoredKindsItem = TypedDict(
+    "NoticeSettingsIgnoredKindsItem",
+    {
+        #: The notice kind left out.
+        "kind": Literal["acknowledgment", "trial_ending", "renewal_reminder", "annual_terms", "price_change", "cancellation_confirmation", "charge_notice"],
+        #: Why.
+        "message": str,
+    },
+    total=False,
+)
+
+
 #: Who Checkbox can send notices to (null when unknown).
 NoticeSettingsSubscribers = TypedDict(
     "NoticeSettingsSubscribers",
@@ -4697,6 +4740,8 @@ NoticeSettings = TypedDict(
         "cancel_url": Optional[str],
         #: Round 36: on updateNoticeSettings, the plan's email tasks Checkbox Notices now covers (no longer on your to-do list). An empty list when none; absent on retrieve. (optional)
         "closed_tasks": List["NoticeSettingsClosedTasksItem"],
+        #: updateNoticeSettings: kinds asked for that were left out. In checkbox mode Checkbox never sends charge_notice (receipts for each charge usually cover it; the reminder.charge_notice check grades them). (optional)
+        "ignored_kinds": List["NoticeSettingsIgnoredKindsItem"],
         #: Round 35: set when every notice links to cancel_url while Checkbox has not seen a working online cancellation (cancel.online_available is not passing). Fix the cancel option there, or point cancel_url at one that works (e.g. the hosted cancellation page). (optional)
         "cancel_url_warning": Optional[str],
         #: Hex brand colour.
@@ -5369,6 +5414,27 @@ NoticeCohortWindow = TypedDict(
 )
 
 
+#: This cohort's send approval (listNoticeApprovals has the same id), or null when none has been asked for.
+NoticeCohortApproval2 = TypedDict(
+    "NoticeCohortApproval2",
+    {
+        #: The approval's id: the cohort id itself (approveNoticeCohort, listNoticeRecords cohort).
+        "id": str,
+        #: waiting: the first send waits for the merchant's approval; approved: notices of this cohort are sent.
+        "status": Literal["waiting", "approved"],
+        #: Notices held for the approval at the last sweep.
+        "waiting": int,
+        #: When it was approved (unix seconds).
+        "approved_at": Optional[int],
+        #: After approval, later notices go out without asking.
+        "auto": bool,
+        #: Checkbox sends: the approval of the earlier every-state cohort of the same notice and plan this one takes over (cohorts are now per state). Only an approval given before the per-state cohorts went live (2026-12-03 02:19 UTC), of a cohort no longer planned, carries over (approved there: this cohort is approved too). Still waiting there: this cohort shows it has waited since then, and needs its own approval. Approving a cohort today approves that cohort only.
+        "carried_from": Optional[str],
+    },
+    total=False,
+)
+
+
 #: Subscribers owed the same notice under the same rules.
 NoticeCohort = TypedDict(
     "NoticeCohort",
@@ -5397,12 +5463,16 @@ NoticeCohort = TypedDict(
         "state_basis": "NoticeCohortStateBasis",
         #: When the notice may be sent.
         "window": "NoticeCohortWindow",
-        #: Earliest recommended send time ahead (unix seconds), or null.
+        #: Earliest send still to go out (unix seconds): now when a send is due or overdue (waiting for an approval or the next sweep); null when none.
         "next_send_date": Optional[int],
-        #: Notices of this cohort due in the next 30 days.
+        #: Notices of this cohort to go out in the next 30 days, due-now and overdue ones included.
         "sends_next_30_days": int,
+        #: Notices whose send date has passed and that have not gone out yet (sent once approved, or at the next sweep).
+        "sends_due_now": int,
         #: Notices whose window already closed (send now; recorded as late).
         "late": int,
+        #: This cohort's send approval (listNoticeApprovals has the same id), or null when none has been asked for.
+        "approval": Optional["NoticeCohortApproval2"],
     },
     total=False,
 )
@@ -5411,7 +5481,7 @@ NoticeCohort = TypedDict(
 NoticeCohortWarning = TypedDict(
     "NoticeCohortWarning",
     {
-        #: unknown_state, late_notices, stripe_may_also_send or stripe_question_unanswered.
+        #: unknown_state, late_notices, stripe_may_also_send, stripe_question_unanswered, live_approvals_waiting (test keys: live groups wait for the owner's approval; counts and the dashboard url only) or per_charge_receipts (subscribers owed a notice with each charge, 940 CMR 38.05(6), that Checkbox does not send: Stripe's receipts must carry it; counts only).
         "code": str,
         #: How much it matters.
         "severity": Literal["info", "medium", "high"],
@@ -5419,10 +5489,14 @@ NoticeCohortWarning = TypedDict(
         "message": str,
         #: The cohort it is about. (optional)
         "cohort": str,
-        #: Subscribers or notices concerned. (optional)
+        #: Every cohort it is about (stripe_may_also_send: one warning for all the cohorts concerned). (optional)
+        "cohorts": List[str],
+        #: What the warning counts: subscribers (unknown_state; stripe_may_also_send, each subscriber once across its cohorts), notices not sent yet (late_notices), live notices waiting for the owner's approval (live_approvals_waiting) or subscribers relying on Stripe receipts for a per-charge notice (per_charge_receipts). (optional)
         "count": int,
         #: Share of subscribers concerned (0–1). (optional)
         "share": float,
+        #: Where a person acts on it (live_approvals_waiting: the live site's Emails tab in the dashboard). (optional)
+        "url": str,
     },
     total=False,
 )
@@ -5602,6 +5676,8 @@ NoticeRecordWindow = TypedDict(
         "send_at": Optional[str],
         #: The event the notice announces.
         "anchor": Optional[str],
+        #: law: a requirement behind the notice states this window. checkbox_default: none does (e.g. Conn. Gen. Stat. § 42-158ff(d), once a year): the window is Checkbox's recommendation, and a send after it is not late. null: no requirement.
+        "basis": Optional[Literal["law", "checkbox_default"]],
     },
     total=False,
 )
@@ -5615,8 +5691,10 @@ NoticeRecordSent = TypedDict(
         "at": str,
         #: api, bcc, dashboard (you send) or checkbox.
         "source": str,
-        #: Sent after the window closed.
+        #: Sent after the window closed. For a price change, the window of the first charge at the new price: a change made at once in the billing platform (an immediate Stripe update) and first charged at the next renewal is late only when the notice went out after that renewal's window (or when Stripe charged the change at once).
         "late": bool,
+        #: The price had already been changed in the billing platform when the notice went out (an immediate update, not a schedule). On its own it does not make the notice late.
+        "changed_before_notice": bool,
         #: Email provider, when known.
         "provider": Optional[str],
         #: Provider message id, when given.
@@ -5636,6 +5714,58 @@ NoticeRecordProof = TypedDict(
         "label": Optional[str],
         #: This proof satisfies the notice now.
         "counts": bool,
+    },
+    total=False,
+)
+
+
+NoticeRecordLawNotesItem = TypedDict(
+    "NoticeRecordLawNotesItem",
+    {
+        #: The catalog requirement.
+        "requirement_id": str,
+        #: applied_unknown: applied because a fact it depends on was unknown (e.g. the payment method for Reg E 1005.10(d)). not_satisfied: this notice does not satisfy it (e.g. 940 CMR 38.05(6) when the renewal reminder went out outside the per-charge window).
+        "applies": Literal["applied_unknown", "not_satisfied"],
+        #: Why, in words.
+        "note": str,
+    },
+    total=False,
+)
+
+
+#: Checkbox sends: the approval that let this notice out; null for a notice that waited for none.
+NoticeRecordApprovalReleasedBy = TypedDict(
+    "NoticeRecordApprovalReleasedBy",
+    {
+        #: The approval that let the notice out (its cohort id): the cohort's own, or carried_from.
+        "approval": str,
+        #: When that approval was given (ISO 8601).
+        "approved_at": Optional[str],
+        #: Who gave it (a user or API key id, never an email address).
+        "approved_by": Optional[str],
+        #: true: recorded with the send when it left; false: read from the approvals as they stand now (sends recorded before this field existed).
+        "recorded_at_send": bool,
+    },
+    total=False,
+)
+
+
+#: The send approval of this notice's cohort, or null (acknowledgments and cancellation confirmations never wait; older Checkbox sends carry no cohort).
+NoticeRecordApproval = TypedDict(
+    "NoticeRecordApproval",
+    {
+        #: The approval's id: the cohort id (coh_…).
+        "cohort": str,
+        #: waiting or approved.
+        "status": Literal["waiting", "approved"],
+        #: When it was approved (ISO 8601).
+        "approved_at": Optional[str],
+        #: Who approved it (a user or API key id, never an email address).
+        "approved_by": Optional[str],
+        #: Checkbox sends: the approval (cohort id) this cohort's approval was carried over from (an approval of an earlier every-state cohort, given before cohorts were split per state); null when the cohort's own approval let the notice out.
+        "carried_from": Optional[str],
+        #: Checkbox sends: the approval that let this notice out; null for a notice that waited for none.
+        "released_by": Optional["NoticeRecordApprovalReleasedBy"],
     },
     total=False,
 )
@@ -5686,6 +5816,10 @@ NoticeRecord = TypedDict(
         "content": "NoticeRecordContent",
         #: History, oldest first.
         "events": List["NoticeRecordEvent"],
+        #: Notes on the law behind the notice, as recorded when it went out (Checkbox sends); empty when none.
+        "law_notes": List["NoticeRecordLawNotesItem"],
+        #: The send approval of this notice's cohort, or null (acknowledgments and cancellation confirmations never wait; older Checkbox sends carry no cohort).
+        "approval": Optional["NoticeRecordApproval"],
     },
     total=False,
 )
@@ -5701,6 +5835,8 @@ NoticeRecordsScope = TypedDict(
         "cohort": str,
         #: True when the cohort has more than 500 subscribers and only the first 500 are included. (optional)
         "cohort_truncated": bool,
+        #: The send approval (its cohort id), when exported per approval. (optional)
+        "approval": str,
     },
     total=False,
 )
@@ -5802,7 +5938,20 @@ StripeEmailsRecommendationTrial = TypedDict(
 )
 
 
-#: What to do with Stripe's emails, from your plans (null until answered).
+#: What the advice was computed from.
+StripeEmailsRecommendationBasis = TypedDict(
+    "StripeEmailsRecommendationBasis",
+    {
+        #: Subscribers on file the advice counted.
+        "subscribers": int,
+        #: Declared (or Stripe) plans the advice counted.
+        "plans": int,
+    },
+    total=False,
+)
+
+
+#: What to do with Stripe's emails, from your plans and subscribers (null until answered).
 StripeEmailsRecommendation = TypedDict(
     "StripeEmailsRecommendation",
     {
@@ -5810,6 +5959,12 @@ StripeEmailsRecommendation = TypedDict(
         "renewal": "StripeEmailsRecommendationRenewal",
         #: What to do with Stripe's trial reminder.
         "trial": "StripeEmailsRecommendationTrial",
+        #: What the advice was computed from. (optional)
+        "basis": "StripeEmailsRecommendationBasis",
+        #: True while no subscriber is on file yet (Stripe's subscribers are imported when a way of sending is chosen): the advice may change after the import. (optional)
+        "provisional": bool,
+        #: Why the advice is provisional. (optional)
+        "note": str,
     },
     total=False,
 )
@@ -5831,7 +5986,7 @@ StripeEmails = TypedDict(
         "trial": Optional["StripeEmailsTrial"],
         #: When it was answered (unix seconds).
         "answered_at": Optional[int],
-        #: What to do with Stripe's emails, from your plans (null until answered).
+        #: What to do with Stripe's emails, from your plans and subscribers (null until answered).
         "recommendation": Optional["StripeEmailsRecommendation"],
         "next_action": "NextAction",
     },
@@ -5974,13 +6129,29 @@ NoticeProviderTest = TypedDict(
 )
 
 
+NoticeCohortApprovalSampleRecipientsItem = TypedDict(
+    "NoticeCohortApprovalSampleRecipientsItem",
+    {
+        #: Billing-platform subscription id.
+        "subscription": str,
+        #: Masked email address (never the full address), when known.
+        "recipient": Optional[str],
+        #: Billing state the notice is timed for; null: unknown (every state's timing).
+        "state": Optional[str],
+        #: This subscriber's notice is already past its window.
+        "late": bool,
+    },
+    total=False,
+)
+
+
 #: One cohort's send approval.
 NoticeCohortApproval = TypedDict(
     "NoticeCohortApproval",
     {
         #: Always "notice_cohort_approval".
         "object": Literal["notice_cohort_approval"],
-        #: Cohort id (coh_…): notice kind × plan × requirements.
+        #: Cohort id (coh_…): notice kind × plan × requirements. The same id listNoticeCohorts returns for the cohort, and the approval filter of listNoticeRecords.
         "cohort": str,
         #: Notice kind.
         "kind": str,
@@ -5988,8 +6159,10 @@ NoticeCohortApproval = TypedDict(
         "label": str,
         #: The plan in words.
         "plan_label": str,
-        #: What approving does, in words.
+        #: What approving does, in words, naming the group's state.
         "prompt": str,
+        #: The billing state of the group's subscribers (each group is one state's); null: no state on file (every state's timing), or an approval recorded before groups carried their state.
+        "state": Optional[str],
         #: waiting: notices of this cohort are held until you approve; approved: they are sent.
         "status": Literal["waiting", "approved"],
         #: Notices held for this approval at the last sweep.
@@ -6004,6 +6177,16 @@ NoticeCohortApproval = TypedDict(
         "auto": bool,
         #: When notices of this cohort were last sent (unix seconds).
         "last_sent": Optional[int],
+        #: Subscribers the held notices go to.
+        "recipients": int,
+        #: Held notices already past their window: approving sends them late (recorded as late).
+        "late": int,
+        #: Up to 5 of the held subscribers, so the merchant sees who gets the email before approving.
+        "sample_recipients": List["NoticeCohortApprovalSampleRecipientsItem"],
+        #: Checkbox sends: the approval of the earlier every-state cohort of the same notice and plan this one was carried over from (cohorts are now per state). Only an approval given before the per-state cohorts went live (2026-12-03 02:19 UTC) carries over; approving a cohort today approves that cohort only.
+        "carried_from": Optional[str],
+        #: How to read what this approval let out: listNoticeRecords with approval set to this id (the same id listNoticeCohorts gives the cohort).
+        "records": str,
     },
     total=False,
 )
@@ -6018,6 +6201,56 @@ NoticeCohortApprovalList = TypedDict(
         "data": List["NoticeCohortApproval"],
         #: Always false (every cohort is listed).
         "has_more": Literal[False],
+        "next_action": Optional["NextAction"],
+    },
+    total=False,
+)
+
+
+#: A live cohort waiting for the owner's approval, as a test key sees it: counts and wording, no subscriber data.
+LiveCohortApproval = TypedDict(
+    "LiveCohortApproval",
+    {
+        #: Always "live_cohort_approval".
+        "object": Literal["live_cohort_approval"],
+        #: Live cohort id (coh_…).
+        "cohort": str,
+        #: Notice kind.
+        "kind": str,
+        #: Human label of the kind.
+        "label": str,
+        #: The plan in words.
+        "plan_label": str,
+        #: The billing state of the group; null: no state on file.
+        "state": Optional[str],
+        #: What the owner approves, in words.
+        "prompt": str,
+        #: Notices held at the last sweep.
+        "waiting": int,
+        #: Subscribers the held notices go to (a count only: no subscriber or address is returned to a test key).
+        "recipients": int,
+        #: Held notices already past their window.
+        "late": int,
+        #: Approve before this time (unix seconds) so none is sent late; null when every held notice is already late (approve now) or the date has passed.
+        "approve_before": Optional[int],
+    },
+    total=False,
+)
+
+
+LiveApprovalList = TypedDict(
+    "LiveApprovalList",
+    {
+        #: Always "live_approval_list".
+        "object": Literal["live_approval_list"],
+        #: The live-mode site these approvals belong to (same URL as the test-mode site); null when there is none yet.
+        "live_site": Optional[str],
+        #: Live cohorts waiting for approval, soonest deadline first.
+        "data": List["LiveCohortApproval"],
+        #: Live cohorts already approved (sending on their own).
+        "approved": int,
+        #: Where the owner approves them: the live site's Emails tab in the dashboard.
+        "approve_url": Optional[str],
         "next_action": Optional["NextAction"],
     },
     total=False,
@@ -6198,8 +6431,10 @@ CheckVerdict = TypedDict(
         #: Page checks on static HTML: the engine status on the estimated layout. (optional)
         "static_estimate": Literal["pass", "fail", "needs_review", "not_applicable"],
         "evidence": "VerdictEvidence",
-        #: User-facing status. needs_fix (a requirement is clearly not met: `compliance.fix` is the one change), pending_live_check (everything Checkbox can see is right; the live event has not been observed yet — counts as passing the checks), verified_live (observed live: proof run, real BCC'd send, Stripe-confirmed cancellation), your_call (a real decision for a person: `compliance.question`), compliant (passes; grey areas carry a `compliance.note`), not_applicable, not_set_up (no sign the email or setting exists yet: `compliance.fix` is the one-click way to set it up; never counts as passing the checks), not_checked (Checkbox has not tried it yet, e.g. the cancel flow: `compliance.fix` says how; never counts as passing the checks).
+        #: Deprecated alias of checks_status (the same value, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "pending_live_check", "verified_live", "your_call", "compliant", "not_applicable", "not_set_up", "not_checked"],
+        #: Preferred over compliance_status (the same value, in neutral words: checks_pass where compliance_status says compliant; compliance_status is kept as a deprecated alias). Checkbox's checks pass is not a legal conclusion: never tell anyone they are "compliant".
+        "checks_status": Literal["needs_fix", "pending_live_check", "verified_live", "your_call", "checks_pass", "not_applicable", "not_set_up", "not_checked"],
         "compliance": "ComplianceInfo",
     },
     total=False,
@@ -6331,8 +6566,10 @@ DisclosureCheckResult = TypedDict(
         #: Not legal advice.
         "disclaimer": str,
         "next_action": "NextAction",
-        #: User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value.
+        #: Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "your_call", "incomplete", "compliant", "not_checked"],
+        #: User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant".
+        "checks_status": Literal["needs_fix", "your_call", "incomplete", "checks_pass", "not_checked"],
         "compliance": "ComplianceRollup",
         "replacement": "CheckReplacement",
     },
@@ -6560,8 +6797,10 @@ StripeCheckoutSessionCheckResult = TypedDict(
         #: Not legal advice.
         "disclaimer": str,
         "next_action": "NextAction",
-        #: User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value.
+        #: Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "your_call", "incomplete", "compliant", "not_checked"],
+        #: User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant".
+        "checks_status": Literal["needs_fix", "your_call", "incomplete", "checks_pass", "not_checked"],
         "compliance": "ComplianceRollup",
         #: The fix.
         "correction": "StripeCheckoutSessionCheckResultCorrection",
@@ -6738,8 +6977,10 @@ StripePaymentLinkCheckResult = TypedDict(
         #: Not legal advice.
         "disclaimer": str,
         "next_action": "NextAction",
-        #: User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value.
+        #: Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "your_call", "incomplete", "compliant", "not_checked"],
+        #: User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant".
+        "checks_status": Literal["needs_fix", "your_call", "incomplete", "checks_pass", "not_checked"],
         "compliance": "ComplianceRollup",
         #: The fix.
         "correction": "StripePaymentLinkCheckResultCorrection",
@@ -6825,8 +7066,10 @@ EmailCheckResult = TypedDict(
         #: Not legal advice.
         "disclaimer": str,
         "next_action": "NextAction",
-        #: User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value.
+        #: Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "your_call", "incomplete", "compliant", "not_checked"],
+        #: User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant".
+        "checks_status": Literal["needs_fix", "your_call", "incomplete", "checks_pass", "not_checked"],
         "compliance": "ComplianceRollup",
         #: The email kind checked.
         "email_kind": str,
@@ -6907,6 +7150,8 @@ EmailCheckParams = TypedDict(
         "site": str,
         #: With a site: the plan (name or Stripe Price id) the email is for, instead of the plan the email names. (optional)
         "plan": str,
+        #: Trial and renewal reminders with a site: how many days before the trial ends (or the renewal) your code sends this email. With an explicit site the result (copy and timing) is recorded on the site's reminder task, as verify_task with the email records it. (optional)
+        "days_before": float,
         #: Where you sell: "all" (default) or state codes ("US-CA", "CA", "US-NY"; "US-FED" is always included). (optional)
         "jurisdictions": Union[Literal["all"], List[str]],
         #: Evaluate the law as of this date (YYYY-MM-DD, default today). (optional)
@@ -6959,6 +7204,48 @@ PageCheckResultExtractionLinksItem = TypedDict(
 )
 
 
+PageCheckResultExtractionStepsItemNotCancelControlsItem = TypedDict(
+    "PageCheckResultExtractionStepsItemNotCancelControlsItem",
+    {
+        #: The control.
+        "text": str,
+        #: Why it is not an online cancel option.
+        "why": str,
+    },
+    total=False,
+)
+
+
+PageCheckResultExtractionStepsItem = TypedDict(
+    "PageCheckResultExtractionStepsItem",
+    {
+        #: Screen number (1 = first).
+        "step": int,
+        #: Your label for it.
+        "label": Optional[str],
+        #: What the screen reads as (`unrendered`: no content in the HTML sent, e.g. a JavaScript shell; send the rendered HTML).
+        "role": Literal["account", "cancel", "offer_question", "save_offer", "contact_only", "confirmation", "unrendered", "other"],
+        #: Cancel buttons / links on it (site navigation, header and footer, mailto: / tel: links, controls that route to chat or support, and a bare "Cancel" that leads back excluded; on a save offer also anything outside the main content).
+        "cancel_controls": List[str],
+        #: Other buttons / links on it.
+        "other_controls": List[str],
+        #: Shows a save / retention offer.
+        "save_offer": bool,
+        #: Asks whether the subscriber wants to hear an offer.
+        "asks_offer_permission": bool,
+        #: The sentence confirming the cancellation.
+        "confirmation": Optional[str],
+        #: A "call / chat / email us to cancel" sentence on a screen with no online cancel control.
+        "contact_instruction": Optional[str],
+        #: Fields that must be filled in before the form submits.
+        "required_fields": List[str],
+        #: Controls that say "cancel" but are not this screen's online cancel option (chat / support / call / e-mail, a dismiss back to the account page, the site footer or a sidebar beside a save offer).
+        "not_cancel_controls": List["PageCheckResultExtractionStepsItemNotCancelControlsItem"],
+    },
+    total=False,
+)
+
+
 #: What was read from the page.
 PageCheckResultExtraction = TypedDict(
     "PageCheckResultExtraction",
@@ -6977,6 +7264,8 @@ PageCheckResultExtraction = TypedDict(
         "links": List["PageCheckResultExtractionLinksItem"],
         #: What a static read cannot measure.
         "limitations": List[str],
+        #: Cancel flows only: how each screen was read. (optional)
+        "steps": List["PageCheckResultExtractionStepsItem"],
     },
     total=False,
 )
@@ -7016,7 +7305,59 @@ PageCheckResultPlanReplacementsItem = TypedDict(
 )
 
 
-#: Verdict on a checkout page.
+#: Cancel flows only: the flow the engine judged, as read from the screens.
+PageCheckResultFlow = TypedDict(
+    "PageCheckResultFlow",
+    {
+        #: Screens sent.
+        "screens": int,
+        #: Clicks from the first screen to the confirmation (or through every screen when none confirms).
+        "clicks_to_cancel": int,
+        #: A screen confirms the cancellation.
+        "completed": bool,
+        #: Same as completed: the confirmation is on screen.
+        "confirmation_shown": bool,
+        #: Screens showing a save / retention offer.
+        "save_offers": int,
+        #: A screen asks whether the subscriber wants to hear an offer first (Minnesota).
+        "asks_offer_permission": bool,
+        #: What stands in the way (forced call / chat / email, a required field, a disabled button, a second offer…).
+        "blockers": List[str],
+    },
+    total=False,
+)
+
+
+PageCheckResultReplacementFlowStepsItem = TypedDict(
+    "PageCheckResultReplacementFlowStepsItem",
+    {
+        #: Screen.
+        "label": str,
+        #: Markup.
+        "html": str,
+    },
+    total=False,
+)
+
+
+#: Cancel flows that fail (or whose save offer is unclear): screens this check passes — account page with a cancel link, the offer question, at most one save offer next to a "Click to cancel" button, the confirmation.
+PageCheckResultReplacementFlow = TypedDict(
+    "PageCheckResultReplacementFlow",
+    {
+        #: The screens, in the order a subscriber sees them.
+        "steps": List["PageCheckResultReplacementFlowStepsItem"],
+        #: This check passes these screens.
+        "verified": bool,
+        #: Checks the screens do not pass (normally empty).
+        "remaining_checks": List[str],
+        #: How to use them.
+        "note": str,
+    },
+    total=False,
+)
+
+
+#: Verdict on a checkout page, or on a cancel page / flow (page_kind cancel or account; extraction.steps says how each screen was read).
 PageCheckResult = TypedDict(
     "PageCheckResult",
     {
@@ -7053,8 +7394,10 @@ PageCheckResult = TypedDict(
         #: Not legal advice.
         "disclaimer": str,
         "next_action": "NextAction",
-        #: User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value.
+        #: Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "your_call", "incomplete", "compliant", "not_checked"],
+        #: User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant".
+        "checks_status": Literal["needs_fix", "your_call", "incomplete", "checks_pass", "not_checked"],
         "compliance": "ComplianceRollup",
         #: Whether html was given or fetched from url.
         "source": Literal["html", "url"],
@@ -7064,6 +7407,28 @@ PageCheckResult = TypedDict(
         "replacement": "CheckReplacement",
         #: With two or more plans: one verified replacement per plan, for that plan's own purchase button (never another plan's). (optional)
         "plan_replacements": List["PageCheckResultPlanReplacementsItem"],
+        #: Cancel flows only: what the first screen was. (optional)
+        "page_kind": Literal["cancel", "account"],
+        #: Cancel flows only: what the verdict rests on. "static_html": the screens sent (or fetched) were read as HTML, so a "pass" means no problems were found in them, not that the deployed flow works (next_action says how to confirm it with a scan or test run); "rendered" is reserved for scan / test-run evidence. (optional)
+        "basis": Literal["static_html", "rendered"],
+        #: Cancel flows only: the flow the engine judged, as read from the screens. (optional)
+        "flow": "PageCheckResultFlow",
+        #: Cancel flows that fail (or whose save offer is unclear): screens this check passes — account page with a cancel link, the offer question, at most one save offer next to a "Click to cancel" button, the confirmation. (optional)
+        "replacement_flow": "PageCheckResultReplacementFlow",
+    },
+    total=False,
+)
+
+
+PageCheckParamsStepsItem = TypedDict(
+    "PageCheckParamsStepsItem",
+    {
+        #: The screen's rendered HTML.
+        "html": str,
+        #: Your name for the screen, echoed in the result. (optional)
+        "label": str,
+        #: Where the screen lives (resolves relative links). (optional)
+        "url": str,
     },
     total=False,
 )
@@ -7115,12 +7480,14 @@ PageCheckParamsPlansItem = TypedDict(
 PageCheckParams = TypedDict(
     "PageCheckParams",
     {
-        #: Checkout page HTML (rendered, after JavaScript, for client-side apps). Give html or url. (optional)
+        #: Checkout page HTML (rendered, after JavaScript, for client-side apps). Give html or url (or, for a cancel flow, steps). (optional)
         "html": str,
         #: Fetch this live page instead (live mode, activated accounts only; public addresses only). (optional)
         "url": str,
-        #: What the page is (default checkout). (optional)
-        "page_kind": Literal["checkout", "pricing"],
+        #: What the page is (default checkout). cancel / account: a cancellation page or a whole cancel flow (with steps), judged by the cancellation checks (online cancellation, a findable cancel option, no forced call / chat / survey, at most one save offer shown next to a cancel option, the save-offer permission question, a confirmation). account means the first screen is the account page. (optional)
+        "page_kind": Literal["checkout", "pricing", "cancel", "account"],
+        #: page_kind cancel / account only: every screen of the cancel flow in the order a subscriber sees them (account page, cancel page, save-offer screen, confirm step), ending with the page shown after the last cancel click. html, when also given, is the first screen. Each screen is read on its own: what a click does on your server is not in HTML (a test run confirms it after deploying). (optional)
+        "steps": List["PageCheckParamsStepsItem"],
         #: (optional)
         "terms": "CheckPlanTerms",
         #: Every plan a multi-plan pricing page sells (price or amount, interval, trial_days each; the same plan fields as setup plans[] in updateSetupSession). Each plan card / button is judged against its own plan; only a price no listed plan charges is a mismatch. Without it, one plan's `terms` leaves other plan cards' prices at needs_review (warning plans_partial). (optional)
@@ -7215,7 +7582,7 @@ NoticeScheduleResultComparison = TypedDict(
         "fewer_than_simple": int,
         #: What is counted and what is not (the acknowledgment, a yearly terms reminder the renewal reminder carries, and per-charge notices receipts cover are not).
         "counted": str,
-        #: The same, in plain words.
+        #: The same, in plain words, the baseline and its caveat first (quote it with the number).
         "message": str,
     },
     total=False,
@@ -7254,7 +7621,7 @@ NoticeScheduleResult = TypedDict(
         "livemode": bool,
         #: When computed. Unix seconds.
         "created": int,
-        #: Sign-up date planned for.
+        #: Sign-up planned for: the date (YYYY-MM-DD), or the timestamp when start_date was sent as one (2026-11-01T20:00:00Z).
         "start_date": str,
         #: With a site: the site's plan the notices were scheduled for. (optional)
         "plan": str,
@@ -7342,6 +7709,10 @@ NoticeScheduleParams = TypedDict(
     },
     total=False,
 )
+
+
+#: Plain text: the renewal line, Stripe settings, required emails with templates, cancellation, and how to check what you wrote.
+BuilderFixesText = str
 
 
 #: The requesting browser's region, from its IP address (not stored).
@@ -7503,8 +7874,10 @@ SuggestionVerification = TypedDict(
         "verified": bool,
         #: Checks that did not pass (empty when verified).
         "open_checks": List[str],
-        #: The after-example's status roll-up (the same labels as compliance on sites and check results): compliant (checks pass) for every offered suggestion.
+        #: Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
         "compliance_status": Literal["needs_fix", "your_call", "incomplete", "compliant", "not_checked"],
+        #: The after-example's status roll-up, preferred over compliance_status: checks_pass for every offered suggestion. Checks passing is not a legal conclusion: never say "compliant".
+        "checks_status": Literal["needs_fix", "your_call", "incomplete", "checks_pass", "not_checked"],
         #: Its label.
         "compliance_label": str,
         #: Jurisdictions checked.
@@ -9102,7 +9475,7 @@ TestRunStep = TypedDict(
         "observations": Dict[str, Any],
         #: Evidence records (screenshots, page captures, raw emails) behind the step.
         "evidence": List[str],
-        #: Warning or failure code of the step (stable): key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error.
+        #: Warning or failure code of the step (stable): key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, acknowledgment_after_first_charge, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error.
         "code": Optional[str],
         "fix": "TestRunFix",
     },
@@ -9137,7 +9510,7 @@ TestRunWaitingFor = TypedDict(
 TestRunFailure = TypedDict(
     "TestRunFailure",
     {
-        #: Stable failure code: key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error.
+        #: Stable failure code: key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, acknowledgment_after_first_charge, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error.
         "code": str,
         #: What went wrong.
         "message": str,
@@ -9997,6 +10370,8 @@ VerifyTaskRequestParamsEmail = TypedDict(
         "text": str,
         #: HTML body. (optional)
         "html": str,
+        #: Trial and renewal reminders: how many days before the trial ends (or the renewal) your code sends this email. Judged against each plan's send window; a reminder task passes only once its copy and this timing were checked (a test run cannot show a reminder a daily job sends). (optional)
+        "days_before": float,
     },
     total=False,
 )
@@ -10245,8 +10620,10 @@ ListNoticeRecordsParams = TypedDict(
         "site": str,
         #: One subscriber: the billing-platform subscription id (a timeline of every notice). Give this or cohort. (optional)
         "subscription": str,
-        #: One cohort (coh_…, from listNoticeCohorts, e.g. coh_3f9a1c2e7b4d): its current members' notices of that kind. Give this or subscription. (optional)
+        #: One cohort (coh_…, from listNoticeCohorts, e.g. coh_3f9a1c2e7b4d): its current members' notices of that kind, and every notice recorded under that cohort. Give exactly one of subscription, cohort or approval. (optional)
         "cohort": str,
+        #: One send approval (its id is the cohort id, coh_…, from listNoticeApprovals): every notice it let out: its own cohort's and the ones carried over from it (carried_from). Give exactly one of subscription, cohort or approval. (optional)
+        "approval": str,
     },
     total=False,
 )
@@ -10260,8 +10637,10 @@ ExportNoticeRecordsParams = TypedDict(
         "site": str,
         #: One subscriber: the billing-platform subscription id (a timeline of every notice). Give this or cohort. (optional)
         "subscription": str,
-        #: One cohort (coh_…, from listNoticeCohorts, e.g. coh_3f9a1c2e7b4d): its current members' notices of that kind. Give this or subscription. (optional)
+        #: One cohort (coh_…, from listNoticeCohorts, e.g. coh_3f9a1c2e7b4d): its current members' notices of that kind, and every notice recorded under that cohort. Give exactly one of subscription, cohort or approval. (optional)
         "cohort": str,
+        #: One send approval (its id is the cohort id, coh_…, from listNoticeApprovals): every notice it let out: its own cohort's and the ones carried over from it (carried_from). Give exactly one of subscription, cohort or approval. (optional)
+        "approval": str,
     },
     total=False,
 )
@@ -10322,6 +10701,17 @@ ListNoticeApprovalsParams = TypedDict(
 )
 
 
+#: Parameters of `live_notice_approvals.list()` (listLiveNoticeApprovals).
+ListLiveNoticeApprovalsParams = TypedDict(
+    "ListLiveNoticeApprovalsParams",
+    {
+        #: Site (site_…): the test-mode site (or the live site itself). Optional when the account has exactly one possible site: with a test key, the one test-mode site with a live counterpart (or the only site); with a live key, the only site. (optional)
+        "site": str,
+    },
+    total=False,
+)
+
+
 #: Parameters of `law_updates.list()` (listLawUpdates).
 ListLawUpdatesParams = TypedDict(
     "ListLawUpdatesParams",
@@ -10334,6 +10724,45 @@ ListLawUpdatesParams = TypedDict(
         "ending_before": str,
         #: Only changes on or after this date (YYYY-MM-DD). (optional)
         "since": str,
+    },
+    total=False,
+)
+
+
+#: Parameters of `builder_fixes.retrieve()` (getBuilderFixes).
+GetBuilderFixesParams = TypedDict(
+    "GetBuilderFixesParams",
+    {
+        #: Recurring price in major units (9.99).
+        "price": str,
+        #: Billing interval.
+        "interval": Literal["day", "week", "month", "year"],
+        #: Intervals between charges (default 1). (optional)
+        "interval_count": int,
+        #: Free-trial length in days (0 or absent = no trial). (optional)
+        "trial_days": Optional[int],
+        #: Three-letter ISO currency (default usd). (optional)
+        "currency": str,
+        #: Brand shown to subscribers. (optional)
+        "merchant_name": str,
+        #: Plan name. (optional)
+        "plan_name": str,
+        #: https URL where subscribers cancel online. (optional)
+        "cancel_url": str,
+        #: Where the shopper pays: own_page (default), stripe_checkout or payment_link (adds the Stripe settings). (optional)
+        "checkout": Literal["own_page", "stripe_checkout", "payment_link"],
+        #: Optional: the renewal line you show above the button, exactly as rendered, to check it. (optional)
+        "disclosure": str,
+        #: Optional: the purchase button label. (optional)
+        "button": str,
+        #: Optional, with email: which email you are checking. (optional)
+        "email_kind": Literal["acknowledgment", "trial_reminder", "trial_ending", "renewal_reminder", "annual_terms", "charge_notice", "price_change", "cancellation_confirmation"],
+        #: Optional, with email: its subject line. (optional)
+        "email_subject": str,
+        #: Optional: an email body as plain text, to check it (longer emails: POST /v1/checks/email). (optional)
+        "email": str,
+        #: Evaluate the law as of this date (YYYY-MM-DD, default today). (optional)
+        "as_of": str,
     },
     total=False,
 )
@@ -12454,6 +12883,7 @@ ERROR_CODES: Dict[str, Dict[str, Any]] = {
     "consent_reference_locked": {"status": 409, "type": "invalid_request_error", "description": "The consent already carries a different customer_reference; references are set once and never changed."},
     "billing_account_mismatch": {"status": 409, "type": "invalid_request_error", "description": "The key's Stripe account looks like another site's (the site's prices or Payment Links are not in it, or it is already connected in another workspace), so nothing was stored or evaluated. Ask the human the question in `message`; retry with confirm_account_mismatch: true only if they say yes (that only proposes it: the key is held until a person confirms the account in the dashboard), else use this site's own key. `problems` lists what did not match."},
     "test_run_in_progress": {"status": 409, "type": "invalid_request_error", "description": "The site already has a queued or running test run; wait for it (retrieveTestRun) or cancel it (cancelTestRun)."},
+    "owner_confirmation_required": {"status": 409, "type": "invalid_request_error", "description": "Round 9: the change is the account owner's decision (turning consent receipts on: the privacy policy must tell subscribers first). Nothing was changed. Show the human the link in `next_action`: they switch it on there, signed in to Checkbox. Turning receipts off and changing retention still work with an API key."},
     "legal_hold_active": {"status": 409, "type": "invalid_request_error", "description": "A legal hold is on for the account or the site: deleting data and shortening retention are refused until it is turned off (updateAccount / updateSite legal_hold)."},
     "idempotency_key_in_use": {"status": 409, "type": "idempotency_error", "description": "A request with this Idempotency-Key is still being processed; retry shortly."},
     "shopify_not_connected": {"status": 409, "type": "invalid_request_error", "description": "The site's Shopify store is not connected through the Checkbox Shopify app, so Checkbox cannot publish to the app block. Only the merchant can connect it: install the Checkbox app from the Shopify admin and click \"Connect to Checkbox\" (`next_action` has the exact step)."},

@@ -2,6 +2,8 @@
 // what the output means, what to do next). Every tool is a thin call (or two) to the public /v1 API, so scopes,
 // test/live isolation and validation are exactly the API's.
 import { nestedUnknownMessage, unknownArgumentsMessage, unknownKeysParams } from './unknown-args.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z, type ZodRawShape } from 'zod';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { planTodo, todoLine, type TodoTaskLike } from './todo.ts';
@@ -48,7 +50,7 @@ export interface ToolDef {
   input: ZodRawShape;
   /** Scopes the tool needs (all of them) to be listed. */
   scopes: ToolScope[];
-  /** Listed even without a key (setup). */
+  /** Listed without a key (setup and the stateless checks the API answers without a key). */
   public?: boolean;
   annotations: ToolAnnotations;
   /** Unknown fields reach run() instead of being dropped by the schema (round 12: setup tools warn about them). */
@@ -68,7 +70,9 @@ export class ToolError extends Error {
 }
 
 export function toolVisible(tool: ToolDef, key: KeyContext): boolean {
-  if (tool.public) return true;
+  // Batch 5: a public (keyless) check is listed without a key; with a key its scopes decide, as the API's do (a
+  // restricted key without checks:read would get 403). setup_checkbox stays listed for every key (it starts setup).
+  if (tool.public && (!key.authenticated || tool.name === 'setup_checkbox')) return true;
   if (!key.authenticated) return false;
   return tool.scopes.every((s) => keyAllows(key, s));
 }
@@ -77,7 +81,7 @@ export function toolVisible(tool: ToolDef, key: KeyContext): boolean {
 // Shared input pieces
 // ---------------------------------------------------------------------------------------------------------------------
 
-const siteId = z.string().max(100).describe('Site id (site_…). Optional when the account has exactly one site in this mode; list_sites shows them.');
+const siteId = z.string().max(100).describe('Site id (site_…); optional when the account has one site in this mode (list_sites).');
 const requiredSite = z.string().max(100).describe('Site id (site_…); list_sites shows them.');
 const jurisdictions = z
   .union([z.literal('all'), z.array(z.string().max(10)).max(60)])
@@ -96,7 +100,7 @@ export const noticeKind = (k: unknown) => (k === 'trial_reminder' ? 'trial_endin
 const intervalStr = z.string().max(20).describe('Billing interval: day, week, month or year.');
 
 const planTermsShape = {
-  merchant_name: z.string().max(200).optional().describe('Brand shown to subscribers, e.g. "Acme".'),
+  merchant_name: z.string().max(200).optional().describe('Brand name, e.g. "Acme".'),
   brand_name: z.string().max(200).optional().describe('Alias of merchant_name.'),
   plan_name: z.string().max(200).optional().describe('Plan / product name, e.g. "Pro".'),
   price: z.union([z.number().positive(), z.string().max(40)]).optional().describe('Recurring price, major units (19.99).'),
@@ -110,7 +114,7 @@ const planTermsShape = {
   intro_price: z.number().positive().optional().describe('Promo first-period price, major units ($8 → 8).'),
   intro_percent_off: z.number().gt(0).lt(100).optional().describe('Or the promo as % off (coupon percent_off).'),
   intro_periods: z.number().int().min(1).max(36).optional().describe('Billing periods the promo lasts (default 1).'),
-  cancel_url: z.string().max(2048).optional().describe('https URL where subscribers cancel online (used in generated text).'),
+  cancel_url: z.string().max(2048).optional().describe('https URL where subscribers cancel online.'),
   cancel_timing: z.enum(['period_end', 'immediately']).optional().describe('When a cancellation takes effect (default period_end).'),
 };
 /**
@@ -123,8 +127,8 @@ export function strictObject<T extends z.ZodRawShape>(shape: T, where: string, h
     .object(shape, unknownKeysParams((keys) => nestedUnknownMessage(where, keys, known, hints)))
     .strict();
 }
-const planTerms = strictObject(planTermsShape, 'terms');
-const merchantTerms = strictObject(planTermsShape, 'merchant');
+const planTerms = strictObject(planTermsShape, 'terms', { name: 'plan_name' });
+const merchantTerms = strictObject(planTermsShape, 'merchant', { name: 'merchant_name' });
 
 // Values above 30 are clamped to 30 instead of rejected (pilot: wait=60 was a raw -32602 validation error).
 const wait = z
@@ -295,7 +299,12 @@ interface CheckSummary {
   checks: Array<{ check_id: string; status: string; title: string; explanation?: string; fix?: string; requirements?: Array<{ citation: string }>; compliance_status?: string; compliance?: ComplianceWire }>;
   warnings?: Array<{ code: string; message: string }>;
   compliance?: { status: string; label: string; counts?: Record<string, number> };
+  /** Cancel flows: "static_html" when the verdict rests on HTML only (R9). */
+  basis?: string;
 }
+
+/** R9 (founder): a cancel flow that passes on HTML alone is never "Checks pass" in words (the API's STATIC_PASS_HEADLINE). */
+export const STATIC_PASS_HEADLINE = "No problems found in the screens sent. A static read can't prove the flow works; confirm with a scan or test run.";
 
 /**
  * One bullet per check that needs something from the human, in the user-facing labels (status.ts): FIX NEEDED with the
@@ -393,6 +402,7 @@ export function clipWords(v: unknown, n: number): unknown {
 
 const verdictHeadline = (what: string, r: CheckSummary) => {
   if (r.verdict === 'not_applicable') return `${what}: Not required for this plan.`;
+  if (r.verdict === 'pass' && r.basis === 'static_html') return `${what}: ${STATIC_PASS_HEADLINE}`;
   const label = r.compliance ? plainLabel(r.compliance.label) : statusLine(r.verdict);
   // One counting system per headline: the task-based status label only (the per-check counts stay in data.summary).
   // Pilot round 12: "Checks pass" next to verdict needs_review read as a contradiction; the headline names the verdict
@@ -400,6 +410,15 @@ const verdictHeadline = (what: string, r: CheckSummary) => {
   if (r.verdict !== 'pass' && /^Checks pass/.test(label)) {
     const open = r.checks.filter((c) => c.status === r.verdict).map((c) => c.check_id);
     return `${what}: ${label} (verdict ${r.verdict}${open.length ? `: ${open.slice(0, 4).join(', ')}` : ''}).`;
+  }
+  // Synthetic-agent round 5 (R5-N3): "Disclosure: 1 not checked yet" next to "Next: nothing left to do" read as a
+  // contradiction. When nothing needs a fix or a decision and only checks this input cannot decide are open, the
+  // headline says so and names them (Next says where they are checked).
+  const counts = r.compliance?.counts;
+  if (r.compliance?.status === 'incomplete' && counts && !counts.needs_fix && !counts.your_call && !counts.not_set_up) {
+    const ids = r.checks.filter((c) => c.compliance_status === 'not_checked').map((c) => c.check_id);
+    const rest = label.replace(/^\d+ not checked yet(?: · )?/, '');
+    return `${what}: nothing to fix in what was sent · not checked from this input: ${ids.length ? ids.slice(0, 3).join(', ') : `${counts.not_checked ?? 1} check(s)`} (see Next)${rest && rest !== label ? ` · ${rest}` : ''}.`;
   }
   return `${what}: ${label}.`;
 };
@@ -542,7 +561,7 @@ export function sitePlansNote(plans: unknown): string | null {
   if (!Array.isArray(plans)) return null;
   if (!plans.length) return 'Plans: none known yet. Pass plans[] ({ name, amount, currency, interval, trial_days, price_id }) with update_setup, or ask the human to connect Stripe.';
   const lines = (plans as SitePlanLite[]).slice(0, 6).map((p) => {
-    const every = (p.interval_count ?? 1) > 1 ? `every ${p.interval_count} ${p.interval}s` : `/${p.interval ?? '?'}`;
+    const every = (p.interval_count ?? 1) > 1 ? ` every ${p.interval_count} ${p.interval}s` : `/${p.interval ?? '?'}`;
     const trial = p.trial_days ? `, ${p.trial_days}-day trial` : ', no trial';
     const ids = p.stripe_price_ids?.length ? `, ${p.stripe_price_ids.slice(0, 3).join(' ')}` : '';
     return `${untrusted(p.name ?? 'plan', 80)} ${p.price ?? ''}${every}${trial}${ids}`;
@@ -742,12 +761,12 @@ const setupCheckbox: ToolDef = {
   name: 'setup_checkbox',
   title: 'Set up Checkbox for this project',
   description: [
-    'Start here when the user says "add Checkbox", "make my subscriptions compliant", or the project is not connected yet. Checkbox checks a subscription business against auto-renewal laws (federal law, 27 states, DC and NYC).',
+    'Start here when the user says "add Checkbox" or "check my subscriptions", or the project is not connected yet. Checkbox checks a subscription business against auto-renewal laws (federal law, 27 states, DC and NYC).',
     '',
     'Connected through the Checkbox connector (OAuth): the human already approved in the browser; there is NO key to ask for, paste or save. Call it with site_url (and what else you know): it registers the site and runs the first checks in the same call.',
     'Pass what you know from the codebase: site_url, checkout_url, terms/privacy/refund/cancellation URLs, billing_platform, plans, framework, project.layout_file. Checkbox fetches and checks the Terms itself.',
     '',
-    'Without OAuth or a key: it returns a link for the HUMAN to open and click Approve (free, no card). Show it in one line, then call again with the returned device_code (waits ~50 s; again while pending). The stdio server then saves the key to the git-ignored .env.local; the remote one returns it once: save it there, never commit it or ask for a pasted key.',
+    'Without OAuth or a key: it returns a link for the HUMAN to approve (free, no card). Show it in one line, then call again with the returned device_code (waits ~50 s; again while pending). The stdio server saves the key to a git-ignored env file; the remote one returns it once: save it there, never commit it or ask for a pasted key.',
     '',
     'After this: follow next_action (usually verify the domain and install the snippet, then get_setup_status with verify=true), then get_compliance_plan.',
   ].join('\n'),
@@ -780,7 +799,7 @@ const setupCheckbox: ToolDef = {
         await ctx.adoptKeys(res);
         notes.push('This MCP server now uses the new test-mode key for the rest of the session (more tools are now available).');
         if (saved?.ok) {
-          notes.push(`The secret key was saved to ${saved.file} in this project${saved.gitignored ? ' (git-ignored)' : ' (add it to .gitignore: this folder is not a git repository)'} and is not shown here: never print, copy or commit it. ${saved.note ?? ''}This server reads it from there on its next start.`.replace(/ +/g, ' '));
+          notes.push(`The secret key was saved to ${saved.file} in this project${saved.gitignored ? ' (git-ignored)' : ' (add it to .gitignore: this folder is not a git repository)'} and is not shown here: never print, copy or commit it. ${saved.note ? `${saved.note} ` : ''}This server reads it from there on its next start.`.replace(/ +/g, ' '));
         } else if (saved) {
           notes.push(`The key could not be saved in this project (${saved.error.slice(0, 160)}), and it is not shown here. This server uses it until it stops; for a lasting key, the human creates one in the Checkbox dashboard (Agent & API) and sets CHECKBOX_API_KEY in the MCP server config.`);
         } else {
@@ -1229,6 +1248,17 @@ interface PrecheckLite {
   checks?: Array<{ check_id: string; status: string; reason?: string; fix?: string }>;
 }
 
+/**
+ * Round 11 signed-in flow (N15: verify_task without an email, on a reminder whose copy was never sent, said "The copy is
+ * checked"). The note says the copy was checked only when one was (sent with this call, or an earlier passed copy the
+ * server carried: its next step says "passes the pre-check"). Pure.
+ */
+export function bccContinueNote(sentEmail: boolean, nextDescription: string | undefined): string {
+  return sentEmail || /passes the pre-check/.test(nextDescription ?? '')
+    ? 'The copy is checked; the task closes when the first real email arrives with the BCC. Add the BCC to your sending code and continue with the next task (no need to poll).'
+    : 'No email copy was checked (none was sent with this call, and no earlier copy passed): the task closes when the first real email arrives with the BCC. Add the BCC to your sending code; to check the copy now, call verify_task again with email { subject, text }. Continue with the next task (no need to poll).';
+}
+
 /** Audit: the pre-check's per-check results, one compact line each (agents only saw the overall verdict). */
 export function precheckLines(pre: PrecheckLite | null | undefined, max = 12): string[] {
   const checks = pre?.checks ?? [];
@@ -1308,7 +1338,7 @@ const verifyTask: ToolDef = {
     '- sign-up page tasks (verify.method page_fetch, or signup.* checks): html = the rendered page HTML (before or after deploy; ≤ ~900 KB). Without it Checkbox fetches the live page. Other page tasks (cancellation, account page) take no html: deploy, then verify without it.',
     '- Stripe tasks: stripe_checkout_session = exactly the object your code now passes to stripe.checkout.sessions.create.',
     '- email tasks: email = { subject, text and/or html } of the new template.',
-    'Result: verification status passed / needs_review / failed (with a diff of expected vs observed) / pending (waiting for the confirming scan). Waits up to `wait` seconds. Then follow next_action (usually get_compliance_plan). Status needs_review: nothing failed, but a check is still undecided; it is not done: follow next_action. "informational" checks are notes on Stripe\'s own layout: nothing to change.',
+    'Result: passed / needs_review / failed (expected vs observed) / pending (waiting for the confirming scan), after up to `wait` seconds; then follow next_action. Status needs_review: nothing failed but a check is undecided, so it is not done. "informational" checks are notes on Stripe\'s own layout: nothing to change.',
   ].join('\n'),
   input: {
     task: z.string().max(100).describe('Task id (task_…).'),
@@ -1321,12 +1351,13 @@ const verifyTask: ToolDef = {
         subject: z.string().max(1000),
         text: z.string().max(100_000).optional(),
         html: z.string().max(100_000).optional(),
+        days_before: z.number().min(0).max(400).optional().describe('Reminders: days before the event'),
       })
       .optional()
       .describe('Email tasks: the new template (passes when it matches one plan fully).'),
     plan: z.string().min(1).max(200).optional().describe('Email/Stripe tasks: only this plan (name).'),
     price_id: z.string().min(1).max(200).optional().describe('Email/Stripe tasks: only this plan (Price id).'),
-    recheck: z.boolean().optional().describe('Not needed: a done task is always re-checked now; one closed with nothing observed passing is not_checked.'),
+    recheck: z.boolean().optional().describe('Not needed: a done task is always re-checked now.'),
     wait,
   },
   scopes: ['compliance_plans:write'],
@@ -1351,7 +1382,10 @@ const verifyTask: ToolDef = {
           ? // Round 14 (pilot 13): Checkbox Notices sends this email; never "add the BCC".
             [v.next_action.description ?? 'Checkbox Notices sends this email: nothing to add to your code. Continue with the next task.']
           : v.next_action?.type === 'bcc_then_continue'
-          ? ['The copy is checked; the task closes when the first real email arrives with the BCC. Add the BCC to your sending code and continue with the next task (no need to poll).']
+          ? [bccContinueNote(!!body.email, v.next_action.description)]
+          : v.next_action?.type === 'apply_task' && v.status === 'pending'
+          ? // Round 14 signed-in flow (P1): a reminder whose copy or timing was not checked does not pass: send it.
+            [v.next_action.description ?? 'Send the email copy and days_before.']
           : v.status === 'needs_review'
           ? ['Nothing failed, but a check is still undecided: it is not done. Follow Next (it says what decides it).']
           : v.status === 'failed'
@@ -1359,7 +1393,8 @@ const verifyTask: ToolDef = {
           : v.status === 'not_checked'
             ? ['Not checked yet: Checkbox is missing evidence (see next_action), not a code problem. Do not change the code for this; provide what next_action asks for.']
             : v.status === 'pending_live_check'
-              ? ['Live check pending: the email content passes; Checkbox has not seen it sent for a real event yet. Nothing to change in the code: it completes on the first real send (or a proof run).']
+              ? // Round 13 signed-in flow: a reminder's live check never waits for "a proof run" (no test run runs a daily job).
+                [`Live check pending: the email content passes; Checkbox has not seen it sent for a real event yet. Nothing to change in the code: it completes on the first real send.${isReminderVerification(String(args.task), body.email, v.checked) ? ` ${DAILY_JOB_REMINDER_NOTE}` : ''}`]
               : v.status === 'pending'
               ? ['Waiting for a confirming observation; call get_verification later (or continue with other tasks).']
               : []),
@@ -1482,7 +1517,10 @@ const storeStripeTestKey: ToolDef = {
     // Round 47 (pilot 46 core-codex and one more tester: agents sent `key`): `key` is read as secret_key, as setup reads
     // `framework` (passthrough: the listed arguments stay the published ones; any other unknown argument is refused in
     // run). One of the two is required (checked in run, with the right name in the error).
-    secret_key: z.string().min(10).max(255).optional().describe('rk_test_… key (required). Stored encrypted; never returned.'),
+    secret_key: z.string().min(10).max(255).optional().describe('rk_test_… key (or secret_key_env). Stored encrypted.'),
+    // Round 9 signed-in flow (N10): the key stays out of the tool call: the local MCP server reads it from its own
+    // environment (or the project's .env.local / .env) and never echoes it.
+    secret_key_env: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,100}$/).optional().describe('Or the NAME of the env variable holding it (read here or from .env; never shown).'),
     confirm_account_mismatch: z.boolean().optional().describe('Human said yes'),
     type: z.enum(['stripe_test', 'stripe']).optional().describe('Optional: "stripe_test" (the REST body\'s type; "stripe" is accepted too). Always stored as a Stripe TEST key.'),
   },
@@ -1490,8 +1528,8 @@ const storeStripeTestKey: ToolDef = {
   annotations: { ...write(true, true), title: 'Store Stripe test key' },
   passthrough: true,
   async run(args, { api }) {
-    const unknown = Object.keys(args).filter((k) => !['site', 'secret_key', 'key', 'confirm_account_mismatch', 'type', 'verbose'].includes(k));
-    if (unknown.length) throw new ToolError(unknownArgumentsMessage('store_stripe_test_key', unknown, ['site', 'secret_key', 'confirm_account_mismatch', 'type']));
+    const unknown = Object.keys(args).filter((k) => !['site', 'secret_key', 'secret_key_env', 'key', 'confirm_account_mismatch', 'type', 'verbose'].includes(k));
+    if (unknown.length) throw new ToolError(unknownArgumentsMessage('store_stripe_test_key', unknown, ['site', 'secret_key', 'secret_key_env', 'confirm_account_mismatch', 'type']));
     const secret = storeKeySecret(args);
     const site = await resolveSite(api, args.site);
     const cred = await api.request<{ id: string; key_hint: string; verified: boolean; next_action?: NextAction }>('POST', `/v1/sites/${enc(site)}/test_credentials`, {
@@ -1506,21 +1544,50 @@ const storeStripeTestKey: ToolDef = {
 };
 
 /** Round 47: the key store_stripe_test_key stores: secret_key, or `key` (an alias agents guess). Throws when neither. */
-export function storeKeySecret(args: Record<string, unknown>): string {
+export function storeKeySecret(args: Record<string, unknown>, env: Record<string, string | undefined> = process.env, cwd: string = process.cwd()): string {
+  if (typeof args.secret_key_env === 'string' && args.secret_key_env) {
+    if (args.secret_key || args.key) throw new ToolError('Pass secret_key or secret_key_env, not both. Nothing was stored.', { type: 'fix_request', message: 'Call store_stripe_test_key again with secret_key_env only.' });
+    const value = envValue(args.secret_key_env, env, cwd);
+    if (!value) throw new ToolError(`${args.secret_key_env} is not set in this Checkbox MCP server's environment, nor in .env.local / .env in ${cwd}. Nothing was stored.`, { type: 'fix_request', message: 'Put the rk_test_ key in the project\'s .env (git-ignored) under that name, or pass the right variable name. Never ask the human to paste a key into the chat.' });
+    // The value never reaches a message: only its kind is named when it is not a TEST restricted key.
+    if (!/^rk_test_/.test(value)) throw new ToolError(`${args.secret_key_env} does not hold a Stripe TEST restricted key (rk_test_…)${/^sk_/.test(value) ? ': it holds a secret key (sk_…)' : /^rk_live_/.test(value) ? ': it holds a LIVE restricted key' : ''}. Nothing was stored.`, { type: 'fix_request', message: 'Create a restricted TEST key (rk_test_…) with the test-run permissions, put it in the project\'s env, and pass that variable\'s name.' });
+    return value;
+  }
   const a = typeof args.secret_key === 'string' ? args.secret_key.trim() : '';
   const b = typeof args.key === 'string' ? args.key.trim() : '';
   if (a && b && a !== b) throw new ToolError('Pass the key once: secret_key and key differ. Nothing was stored.', { type: 'fix_request', message: 'Call store_stripe_test_key again with secret_key only.' });
   const secret = a || b;
-  if (!secret) throw new ToolError('secret_key is required: the Stripe TEST restricted key (rk_test_…) from the project\'s env. Nothing was stored.', { type: 'fix_request', message: 'Call store_stripe_test_key with secret_key: "rk_test_…". Never ask the human to paste a key into the chat.' });
+  if (!secret) throw new ToolError('secret_key (or secret_key_env) is required: the Stripe TEST restricted key (rk_test_…) from the project\'s env. Nothing was stored.', { type: 'fix_request', message: 'Call store_stripe_test_key with secret_key_env: "<the env variable that holds the rk_test_ key>" (or secret_key: "rk_test_…"). Never ask the human to paste a key into the chat.' });
   return secret;
+}
+
+/** Round 9: a variable from the environment, else from the project's .env.local, then .env (never logged). */
+export function envValue(name: string, env: Record<string, string | undefined>, cwd: string): string | null {
+  const direct = env[name]?.trim();
+  if (direct) return direct;
+  for (const file of ['.env.local', '.env']) {
+    let text: string;
+    try {
+      text = readFileSync(join(cwd, file), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const m of text.matchAll(/^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(?:"([^"\r\n]*)"|'([^'\r\n]*)'|([^\s#]*))/gm)) {
+      if (m[1] === name) {
+        const v = (m[2] ?? m[3] ?? m[4] ?? '').trim();
+        if (v) return v;
+      }
+    }
+  }
+  return null;
 }
 
 const startTestRun: ToolDef = {
   name: 'start_test_run',
   title: 'Run a synthetic test subscription (test mode)',
   description: [
-    'Observes the WHOLE subscription lifecycle in Stripe TEST mode: a test customer (card 4242…, a Checkbox inbox) subscribes; Checkbox waits for the acknowledgment, fast-forwards a test clock through each notice window (collecting reminders), cancels online and waits for the confirmation. Nothing is charged.',
-    'Needs the site\'s Stripe TEST restricted key (rk_test_…): store it with store_stripe_test_key; never ask the human to paste a key. Non-Stripe sites: type "generic". When the compliance plan asks for a run and the key is stored, Checkbox starts it automatically (test mode); this tool then returns that run.',
+    'Observes the WHOLE subscription lifecycle in Stripe TEST mode: a test customer subscribes; Checkbox waits for the acknowledgment, fast-forwards a test clock through each notice window (collecting reminders), cancels online and waits for the confirmation. Nothing is charged.',
+    'Needs the site\'s Stripe TEST restricted key (rk_test_…): store it with store_stripe_test_key; never ask the human to paste a key. Non-Stripe sites: type "generic". When the plan asks for a run and the key is stored, Checkbox starts it itself; this tool returns that run.',
     'Takes 1-2 minutes (real_checkout: a few): poll get_test_run with wait: 45. Each step reports observations, checks and fixes; apply them and run again.',
     'mode "real_checkout" is the PROOF run: the shopper buys through the merchant\'s own checkout on its test deployment (stripe.checkout_url or stripe.payment_link), so the merchant\'s webhook handlers and email code fire; give stripe.test_account + stripe.cancel_url when customers cancel in the app. Several plan buttons: pass plan, or stripe.pre_checkout_steps [{action:"click",text:"<button>"}]. A step is "passed" only with evidence; "warning" means needs review.',
     'Cancel: stripe.cancel_via "stripe_portal" (default) or "merchant_flow" (cancel_url + cancel_steps; behind a login, test_account { login_url, email, password }).',
@@ -1655,6 +1722,21 @@ const getTestRun: ToolDef = {
 // Preflight checks (stateless; no site needed)
 // ---------------------------------------------------------------------------------------------------------------------
 
+/**
+ * Batch 5: the stateless checks work without a key (the API's keyless checks), but site, plan and a page url read
+ * account data or fetch pages, so a keyless server refuses them here with what to send instead.
+ */
+export function keylessParamRefusal(tool: string, args: Record<string, unknown>, key: Pick<KeyContext, 'authenticated'>, params: readonly string[]): void {
+  if (key.authenticated) return;
+  const used = params.filter((p) => args[p] !== undefined && args[p] !== null && args[p] !== '');
+  if (!used.length) return;
+  const instead = used.includes('url') ? 'send html (the rendered page) instead of url' : `send the plan itself instead (${tool === 'check_stripe_checkout_session' ? 'merchant: { price, interval, trial_days, merchant_name, cancel_url }' : 'terms: { price, interval, trial_days, merchant_name, cancel_url }'})`;
+  throw new ToolError(
+    `${tool} works without an API key, but not with ${used.map((p) => `\`${p}\``).join(' or ')}: ${used.includes('url') ? 'fetching a page' : "a site's plans"} needs a key. Without one, ${instead}. Or call setup_checkbox first (free; the human approves one link).`,
+    { type: 'call_tool', message: `Call ${tool} again without ${used.join(' / ')}, or call setup_checkbox to get a key.`, mcp_tool: tool },
+  );
+}
+
 const checkDisclosure: ToolDef = {
   name: 'check_disclosure',
   title: 'Check checkout disclosure text',
@@ -1701,8 +1783,11 @@ const checkDisclosure: ToolDef = {
     as_of: asOf.optional(),
   },
   scopes: ['checks:read'],
+  // Batch 5: works without a key (terms, not site), like the API's keyless checks.
+  public: true,
   annotations: { ...ro, title: 'Check disclosure' },
-  async run(args, { api }) {
+  async run(args, { api, key }) {
+    keylessParamRefusal('check_disclosure', args, key, ['site', 'plan']);
     const r = await api.request<CheckSummary & { replacement?: { verified?: boolean; remaining_checks?: string[] } }>('POST', '/v1/checks/disclosure', { body: args });
     const covered = r.replacement?.verified ? { by: 'replacement (disclosure_text above the button + consent_label, or paste replacement.jsx in React / replacement.html elsewhere)', except: r.replacement.remaining_checks ?? [] } : undefined;
     return { headline: verdictHeadline('Disclosure', r), notes: checkNotes(r, 8, covered), data: withoutUnneededFix(slimCheckResult(r as unknown as Record<string, unknown>)) };
@@ -1726,8 +1811,10 @@ const checkStripeCheckoutSession: ToolDef = {
     as_of: asOf.optional(),
   },
   scopes: ['checks:read'],
+  public: true,
   annotations: { ...ro, title: 'Check Stripe Checkout Session' },
-  async run(args, { api }) {
+  async run(args, { api, key }) {
+    keylessParamRefusal('check_stripe_checkout_session', args, key, ['site', 'plan']);
     const r = await api.request<CheckSummary & { correction: { patch: unknown[]; corrected_params: unknown; verification?: { passes?: boolean; note?: string } } }>(
       'POST',
       '/v1/checks/stripe_checkout_session',
@@ -1747,9 +1834,9 @@ const checkEmail: ToolDef = {
   name: 'check_email',
   title: 'Check a subscription lifecycle email',
   description: [
-    'Checks an acknowledgment, trial reminder, renewal reminder, price-change, annual-terms or cancellation-confirmation email against the laws that require it, and returns a verified template that passes (subject, text, html with merge tags) plus required_by (the laws that make it mandatory for this plan).',
-    'Example: {"kind":"trial_reminder","subject":"Your trial ends soon","text":"…","terms":{"price":19.99,"interval":"month","trial_days":14,"cancel_url":"https://acme.example/account/cancel","merchant_name":"Acme"}}.',
-    'For WHEN each email must be sent, use get_notice_schedule.',
+    'Checks a lifecycle email (acknowledgment, trial / renewal reminder, price change, annual terms, cancellation confirmation) against the laws that require it; returns a passing template (subject, text, html with merge tags) and required_by (the laws requiring it for this plan).',
+    'Example: {"kind":"trial_reminder","subject":"Your trial ends soon","text":"…","terms":{"price":19.99,"interval":"month","trial_days":14,"cancel_url":"https://acme.example/cancel","merchant_name":"Acme"}}.',
+    'WHEN to send each: get_notice_schedule.',
   ].join('\n'),
   input: {
     kind: emailKind.describe('Which email (trial_reminder = trial_ending).'),
@@ -1773,8 +1860,10 @@ const checkEmail: ToolDef = {
     as_of: asOf.optional(),
   },
   scopes: ['checks:read'],
+  public: true,
   annotations: { ...ro, title: 'Check email' },
-  async run(args, { api }) {
+  async run(args, { api, key }) {
+    keylessParamRefusal('check_email', args, key, ['site', 'plan']);
     const r = await api.request<CheckSummary & { plan?: string; required_by?: string[]; template?: { verified?: boolean; remaining_checks?: string[]; placeholders?: string[] } }>('POST', '/v1/checks/email', { body: { ...args, kind: checkKind(args.kind) } });
     // Round 32 (pilot 31): a template with values left to fill ({{support_contact}}, {{cancel_url}}) passes once they are filled.
     const toFill = r.template?.placeholders ?? [];
@@ -1786,34 +1875,58 @@ const checkEmail: ToolDef = {
 
 const checkPageHtml: ToolDef = {
   name: 'check_page_html',
-  title: 'Check a checkout / pricing page (HTML or URL)',
+  title: 'Check a checkout, pricing or cancel-flow page (HTML or URL)',
   description: [
-    'Checks a whole checkout or pricing page: finds the purchase button, the renewal disclosure, consent checkboxes and terms/cancel links, and evaluates them. Send html = the RENDERED page (after JavaScript; for React/Next pages, render it or paste the server output) — this is how to check a page before deploying.',
-    'Or send url to fetch a public page (live keys; test keys: your registered site\'s origin).',
-    'Static HTML cannot measure styling, so placement/styling passes come back as needs_review until a scan confirms; failures are real. When it fails, replacement holds verified drop-in markup.',
+    'Checks a page before deploying. Checkout / pricing (default): purchase button, renewal disclosure, consent checkboxes, terms/cancel links. Cancel flow / save offer: page_kind account + steps (every screen, in order).',
+    'Send the RENDERED HTML (after JavaScript). Or url: a public page (live keys; test keys: your site\'s origin).',
+    'Static HTML cannot measure styling: placement/styling passes are needs_review until a scan; failures are real. On a fail, replacement / replacement_flow holds verified markup.',
   ].join('\n'),
   input: {
     html: z.string().max(1_000_000).optional().describe('Rendered checkout page HTML. Give html or url.'),
     url: z.string().max(2048).optional().describe('Public page URL to fetch instead.'),
-    page_kind: z.enum(['checkout', 'pricing']).optional().describe('Default checkout.'),
+    page_kind: z.enum(['checkout', 'pricing', 'cancel', 'account']).optional().describe('Default checkout.'),
+    // Synthetic-agent round 5 (R5-N1): the API's { html, label?, url? } objects are accepted too, not only strings.
+    steps: z.array(z.union([z.string().max(1_000_000), z.object({ html: z.string().max(1_000_000), label: z.string().max(80).optional(), url: z.string().max(2048).optional() }).strict()])).max(10).optional().describe('Cancel flow: each screen in order (HTML, or {html, label, url} as in the API).'),
     terms: planTerms.optional().describe('The plan sold on the page. merchant_name / cancel_url alone are fine (no price compared).'),
-    plans: z.array(strictObject(planTermsShape, 'plans[]')).max(20).optional().describe('Multi-plan pricing page: EVERY plan it sells (price, interval, trial_days each). Each plan card is judged against its own plan; plan_replacements gives each plan its own markup for its own button.'),
+    // Round 5 (R5-N1): plans[].name, the API's alias of plan_name (it said "did you mean merchant_name").
+    plans: z.array(strictObject({ ...planTermsShape, name: z.string().max(200).optional().describe('Or plan_name.') }, 'plans[]')).max(20).optional().describe('Multi-plan pricing page: EVERY plan it sells. Each card is judged against its own plan (plan_replacements: markup per plan).'),
     checkout_type: z.enum(['own_page', 'stripe_checkout', 'payment_link']).optional().describe('Where shoppers pay (default: inferred).'),
     site: z.string().max(100).optional().describe("Your site_…: judge it as verify_task does (the site's Stripe-checked plans)."),
     jurisdictions: jurisdictions.optional(),
     as_of: asOf.optional(),
   },
   scopes: ['checks:read'],
+  // Batch 5: html works without a key; url and site need one.
+  public: true,
   annotations: { ...roOpen, title: 'Check page' },
-  async run(args, { api }) {
-    if (!args.html && !args.url) throw new ToolError('Pass html (the rendered page) or url.');
-    const r = await api.request<CheckSummary & { extraction?: { purchase_buttons?: string[] }; replacement?: { consent_on?: string; note?: string } }>('POST', '/v1/checks/page', { body: args });
+  async run(args, { api, key }) {
+    keylessParamRefusal('check_page_html', args, key, ['url', 'site']);
+    const steps = args.steps as Array<string | { html: string; label?: string; url?: string }> | undefined;
+    if (!args.html && !args.url && !steps?.length) throw new ToolError('Pass html (the rendered page) or url; for a cancel flow, page_kind "account" and steps.');
+    // Cancel flow screens go to the API as { html, label?, url? } objects (page_kind cancel / account; the API refuses steps otherwise).
+    const body = steps ? { ...args, steps: steps.map((st) => (typeof st === 'string' ? { html: st } : st)) } : args;
+    const r = await api.request<CheckSummary & { page_kind?: string; extraction?: { purchase_buttons?: string[]; steps?: Array<{ step: number; role: string; cancel_controls?: string[]; not_cancel_controls?: Array<{ text: string; why: string }> }> }; replacement?: { consent_on?: string; note?: string }; replacement_flow?: { verified: boolean; steps?: Array<{ label: string }> } }>('POST', '/v1/checks/page', { body });
     const notes = checkNotes(r);
+    if (r.page_kind === 'cancel' || r.page_kind === 'account') {
+      const read = (r.extraction?.steps ?? []).map((st) => `${st.step} ${st.role.replace(/_/g, ' ')}${st.cancel_controls?.length ? ` (cancel: ${untrusted(st.cancel_controls[0], 40)})` : st.not_cancel_controls?.length ? ` (not a cancel option: ${untrusted(st.not_cancel_controls[0]!.text, 40)}, ${st.not_cancel_controls[0]!.why.split(':')[0]})` : ''}`);
+      if (read.length) notes.unshift(`Screens read: ${read.join(' → ')}.`);
+      if (r.replacement_flow && r.verdict !== 'pass') notes.push(`replacement_flow: screens ${r.replacement_flow.verified ? 'this check passes' : 'to start from (not fully verified)'} (${(r.replacement_flow.steps ?? []).map((st) => st.label.replace(/ \(shown after "Yes"\)$/, '')).join(', ')}).`);
+      return { headline: verdictHeadline('Cancel flow', r), notes, data: withoutUnneededFix(slimCheckResult(r as unknown as Record<string, unknown>)) };
+    }
     // Round 17 (python-flask): on a Payment Link / Stripe Checkout page, replacement.html is the terms only.
     if (r.replacement?.consent_on && r.replacement.note && r.verdict !== 'pass') notes.push(`Replacement: ${r.replacement.note}`);
     if (r.extraction?.purchase_buttons) {
       const b = r.extraction.purchase_buttons;
       notes.unshift(b.length ? `Purchase buttons found: ${b.length} (first: ${untrusted(b[0], 60)}; texts in extraction.purchase_buttons).` : 'Purchase buttons found: none (send the rendered HTML).');
+    }
+    // Round 7 (R7-N2): a page that looks like a cancel page was judged as a checkout; its checkout verdicts mean nothing.
+    if (r.warnings?.some((w) => w.code === 'looks_like_cancel_page')) {
+      return {
+        headline: 'Page: looks like an account or cancellation page, not a checkout: re-run it as a cancel flow (page_kind "account" with every screen in steps). The checkout checks below are not meaningful for it.',
+        // R8: the checkout bullets ("FIX NEEDED … Add one line under the price") do not apply to a cancel page.
+        notes: notes.filter((n) => /^(?:Purchase buttons found|Warning )/.test(n)),
+        data: slimCheckResult(r as unknown as Record<string, unknown>),
+      };
     }
     return { headline: verdictHeadline('Page', r), notes, data: withoutUnneededFix(slimCheckResult(r as unknown as Record<string, unknown>)) };
   },
@@ -1858,8 +1971,11 @@ export function noticeScheduleLine(n: ScheduledNotice): string {
   if (n.days_before === 0 || anchor === undefined || n.window_opens_at === undefined || n.window_closes_at === undefined) {
     return `${n.send_date}: ${n.kind} — ${n.days_before === 0 ? `at ${event} (same day)` : `${n.days_before} days before ${event}`} (${n.jurisdictions.join(', ')})${noticeFlags(n)}`;
   }
-  const most = Math.round((anchor - n.window_opens_at) / DAY_S);
-  const least = Math.round((anchor - n.window_closes_at) / DAY_S);
+  // R8: the window is measured from the anchor's exact time (closes N whole days before it), while anchor_date is only
+  // its day: a 20:00 anchor read from midnight said "exactly 29 days" for a 30-day rule. Recover the whole days.
+  const x = (anchor - n.window_closes_at) / DAY_S;
+  const least = Math.ceil(x - 1e-6);
+  const most = Math.round((anchor - n.window_opens_at) / DAY_S + (least - x));
   const window = least >= 0 && most >= least ? `; allowed ${least === most ? `exactly ${least}` : `${least}–${most}`} days before` : '';
   return `${n.send_date}: ${n.kind} — ${n.days_before} days before ${event} (${n.anchor_date})${window} (${n.jurisdictions.join(', ')})${noticeFlags(n)}`;
 }
@@ -1917,7 +2033,8 @@ const getNoticeSchedule: ToolDef = {
   // Founder decision (2026-12-02): the schedule is a stateless calculation, so it works with no key (terms, not site).
   public: true,
   annotations: { ...ro, title: 'Notice schedule' },
-  async run(args, { api }) {
+  async run(args, { api, key }) {
+    keylessParamRefusal('get_notice_schedule', args, key, ['site', 'plan']);
     const r = await api.request<{
       notices: ScheduledNotice[];
       not_required?: Array<{ kind: string; reason: string }>;
@@ -1942,7 +2059,7 @@ const getNoticeSchedule: ToolDef = {
     return {
       // Polish round: one email per kind, named like the compliance plan's email tasks (the per-send dates follow).
       headline: kinds.length
-        ? `${kinds.length} required email${kinds.length === 1 ? '' : 's'} for ${r.plan ? `plan ${untrusted(r.plan, 60)}` : 'this plan'}: ${kinds.map((k) => NOTICE_KIND_TASKS[k] ? `${NOTICE_KIND_TASKS[k]!.name} (plan task ${NOTICE_KIND_TASKS[k]!.task})` : k).join(', ')}; ${r.notices.length} send${r.notices.length === 1 ? '' : 's'} in the period below.`
+        ? `${kinds.length} required email${kinds.length === 1 ? '' : 's'} for ${r.plan ? `plan ${untrusted(r.plan, 60)}` : 'this plan'}: ${kinds.map((k) => NOTICE_KIND_TASKS[k] ? `${NOTICE_KIND_TASKS[k]!.name}${key.authenticated ? ` (plan task ${NOTICE_KIND_TASKS[k]!.task})` : ''}` : k).join(', ')}; ${r.notices.length} send${r.notices.length === 1 ? '' : 's'} in the period below.`
         : 'No required notices for this plan under these jurisdictions.',
       notes: [
         ...noticeScheduleLines(r.notices),
@@ -1955,7 +2072,7 @@ const getNoticeSchedule: ToolDef = {
         ...(r.not_required ?? []).map((n) => `Not required: ${n.kind} — ${n.reason}`),
         ...(r.warnings ?? []).filter((w) => typeof w?.message === 'string').slice(0, 3).map((w) => w.message),
         ...(r.comparison
-          ? [r.comparison.message ? `Minimum per state: ${r.comparison.message} Baseline: ${r.comparison.baseline_description ?? 'one reminder before every charge'}` : `Minimum per state (${r.state ?? 'this state'}): ${r.comparison.minimum_per_state} reminder email(s); ${r.comparison.fewer} fewer.`]
+          ? [r.comparison.message ? `Minimum per state: ${/Baseline:/.test(r.comparison.message) ? '' : `Baseline: ${r.comparison.baseline_description ?? 'one reminder before every charge'} `}${r.comparison.message}` : `Minimum per state (${r.state ?? 'this state'}), against one reminder before every charge (a store sending fewer today saves less): ${r.comparison.minimum_per_state} reminder email(s), ${r.comparison.fewer} fewer.`]
           : []),
         ...(r.by_state?.length ? [`By state (reminder emails each state requires; the acknowledgment and charge receipts not counted): ${r.by_state.map((b) => `${b.jurisdiction} ${b.reminders ?? b.notices}`).join(', ')}.`] : []),
       ],
@@ -2008,7 +2125,7 @@ const suggestImprovements: ToolDef = {
     'OPTIONAL, after the checks pass: ways to make the checkout, Stripe Checkout, emails and cancellation flow convert or retain better WITHOUT breaking automatic-renewal laws; every after-example passed Checkbox\'s checks for the merchant\'s states.',
     'Each gives apply.where + apply.content (exact copy, Stripe JSON patch or flow change), preconditions (never apply one whose precondition is false) and guardrails with requirement ids. Never invent figures or add urgency, pre-checked boxes or obstacles.',
     'With a site id: from what Checkbox observed. Or send your copy: terms + any of disclosure, page_html, stripe_checkout_session_params, emails, cancellation_flow (as in the check_* tools).',
-    'Failing surfaces are held (fix them first). Never blocking, never counted toward compliance. After applying one, re-run the check in verification.operation_id.',
+    'Failing surfaces are held (fix them first). Never blocking. After applying one, re-run the check in verification.operation_id.',
   ].join('\n'),
   input: {
     site: siteId.optional(),
@@ -2240,6 +2357,80 @@ export function shopifyLines(sh: SiteShopifyLite | null | undefined, site: strin
   return ['Shopify: the store is not connected. Only the merchant can connect it. The Checkbox app is not in the Shopify App Store yet, so the merchant connects the store with a read-only access token (Site → Integrations → Shopify) and pastes the verified terms from the plan\'s sign-up task into the theme; publish_shopify_terms works only for a store linked through the app.'];
 }
 
+/**
+ * Round 11 signed-in flow (N12 leftover: get_site_status still said "a proof run" for reminders a daily job sends). The
+ * one daily-job message, word for word as the rules package's DAILY_JOB_REMINDER_NOTE (the MCP package is published on its
+ * own, so it keeps a copy; a test in apps/api keeps the two equal).
+ */
+export const DAILY_JOB_REMINDER_NOTE =
+  "If a daily job sends this reminder, there is nothing to do now: no test run can run your scheduler (test-run subscribers are never listed by list_due_notices, so it is empty in test mode), so it waits for its first live send; the job sends what list_due_notices returns and calls mark_notice_sent after each send (or BCCs Checkbox). Only if your Stripe webhook sends it (customer.subscription.trial_will_end / invoice.upcoming) and nothing arrived, fix that handler.";
+
+/** Round 13 signed-in flow: whether a verification is of a trial / renewal reminder (the email kind, or what it checked). Pure. */
+export function isReminderVerification(_task: string, email: unknown, checked: string | undefined): boolean {
+  const kind = email && typeof email === 'object' ? String((email as { kind?: unknown }).kind ?? '') : '';
+  return /trial_ending|renewal|reminder/i.test(kind) || /\breminder\b/i.test(checked ?? '');
+}
+
+/** How the pending live checks complete, in site status: the daily-job message for reminders, never "a proof run". Pure. */
+export function liveHowLine(waiting: ReadonlyArray<{ what: string }>): string {
+  const reminders = waiting.some((p) => /\breminder\b/i.test(p.what));
+  return reminders ? `Reminders: ${DAILY_JOB_REMINDER_NOTE} get_compliance_plan says how each other one completes (BCC real sends, a test run).` : 'get_compliance_plan says how each one completes (BCC real sends, a test run, a test account).';
+}
+
+/**
+ * Round 9 signed-in flow (N7: get_site_status said "1 change to finish" and "Nothing needs a code change now" in one
+ * answer, and listed evaluation blockers the plan had closed). The next step of a site's status, from ONE source: the
+ * compliance plan (its label, to-do list, open tasks and next step). Three categories, named the same everywhere:
+ * blocking fixes (to-do items to change), founder actions (decisions for the human) and waiting on live evidence
+ * (pending live checks that complete on their own). Evaluation blockers are named only when no plan could be read.
+ * Pure, exported for tests.
+ */
+export function siteStatusNext(i: {
+  label: string | null;
+  rollStatus: string | null;
+  todo: ReadonlyArray<{ id: string; title: string; status: string }>;
+  pendingLive: ReadonlyArray<{ what: string }>;
+  planKnown: boolean;
+  planOpen?: ReadonlyArray<{ id: string; title: string; status: string }>;
+  planNext?: { type?: string; description?: string } | null;
+  blocking?: readonly string[];
+  seriousReview?: number;
+}): { type: string; message: string; operation_id?: string } {
+  const label = plainLabel(i.label ?? (i.rollStatus === 'compliant' ? 'Checks pass' : 'Not checked yet'));
+  const fixes = i.todo.filter((t) => t.status === 'needs_fix' || t.status === 'not_set_up' || t.status === 'not_checked');
+  const founder = i.todo.filter((t) => t.status === 'your_call');
+  const waiting = i.pendingLive;
+  const live = waiting.length ? `Waiting on live evidence: ${waiting.length} live check(s) complete on their own (${waiting.slice(0, 3).map((p) => p.what).join('; ')}).` : '';
+  if (fixes.length || (i.rollStatus === 'needs_fix' && i.todo.length)) {
+    const first = fixes[0] ?? i.todo[0]!;
+    return { type: 'fix', message: `${label}. Blocking fixes: ${fixes.length || i.todo.length} (start with ${first.id}: ${first.title}); get_compliance_plan / get_task give the exact change.${founder.length ? ` Founder actions: ${founder.length} decision(s) for the human.` : ''}${live ? ` ${live}` : ''}`, operation_id: 'retrieveCompliancePlan' };
+  }
+  if (founder.length || i.rollStatus === 'your_call') {
+    return { type: 'review', message: `${label}. No blocking fixes. Founder actions: ${founder.length || 'some'} item(s) need a decision from the human: call get_compliance_plan for the questions (each has a recommended answer).${live ? ` ${live}` : ''}`, operation_id: 'retrieveCompliancePlan' };
+  }
+  // The plan counts open work the to-do list does not (a change it is still finishing): its own next step says what.
+  const open = i.planOpen ?? [];
+  if (i.planKnown && i.rollStatus !== 'compliant' && (open.length || /to finish|fix/i.test(label))) {
+    const next = i.planNext?.description ? ` Next: ${i.planNext.description.length > 300 ? `${i.planNext.description.slice(0, 297)}...` : i.planNext.description}` : '';
+    return { type: 'follow_plan', message: `${label}. ${open.length ? `${open.length} open task(s) on the plan (${open.slice(0, 3).map((t) => t.title).join('; ')}).` : 'The plan is still finishing a change.'}${next}${live ? ` ${live}` : ''} Call get_compliance_plan.`, operation_id: 'retrieveCompliancePlan' };
+  }
+  if (i.rollStatus === 'compliant' || (i.planKnown && !open.length)) {
+    if (waiting.length) return { type: 'complete_live_checks', message: `${label}: no blocking fixes, no founder actions. ${live} ${liveHowLine(waiting)}`, operation_id: 'retrieveCompliancePlan' };
+    if (i.rollStatus === 'compliant') return { type: 'none', message: `${label}: every check that applies passes; nothing left to do. Keep monitoring on.` };
+  }
+  // No plan could be read: the evaluation's own blockers (never a "passing" claim while one remains).
+  const blocking = i.planKnown ? [] : (i.blocking ?? []);
+  const review = i.seriousReview ?? 0;
+  if (blocking.length || waiting.length || review || i.todo.length) {
+    return {
+      type: 'complete_live_checks',
+      message: `${label}: ${[i.todo.length ? `${i.todo.length} task(s) on the plan (${i.todo.slice(0, 3).map((t) => t.title).join('; ')})` : '', blocking.length ? `blocking check(s) ${blocking.slice(0, 4).join(', ')}` : '', waiting.length ? `${waiting.length} live check(s) pending` : '', review && !i.todo.length ? `${review} check(s) to review` : ''].filter(Boolean).join(', ')}. ${liveHowLine(waiting)}`,
+      operation_id: 'retrieveCompliancePlan',
+    };
+  }
+  return { type: 'none', message: 'Every check that applies has passed; nothing left to do. Keep monitoring on.' };
+}
+
 const getSiteStatus: ToolDef = {
   name: 'get_site_status',
   title: 'Get a site\'s compliance status',
@@ -2284,40 +2475,17 @@ const getSiteStatus: ToolDef = {
       notes,
       data: { site: site.compliance ? { ...site, compliance: complianceLite } : site, evaluation: evaluated ? evalLite : null, todo },
       next: evaluated
-        ? todo.length && (rollStatus === 'needs_fix' || todo.some((t) => t.status === 'needs_fix' || t.status === 'not_set_up'))
-          ? { type: 'fix', message: `Start with the first task (${todo[0]!.id}: ${todo[0]!.title}); get_compliance_plan / get_task give the exact change.`, operation_id: 'retrieveCompliancePlan' }
-          : rollStatus === 'needs_fix'
-            ? { type: 'fix', message: 'Call get_compliance_plan for the ordered changes.', operation_id: 'retrieveCompliancePlan' }
-            : rollStatus === 'your_call' || todo.some((t) => t.status === 'your_call')
-              ? { type: 'review', message: 'Some items need a decision from the human: call get_compliance_plan for the questions (each has a recommended answer).', operation_id: 'retrieveCompliancePlan' }
-              : rollStatus === 'compliant' && !todo.length
-                ? // Round 15 (pilot 14, change-guard: "Checks pass · 3 live checks pending" next to "the site is not shown
-                  // as passing yet"): one status, one sentence. When the roll-up says Checks pass, next_action says the
-                  // same; the live checks are named as what completes it, never as a reason it does not pass.
-                  pendingLive.length
-                    ? {
-                        type: 'complete_live_checks',
-                        message: `${plainLabel(label ?? 'Checks pass')}: nothing needs a code change. ${pendingLive.length} live check(s) complete on their own (${pendingLive
-                          .slice(0, 3)
-                          .map((p) => p.what)
-                          .join('; ')}); get_compliance_plan says how each one completes (a proof run, BCC real sends, a test account).`,
-                        operation_id: 'retrieveCompliancePlan',
-                      }
-                    : { type: 'none', message: `${plainLabel(label ?? 'Checks pass')}: every check that applies passes; nothing left to do. Keep monitoring on.` }
-              : blocking.length || pendingLive.length || seriousReview.length || todo.length
-                ? // Normal round 4 (nextjs): "nothing left to do — Compliant" next to 2 blocking checks. Never call a site
-                  // compliant while a blocking check, a pending live check or an open plan task remains.
-                  {
-                    type: 'complete_live_checks',
-                    message: `Nothing needs a code change now, but the site is not shown as passing yet (${plainLabel(label ?? 'Not checked yet')}): ${[
-                      todo.length ? `${todo.length} task(s) on the plan (${todo.slice(0, 3).map((t) => t.title).join('; ')})` : '',
-                      blocking.length ? `blocking check(s) ${blocking.slice(0, 4).join(', ')}` : '',
-                      pendingLive.length ? `${pendingLive.length} live check(s) pending` : '',
-                      seriousReview.length && !todo.length ? `${seriousReview.length} check(s) to review` : '',
-                    ].filter(Boolean).join(', ')}. Call get_compliance_plan for how each one completes (a proof run, BCC real sends, a test account).`,
-                    operation_id: 'retrieveCompliancePlan',
-                  }
-                : { type: 'none', message: 'Every check that applies has passed; nothing left to do. Keep monitoring on.' }
+        ? siteStatusNext({
+            label: label ?? null,
+            rollStatus: rollStatus ?? null,
+            todo,
+            pendingLive,
+            planKnown: 'tasks' in plan,
+            planOpen: 'tasks' in plan && Array.isArray(plan.tasks) ? (plan.tasks as Array<{ id: string; title: string; status: string; tier?: string }>).filter((t) => (t.tier ?? 'required') === 'required' && (t.status === 'open' || t.status === 'in_progress' || t.status === 'verifying')) : [],
+            planNext: 'tasks' in plan ? ((plan as { next_action?: { type?: string; description?: string } }).next_action ?? null) : null,
+            blocking,
+            seriousReview: seriousReview.length,
+          })
         : { type: 'run_first_check', message: 'Call verify_site (or run_scan) for the first verdict.', operation_id: 'verifySite' },
     };
   },
@@ -2466,7 +2634,7 @@ const runScan: ToolDef = {
     return {
       headline: `Scan ${scan.id} ${scan.status} for ${site}.`,
       data: scan,
-      next: { type: 'wait', message: `Call get_scan with scan "${scan.id}" in about a minute.`, operation_id: 'retrieveScan' },
+      next: { type: 'wait', message: `Call get_scan with scan "${scan.id}" and wait: 45 (it answers as soon as the scan finishes).`, operation_id: 'retrieveScan' },
     };
   },
 };
@@ -2475,11 +2643,22 @@ const getScan: ToolDef = {
   name: 'get_scan',
   title: 'Get a scan',
   description: 'A scan\'s status (queued → running → completed | failed), warnings, and once completed the evaluation it produced (the site status and to-do list update from it).',
-  input: { scan: z.string().max(100).describe('Scan id (scan_…).') },
+  input: {
+    scan: z.string().max(100).describe('Scan id (scan_…).'),
+    // Round 9 signed-in flow (N10): like get_verification and get_test_run, wait for the scan to finish.
+    wait: z.number().int().min(0).max(60).optional().describe('Seconds to wait (≤60) for the scan to finish.'),
+  },
   scopes: ['scans:read'],
   annotations: { ...ro, title: 'Scan' },
   async run(args, { api }) {
-    const scan = await api.request<{ id: string; site?: string; status: string; compliance?: { status: string; label: string } | null; error?: string | null }>('GET', `/v1/scans/${enc(String(args.scan))}`);
+    type ScanLite = { id: string; site?: string; status: string; compliance?: { status: string; label: string } | null; error?: string | null };
+    const path = `/v1/scans/${enc(String(args.scan))}`;
+    let scan = await api.request<ScanLite>('GET', path);
+    const until = Date.now() + Math.min(60, Math.max(0, Number(args.wait ?? 0))) * 1000;
+    while ((scan.status === 'queued' || scan.status === 'running') && Date.now() + 3000 <= until) {
+      await new Promise((r) => setTimeout(r, 3000));
+      scan = await api.request<ScanLite>('GET', path);
+    }
     const done = scan.status === 'completed';
     // Audit P1: a queued scan of a site held for domain verification does not run until the domain is verified.
     if (scan.status === 'queued' && scan.site) {
@@ -2496,10 +2675,13 @@ const getScan: ToolDef = {
       headline: `Scan ${scan.id}: ${statusLine(scan.status)}${done && scan.compliance?.label ? ` — ${plainLabel(scan.compliance.label)}` : ''}${done ? '; the site status and to-do list are updated (get_site_status)' : ''}${scan.error ? ` — error: ${untrusted(scan.error, 160)}` : ''}.`,
       data: scan,
       next: done
-        ? { type: 'review', message: 'Call get_compliance_plan for what to change.', operation_id: 'retrieveCompliancePlan' }
+        ? // Round 10 signed-in flow (N13): never "what to change" when the checks pass.
+          scan.compliance?.status === 'compliant'
+          ? { type: 'review', message: 'Checks pass: nothing to change from this scan. Call get_compliance_plan for what is left (live checks pending, go-live steps).', operation_id: 'retrieveCompliancePlan' }
+          : { type: 'review', message: 'Call get_compliance_plan for what to change.', operation_id: 'retrieveCompliancePlan' }
         : scan.status === 'failed'
           ? { type: 'investigate', message: 'Read error / warnings; fix the site configuration (update via call_api POST /v1/sites/{site}) and run_scan again.' }
-          : { type: 'wait', message: 'Still running; call get_scan again in 30-60 seconds.', operation_id: 'retrieveScan' },
+          : { type: 'wait', message: 'Still running; call get_scan again with wait: 45 (it answers as soon as the scan finishes).', operation_id: 'retrieveScan' },
     };
   },
 };
@@ -2604,7 +2786,7 @@ interface DisclosureLite {
  */
 const NESTED_KEYS = { plan: ['name', 'price', 'amount', 'currency', 'interval', 'interval_count', 'trial_days', 'intro_price', 'intro_percent_off', 'intro_periods'], merchant: ['name', 'brand_name', 'cancel_url', 'cancel_timing'] } as const;
 
-/** The nested keys get_compliant_disclosure does not know (plan.price_cents …). Pure, exported for tests. */
+/** The nested keys get_checked_disclosure does not know (plan.price_cents …). Pure, exported for tests. */
 export function nestedUnknownKeys(args: Record<string, unknown>): string[] {
   const out: string[] = [];
   for (const where of ['plan', 'merchant'] as const) {
@@ -2673,11 +2855,13 @@ const elementsTermsShape = {
   cancel_timing: planTermsShape.cancel_timing,
 };
 
-const getCompliantDisclosure: ToolDef = {
-  name: 'get_compliant_disclosure',
+// Synthetic-agent round 5 (F16, 10.2): named get_checked_disclosure; the old name get_compliant_disclosure still works
+// (TOOL_ALIASES), unlisted, so the tool list does not grow.
+const getCheckedDisclosure: ToolDef = {
+  name: 'get_checked_disclosure',
   title: 'Generate a disclosure that passes the checks for given terms',
   description: [
-    'Generates the locked, engine-verified automatic-renewal disclosure for a plan: disclosure_text (ends with the consent sentence; keep your button label; a checkbox only if the result says so), consent_label, html.',
+    'Generates the locked, engine-verified automatic-renewal disclosure for a plan (formerly get_compliant_disclosure): disclosure_text (ends with the consent sentence; keep your button label; a checkbox only if the result says so), consent_label, html.',
     'Terms: price or amount, interval, trial_days, cancel_url, merchant_name, promo (intro_price or intro_percent_off, intro_periods). Example: {"merchant_name":"Acme","price":19.99,"interval":"month","trial_days":14,"cancel_url":"https://acme.example/cancel"}.',
     'With site (and a key that may create disclosures), it also returns the Elements snippet (script tag, <checkbox-disclosure>, React usage) that records each consent.',
   ].join('\n'),
@@ -2825,7 +3009,7 @@ const listReceipts: ToolDef = {
     });
     return {
       headline: `${list.data.length}${list.has_more ? '+' : ''} receipt(s).`,
-      notes: list.data.length ? list.data.map(receiptLine) : ['No receipts yet. Turn them on (after updating the privacy policy: updateReceiptSettings enabled=true), add data-receipts="1" and data-publishable-key to the snippet tag and mark the disclosure with data-checkbox-receipt (or use <checkbox-disclosure>). See https://checkbox.site/docs/receipts.'],
+      notes: list.data.length ? list.data.map(receiptLine) : ['No receipts yet. The owner turns them on (after the privacy policy mentions them: the site\'s Receipts tab in the dashboard; an API key cannot), add data-receipts="1" and data-publishable-key to the snippet tag and mark the disclosure with data-checkbox-receipt (or use <checkbox-disclosure>). See https://checkbox.site/docs/receipts.'],
       data: list,
     };
   },
@@ -2986,7 +3170,7 @@ interface NoticeCohortLite {
   next_send_date: number | null;
   late: number;
   state_basis: { billing_state: number; unknown: number };
-  requirements: Array<{ citation: string }>;
+  requirements: Array<{ citation: string; id?: string }>;
 }
 interface NoticeCohortReportLite {
   id?: string;
@@ -2997,7 +3181,28 @@ interface NoticeCohortReportLite {
   unknown_state: number;
   data: NoticeCohortLite[];
   warnings: Array<{ code: string; severity: string; message: string }>;
-  next_action?: { type: string; message: string; operation_id?: string };
+  next_action?: { type: string; message: string; operation_id?: string; endpoint?: string; url?: string };
+}
+
+/**
+ * Round 12 (agent 11 nit): two cohorts of the same notice and plan (e.g. the sign-up acknowledgment with and without the
+ * trial paragraph) printed identical lines. The lines that would repeat now say what tells them apart: the trial variant,
+ * or the rules only one of them has. Pure.
+ */
+export function cohortLines(cohorts: NoticeCohortLite[]): string[] {
+  const plain = cohorts.map((c) => cohortLine(c).slice(c.id.length));
+  return cohorts.map((c, i) => {
+    const line = cohortLine(c);
+    const twins = cohorts.filter((_o, j) => j !== i && plain[j] === plain[i]);
+    if (!twins.length) return line;
+    const ids = c.requirements.map((r) => r.id ?? '').filter(Boolean);
+    const trial = ids.some((id) => /\.trial$/.test(id));
+    const twinTrial = twins.some((o) => o.requirements.some((r) => /\.trial$/.test(r.id ?? '')));
+    if (trial !== twinTrial) return `${line} [${trial ? 'trial variant: subscribers on a free trial' : 'no-trial variant'}]`;
+    const others = new Set(twins.flatMap((o) => o.requirements.map((r) => r.id ?? '')));
+    const own = ids.filter((id) => !others.has(id));
+    return `${line} [variant${own.length ? `: also ${own.join(', ')}` : ` ${i + 1} of ${twins.length + 1}`}]`;
+  });
 }
 
 function cohortLine(c: NoticeCohortLite): string {
@@ -3011,7 +3216,7 @@ function cohortLine(c: NoticeCohortLite): string {
 function cohortResult(r: NoticeCohortReportLite, prefix: string) {
   return {
     headline: `${prefix}${r.data.length} cohort(s) under the ${r.schedule.replace(/_/g, ' ')} schedule; ${r.active_subscriptions} active subscription(s), ${r.no_notice_required} owed nothing now, ${r.unknown_state} with no billing state.`,
-    notes: [...r.data.map(cohortLine), ...r.warnings.map((w) => `${w.severity.toUpperCase()}: ${w.message}`)],
+    notes: [...cohortLines(r.data), ...r.warnings.map((w) => `${w.severity.toUpperCase()}: ${w.message}`)],
     data: r,
     ...(r.next_action ? { next: r.next_action } : {}),
   };
@@ -3023,18 +3228,57 @@ const getNoticeCohorts: ToolDef = {
   name: 'get_notice_cohorts',
   title: 'Who is owed which required notice',
   description:
-    'After billing is connected: active subscriptions grouped by the legally required notice each is owed (notice × plan × rule): window, next send date, state basis. Then set up sending (call_api connectNoticeProvider or updateNoticeSettings). Not legal advice.',
+    'After billing is connected: active subscriptions grouped by the required notice each is owed (notice × plan × rule): window, next send date, state basis. Then set up sending (call_api connectNoticeProvider or updateNoticeSettings). A test key also sees LIVE groups awaiting approval. Not legal advice.',
   input: {
     site: z.string().max(100).describe('Site (site_…).'),
     schedule: scheduleArg.optional().describe('Preview this schedule.'),
   },
   scopes: ['notices:read'],
   annotations: { ...ro, title: 'Notice cohorts' },
-  async run(args, { api }) {
-    const r = await api.request<NoticeCohortReportLite>('GET', '/v1/notices/cohorts', { query: pick(args, ['site', 'schedule']) as Record<string, string> });
-    return cohortResult(r, '');
+  async run(args, { api, key }) {
+    // Round 10 (B5): with a test key, the live approvals the owner must give are listed too (read-only: counts and
+    // wording, never subscriber data), so the agent can tell the owner what waits and where to approve it.
+    const live = key.mode === 'test' ? await api.request<LiveApprovalListLite>('GET', '/v1/notices/live_approvals', { query: { site: String(args.site) } }).catch(() => null) : null;
+    const r = await api.request<NoticeCohortReportLite>('GET', '/v1/notices/cohorts', { query: pick(args, ['site', 'schedule']) as Record<string, string> }).catch((err: unknown) => {
+      if (live?.live_site) return null; // the live site id with a test key: only its approvals can be shown
+      throw err;
+    });
+    if (!r) return liveApprovalsResult(live!);
+    if (!live?.data.length) return cohortResult(r, '');
+    // Round 12 (agent 5): the LIVE lines below say what the server's live_approvals_waiting warning says, so it is not
+    // repeated; the next step keeps the billing-state note (an older server's cohorts step had it, the live one did not).
+    const out = cohortResult({ ...r, warnings: r.warnings.filter((w) => w.code !== 'live_approvals_waiting') }, '');
+    const l = liveApprovalsResult(live);
+    const next = liveCohortsNext(r.next_action, l.next);
+    return { ...out, notes: [...out.notes, ...l.notes], data: { ...r, live_approvals: live, ...(next ? { next_action: next } : {}) }, next };
   },
 };
+
+/** The next step while live groups wait: the server's ask_human (it has the billing note), else the live list's own plus the cohorts' billing note. Pure. */
+export function liveCohortsNext(cohortsNext: NoticeCohortReportLite['next_action'], liveNext: LiveApprovalListLite['next_action'] | undefined): NoticeCohortReportLite['next_action'] | null {
+  if (cohortsNext?.type === 'ask_human') return cohortsNext;
+  if (!liveNext) return cohortsNext ?? null;
+  const billing = cohortsNext?.message.match(/ Tell the owner too: .*$/)?.[0] ?? '';
+  return { ...liveNext, message: liveNext.message.includes(billing) ? liveNext.message : `${liveNext.message}${billing}` };
+}
+
+interface LiveApprovalListLite {
+  live_site: string | null;
+  data: Array<{ cohort: string; prompt: string; late: number; approve_before: number | null }>;
+  approved: number;
+  approve_url: string | null;
+  next_action: { type: string; message: string; operation_id?: string; url?: string } | null;
+}
+
+function liveApprovalsResult(l: LiveApprovalListLite) {
+  const when = (t: number | null) => (t ? ` (approve before ${new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC)` : '');
+  return {
+    headline: l.data.length ? `${l.data.length} live group(s) of required emails wait for the owner's approval.` : 'No live notices wait for the owner\'s approval.',
+    notes: l.data.map((a) => `LIVE, waiting for the owner: ${a.prompt}${when(a.approve_before)}. Approve at ${l.approve_url} (a person; not with a test key).`),
+    data: l,
+    ...(l.next_action ? { next: l.next_action } : {}),
+  };
+}
 
 const planNotices: ToolDef = {
   name: 'plan_notices',
@@ -3112,16 +3356,32 @@ const callApi: ToolDef = {
   scopes: [],
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true, title: 'Call API' },
   async run(args, { api, key }) {
-    const { method, path } = resolveCallApiTarget(args, api.apiBase);
+    const target = resolveCallApiTarget(args, api.apiBase);
+    const method = target.method;
+    let path = target.path;
+    // Round 13 (agent 5, N24): a query string copied into the path (an older server's "GET /v1/notices/live_approvals?site=…")
+    // is split off into query parameters; one given in `query` wins.
+    let query = (args.query as Record<string, string> | undefined) ?? undefined;
+    if (path.includes('?')) {
+      const qs = Object.fromEntries(new URLSearchParams(path.slice(path.indexOf('?') + 1)));
+      path = path.slice(0, path.indexOf('?'));
+      query = { ...qs, ...(query ?? {}) };
+    }
     if (!/^\/v1\/[A-Za-z0-9_\-./{}]*$/.test(path) || path.includes('..') || /[{}]/.test(path)) {
       throw new ToolError('path must be a concrete /v1/… path (fill in ids; no {placeholders}, query strings or "..").');
     }
     if (method !== 'GET' && (key.readOnly || key.role === 'viewer')) throw new ToolError('This MCP server is read-only: only GET is allowed.');
-    const res = await api.request<unknown>(method, path, { query: args.query as Record<string, string>, ...(method === 'POST' ? { body: args.body ?? {} } : {}) });
+    const res = await api.request<unknown>(method, path, { ...(query ? { query } : {}), ...(method === 'POST' ? { body: args.body ?? {} } : {}) });
     const obj = res as { object?: string; id?: string };
-    return { headline: `${method} ${path} → ${obj?.object ?? 'ok'}${obj?.id ? ` ${obj.id}` : ''}.`, data: res };
+    // Synthetic-agent round 5: setStripeEmails said "turn it off" without saying where (Stripe has no API for it).
+    const notes = obj?.object === 'stripe_emails' ? [STRIPE_EMAIL_SETTINGS_STEPS] : [];
+    return { headline: `${method} ${path} → ${obj?.object ?? 'ok'}${obj?.id ? ` ${obj.id}` : ''}.`, ...(notes.length ? { notes } : {}), data: res };
   },
 };
+
+/** Where the merchant turns Stripe's own reminder emails on or off (Stripe Dashboard only; labels may vary slightly). */
+export const STRIPE_EMAIL_SETTINGS_STEPS =
+  'Stripe\'s own reminder emails are set in the Stripe Dashboard (no API), by the merchant: Settings → Billing → Subscriptions and emails → "Send emails about upcoming renewals" (the renewal reminder) and "Send a reminder email 7 days before a free trial ends" (the trial reminder). Stripe may word or group these slightly differently. After changing them, answer setStripeEmails again with what is on.';
 
 /**
  * Round 39: a tool's description with the API base URL of the server it runs against (a self-hosted server names its
@@ -3153,7 +3413,8 @@ export function normalizeSetupArgs(raw: Record<string, unknown>, known: Readonly
     if (k === 'framework' && known.has('project') && typeof v === 'string' && v.trim()) {
       const project = args.project && typeof args.project === 'object' ? (args.project as Record<string, unknown>) : {};
       if (typeof project.framework !== 'string' || !project.framework) args.project = { ...project, framework: v.trim().slice(0, 60) };
-      aliased.push('framework (read as project.framework)');
+      // Round 9 signed-in flow (N6: "Read framework (read as project.framework)" on every setup call): llms.txt asks for a
+      // top-level framework, so reading it as project.framework is the documented behaviour, not something to warn about.
       continue;
     }
     const to = SETUP_FIELD_ALIASES[k];
@@ -3232,7 +3493,7 @@ export const TOOLS: readonly ToolDef[] = [
   runScan,
   getScan,
   listLawUpdates,
-  getCompliantDisclosure,
+  getCheckedDisclosure,
   getElementsSnippet,
   getReceipt,
   listReceipts,
@@ -3244,6 +3505,12 @@ export const TOOLS: readonly ToolDef[] = [
   sendFeedback,
   callApi,
 ];
+
+/**
+ * Deprecated tool names that still work: a call to the old name runs the new tool (with a note). They are not listed
+ * (tools/list), so the tool list keeps its size; the new tool's description names the old one.
+ */
+export const TOOL_ALIASES: Readonly<Record<string, string>> = { get_compliant_disclosure: 'get_checked_disclosure' };
 
 /** Which /v1 operations each tool calls (contract test: they must exist in the OpenAPI spec). */
 export const TOOL_OPERATIONS: Record<string, string[]> = {
@@ -3276,7 +3543,7 @@ export const TOOL_OPERATIONS: Record<string, string[]> = {
   run_scan: ['createScan'],
   get_scan: ['retrieveScan'],
   list_law_updates: ['listLawUpdates'],
-  get_compliant_disclosure: ['checkDisclosure', 'createDisclosure'],
+  get_checked_disclosure: ['checkDisclosure', 'createDisclosure'],
   get_elements_snippet: ['createDisclosure'],
   get_receipt: ['retrieveReceipt', 'verifyReceipt'],
   list_receipts: ['listReceipts'],

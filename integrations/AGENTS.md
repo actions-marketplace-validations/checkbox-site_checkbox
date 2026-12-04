@@ -91,7 +91,10 @@ human's approval (`approveNoticeCohort`): show it to them first, never approve u
 - The automatic-renewal disclosure (price, billing interval, that it renews until cancelled, how to cancel online,
   trial length and the charge after it) sits directly above the pay button, at body text size or larger, set off by
   a border or background.
-- Consent checkboxes for the renewal terms are never pre-checked and must be ticked before payment.
+- Consent: usually no checkbox: end the terms with "By subscribing, you agree to these renewal terms." (or "By starting
+  your free trial, …") right above the button, so the click is the consent; never disable the button. A separate,
+  unchecked, required opt-in only for Vermont (plans of a year or more) and D.C. (free trials), or when the region is
+  unknown (`POST /v1/checks/region`). Never pre-check it.
 - Send an acknowledgment email after sign-up, and trial-ending and renewal reminders inside each state's window.
 - Subscribers can cancel online, in the same medium they signed up in, without calling or chatting. Retention offers
   keep a visible way to finish cancelling. Confirm the cancellation on screen and by email.

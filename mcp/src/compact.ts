@@ -72,8 +72,13 @@ export function nextToolCall(next: NextAction | null | undefined, data?: unknown
       if (site) args.site = site;
       args.secret_key = 'rk_test_… (from the project env)';
       break;
-    case 'get_compliance_plan':
     case 'start_test_run':
+      if (site) args.site = site;
+      // Round 12 signed-in flow (N20): the step's exact body (mode real_checkout, advance_time false, checkout_url) is the
+      // tool's arguments, never a bare { site } that starts a mirror run.
+      if (isObj(next.body)) Object.assign(args, next.body);
+      break;
+    case 'get_compliance_plan':
     case 'verify_site':
     case 'get_site_status':
       if (site) args.site = site;
@@ -85,6 +90,9 @@ export function nextToolCall(next: NextAction | null | undefined, data?: unknown
         args.method = m[1];
         args.path = path;
         if (query) args.query = Object.fromEntries(new URLSearchParams(query));
+        // Round 13 (agent 5, N24): the step's own query parameters (e.g. { site }) are call_api's `query`.
+        if (isObj(next.query)) args.query = { ...((args.query as Obj | undefined) ?? {}), ...next.query };
+        if (isObj(next.body)) args.body = next.body;
       } else if (op) {
         args.operation_id = op;
         const ids = Object.fromEntries([...endpoint.matchAll(/\{([a-z_]+)\}/g)].map((x) => [x[1]!, `${x[1]}_…`]));
@@ -438,6 +446,39 @@ const REPEATED_BLOCKS = new Set(['next_action', 'owner_questions', 'restricted_k
  * characters of JSON) is replaced by "same as <path>". A top-level next_action becomes its tool call (its words are on
  * the "Next:" line). Pure.
  */
+/**
+ * Round 7 (Group A, F16 / R5-N2): the compact JSON never carries the legacy value "compliant". `compliance_status` (a
+ * deprecated alias kept in the API and in verbose output for older SDK clients) is dropped where `checks_status` sits
+ * beside it, and renamed to `checks_status` otherwise; a nested `status: "compliant"` reads "checks_pass". Pure.
+ */
+export function withoutLegacyCompliant(data: unknown): unknown {
+  const walk = (v: unknown, inCompliance: boolean): unknown => {
+    if (Array.isArray(v)) return v.map((x) => walk(x, false));
+    if (!v || typeof v !== 'object') return v;
+    const o = v as Obj;
+    const out: Obj = {};
+    for (const [k, x] of Object.entries(o)) {
+      if (k === 'compliance_status') {
+        if (o.checks_status === undefined) out.checks_status = x === 'compliant' ? 'checks_pass' : x;
+        continue;
+      }
+      if (k === 'compliance_status_label') continue;
+      if ((k === 'status' || k === 'plan_status') && x === 'compliant' && (inCompliance || k === 'plan_status' || o.checks_status !== undefined || o.label !== undefined)) {
+        out[k] = 'checks_pass';
+        continue;
+      }
+      // R8-N4: the roll-up's per-status counts name the passing bucket "compliant": it reads "checks_pass".
+      if (k === 'counts' && inCompliance && x && typeof x === 'object' && !Array.isArray(x)) {
+        out[k] = Object.fromEntries(Object.entries(x as Obj).map(([ck, cv]) => [ck === 'compliant' ? 'checks_pass' : ck, cv]));
+        continue;
+      }
+      out[k] = walk(x, k === 'compliance' || k === 'rollup');
+    }
+    return out;
+  };
+  return walk(data, false);
+}
+
 export function dedupeResult(data: unknown, opts: { min?: number; opTools?: Record<string, string> } = {}): unknown {
   const min = opts.min ?? 120;
   if (!data || typeof data !== 'object') return data;

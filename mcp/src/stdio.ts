@@ -1,8 +1,8 @@
 // Local stdio MCP server (`checkbox-mcp`) for clients without remote MCP support, or for teams that prefer a local
-// process. Reads CHECKBOX_API_KEY (or CHECKBOX_SECRET_KEY, from the environment or the project's .env.local, which
+// process. Reads CHECKBOX_API_KEY (or CHECKBOX_SECRET_KEY, from the environment or the project's .env.local / .env, which
 // `checkbox init` and this server's device login write) and calls
 // the API over HTTPS — through @checkbox-site/node when it provides a client, else with the built-in fetch client.
-// Without a key it starts with setup_checkbox and the keyless get_notice_schedule, and switches to the issued key once the human approves.
+// Without a key it starts with setup_checkbox and the keyless check tools (batch 5), and switches to the issued key once the human approves.
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CheckboxApiError, createHttpApi, DEFAULT_API_BASE, fromSdkClient, type CheckboxApi } from './api.ts';
 import { keyContextFromPrefix, type KeyContext } from './permissions.ts';
