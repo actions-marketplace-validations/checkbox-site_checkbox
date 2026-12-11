@@ -121,6 +121,28 @@ def test_device_login_works_without_a_key(fake):
     assert "idempotency-key" not in fake.requests[0].headers
 
 
+def test_round3_keyless_notice_schedule_is_sent_without_a_key(fake, monkeypatch):
+    # Synthetic-agent round 3 (N2): the API serves POST /v1/checks/notice_schedule with no key (OpenAPI security
+    # optional), but the SDK raised api_key_missing before sending.
+    monkeypatch.delenv("CHECKBOX_API_KEY", raising=False)
+    monkeypatch.delenv("CHECKBOX_SECRET_KEY", raising=False)
+    fake.script([{"body": {"object": "notice_schedule", "notices": []}}, {"body": {"object": "notice_schedule", "notices": []}}, {"body": {"object": "check_result", "verdict": "pass", "checks": []}}])
+    res = Checkbox(base_url=fake.url).checks.notice_schedule(terms={"price": 19, "interval": "month"}, schedule="minimum_per_state", state="US-CA")
+    assert res["object"] == "notice_schedule"
+    assert fake.requests[0].path.endswith("/v1/checks/notice_schedule")
+    assert "authorization" not in fake.requests[0].headers
+    assert fake.requests[0].body["state"] == "US-CA"
+    # With a key it is still sent (a site needs it).
+    Checkbox("ck_test_abc123", base_url=fake.url).checks.notice_schedule(terms={"price": 19, "interval": "month"})
+    assert fake.requests[1].headers["authorization"] == "Bearer ck_test_abc123"
+    # Builder path / batch 5: the stateless checks are keyless too; account operations still need a key.
+    Checkbox(base_url=fake.url).checks.email(kind="acknowledgment", subject="x", text="x")
+    assert fake.requests[2].path.endswith("/v1/checks/email")
+    assert "authorization" not in fake.requests[2].headers
+    with pytest.raises(AuthenticationError):
+        Checkbox(base_url=fake.url).sites.list()
+
+
 @pytest.mark.parametrize(
     "status,body,cls",
     [

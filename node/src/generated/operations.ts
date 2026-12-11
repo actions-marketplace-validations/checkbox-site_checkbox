@@ -958,6 +958,40 @@ export const OPERATIONS = {
     paginated: false,
     summary: "Update notice settings",
   },
+  retrieveNoticeDelivery: {
+    operationId: "retrieveNoticeDelivery",
+    namespace: "noticeDeliveries",
+    method: "retrieve",
+    httpMethod: "GET",
+    path: "/v1/notices/delivery",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Retrieve delivery webhook forwarding",
+  },
+  updateNoticeDelivery: {
+    operationId: "updateNoticeDelivery",
+    namespace: "noticeDeliveries",
+    method: "update",
+    httpMethod: "POST",
+    path: "/v1/notices/delivery",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Save provider signing secrets",
+  },
   listDueNotices: {
     operationId: "listDueNotices",
     namespace: "notices",
@@ -1016,7 +1050,7 @@ export const OPERATIONS = {
     httpMethod: "GET",
     path: "/v1/notices/{notice}",
     pathParams: ["notice"],
-    queryParams: [],
+    queryParams: ["include"],
     body: false,
     idempotent: false,
     auth: true,
@@ -1128,6 +1162,40 @@ export const OPERATIONS = {
     paginated: false,
     summary: "Approve a notice plan",
   },
+  listNoticeRecords: {
+    operationId: "listNoticeRecords",
+    namespace: "noticeRecords",
+    method: "list",
+    httpMethod: "GET",
+    path: "/v1/notices/records",
+    pathParams: [],
+    queryParams: ["site","subscription","cohort","approval"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "List notice records",
+  },
+  exportNoticeRecords: {
+    operationId: "exportNoticeRecords",
+    namespace: "noticeRecords",
+    method: "export",
+    httpMethod: "GET",
+    path: "/v1/notices/records/export",
+    pathParams: [],
+    queryParams: ["site","subscription","cohort","approval"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "binary",
+    list: false,
+    paginated: false,
+    summary: "Download a self-verifying notice records bundle",
+  },
   retrieveStripeEmails: {
     operationId: "retrieveStripeEmails",
     namespace: "stripeEmails",
@@ -1161,6 +1229,159 @@ export const OPERATIONS = {
     list: false,
     paginated: false,
     summary: "Set the Stripe email answer",
+  },
+  retrieveNoticeProvider: {
+    operationId: "retrieveNoticeProvider",
+    namespace: "noticeProviders",
+    method: "retrieve",
+    httpMethod: "GET",
+    path: "/v1/notices/provider",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Retrieve the connected email provider",
+  },
+  connectNoticeProvider: {
+    operationId: "connectNoticeProvider",
+    namespace: "noticeProviders",
+    method: "connect",
+    httpMethod: "POST",
+    path: "/v1/notices/provider",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Connect an email provider",
+  },
+  disconnectNoticeProvider: {
+    operationId: "disconnectNoticeProvider",
+    namespace: "noticeProviders",
+    method: "disconnect",
+    httpMethod: "DELETE",
+    path: "/v1/notices/provider",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Disconnect the email provider",
+  },
+  updateNoticeProvider: {
+    operationId: "updateNoticeProvider",
+    namespace: "noticeProviders",
+    method: "update",
+    httpMethod: "POST",
+    path: "/v1/notices/provider/active",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Pause or resume the connected provider",
+  },
+  createNoticeProviderTest: {
+    operationId: "createNoticeProviderTest",
+    namespace: "noticeProviderTests",
+    method: "create",
+    httpMethod: "POST",
+    path: "/v1/notices/provider/test",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    idempotent: false,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Send a test email through the provider",
+  },
+  listNoticeApprovals: {
+    operationId: "listNoticeApprovals",
+    namespace: "noticeApprovals",
+    method: "list",
+    httpMethod: "GET",
+    path: "/v1/notices/approvals",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: true,
+    paginated: false,
+    summary: "List cohort send approvals",
+  },
+  listLiveNoticeApprovals: {
+    operationId: "listLiveNoticeApprovals",
+    namespace: "liveNoticeApprovals",
+    method: "list",
+    httpMethod: "GET",
+    path: "/v1/notices/live_approvals",
+    pathParams: [],
+    queryParams: ["site"],
+    body: false,
+    idempotent: false,
+    auth: true,
+    scope: "notices:read",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "See the live approvals the owner must give (read-only)",
+  },
+  approveNoticeCohort: {
+    operationId: "approveNoticeCohort",
+    namespace: "noticeCohorts",
+    method: "approve",
+    httpMethod: "POST",
+    path: "/v1/notices/approvals/{cohort}/approve",
+    pathParams: ["cohort"],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Approve a cohort's sends",
+  },
+  updateNoticeCohortApproval: {
+    operationId: "updateNoticeCohortApproval",
+    namespace: "noticeCohortApprovals",
+    method: "update",
+    httpMethod: "POST",
+    path: "/v1/notices/approvals/{cohort}",
+    pathParams: ["cohort"],
+    queryParams: [],
+    body: true,
+    idempotent: true,
+    auth: true,
+    scope: "notices:write",
+    response: "json",
+    list: false,
+    paginated: false,
+    summary: "Turn automatic sending on or off for a cohort",
   },
   listLawUpdates: {
     operationId: "listLawUpdates",
@@ -1206,7 +1427,7 @@ export const OPERATIONS = {
     queryParams: [],
     body: true,
     idempotent: false,
-    auth: true,
+    auth: false,
     scope: "checks:read",
     response: "json",
     list: false,
@@ -1223,7 +1444,7 @@ export const OPERATIONS = {
     queryParams: [],
     body: true,
     idempotent: false,
-    auth: true,
+    auth: false,
     scope: "checks:read",
     response: "json",
     list: false,
@@ -1240,7 +1461,7 @@ export const OPERATIONS = {
     queryParams: [],
     body: true,
     idempotent: false,
-    auth: true,
+    auth: false,
     scope: "checks:read",
     response: "json",
     list: false,
@@ -1257,7 +1478,7 @@ export const OPERATIONS = {
     queryParams: [],
     body: true,
     idempotent: false,
-    auth: true,
+    auth: false,
     scope: "checks:read",
     response: "json",
     list: false,
@@ -1274,7 +1495,7 @@ export const OPERATIONS = {
     queryParams: [],
     body: true,
     idempotent: false,
-    auth: true,
+    auth: false,
     scope: "checks:read",
     response: "json",
     list: false,
@@ -1291,12 +1512,29 @@ export const OPERATIONS = {
     queryParams: [],
     body: true,
     idempotent: false,
-    auth: true,
+    auth: false,
     scope: "checks:read",
     response: "json",
     list: false,
     paginated: false,
     summary: "Get the dates each required notice must be sent",
+  },
+  getBuilderFixes: {
+    operationId: "getBuilderFixes",
+    namespace: "builderFixes",
+    method: "retrieve",
+    httpMethod: "GET",
+    path: "/v1/checks/fixes.txt",
+    pathParams: [],
+    queryParams: ["price","interval","interval_count","trial_days","currency","merchant_name","plan_name","cancel_url","checkout","disclosure","button","email_kind","email_subject","email","as_of"],
+    body: false,
+    idempotent: false,
+    auth: false,
+    scope: "checks:read",
+    response: "text",
+    list: false,
+    paginated: false,
+    summary: "Get verified fixes as plain text (no key)",
   },
   getVisitorRegion: {
     operationId: "getVisitorRegion",
@@ -2143,18 +2381,31 @@ export interface OperationTypes {
   listNoticeSends: { args: { site: string } & T.ListNoticeSendsParams; response: T.NoticeSendList };
   retrieveNoticeSettings: { args: { site: string }; response: T.NoticeSettings };
   updateNoticeSettings: { args: { site: string } & T.UpdateNoticeSettingsParams; response: T.NoticeSettings };
+  retrieveNoticeDelivery: { args: T.RetrieveNoticeDeliveryParams; response: T.NoticeDelivery };
+  updateNoticeDelivery: { args: T.UpdateNoticeDeliveryParams; response: T.NoticeDelivery };
   listDueNotices: { args: T.ListDueNoticesParams; response: T.DueNoticeList };
   listNoticeTemplates: { args: T.ListNoticeTemplatesParams; response: T.NoticeTemplateList };
   checkNoticeTemplate: { args: T.CheckNoticeTemplateParams; response: T.NoticeTemplateCheck };
-  retrieveDueNotice: { args: { notice: string }; response: T.DueNotice };
+  retrieveDueNotice: { args: { notice: string } & T.RetrieveDueNoticeParams; response: T.DueNotice };
   markNoticeSent: { args: { notice: string } & T.MarkNoticeSentParams; response: T.DueNotice };
   markNoticeMissed: { args: { notice: string } & T.MarkNoticeMissedParams; response: T.DueNotice };
   listNoticeCohorts: { args: T.ListNoticeCohortsParams; response: T.NoticeCohortList };
   createNoticePlan: { args: T.CreateNoticePlanParams; response: T.NoticePlan };
   retrieveNoticePlan: { args: { plan: string }; response: T.NoticePlan };
   approveNoticePlan: { args: { plan: string }; response: T.NoticePlan };
+  listNoticeRecords: { args: T.ListNoticeRecordsParams; response: T.NoticeRecords };
+  exportNoticeRecords: { args: T.ExportNoticeRecordsParams; response: T.CheckboxFile };
   retrieveStripeEmails: { args: T.RetrieveStripeEmailsParams; response: T.StripeEmails };
   setStripeEmails: { args: T.SetStripeEmailsParams; response: T.StripeEmails };
+  retrieveNoticeProvider: { args: T.RetrieveNoticeProviderParams; response: T.NoticeProvider };
+  connectNoticeProvider: { args: T.ConnectNoticeProviderParams; response: T.NoticeProvider };
+  disconnectNoticeProvider: { args: T.DisconnectNoticeProviderParams; response: T.NoticeProvider };
+  updateNoticeProvider: { args: T.UpdateNoticeProviderParams; response: T.NoticeProvider };
+  createNoticeProviderTest: { args: T.CreateNoticeProviderTestParams; response: T.NoticeProviderTest };
+  listNoticeApprovals: { args: T.ListNoticeApprovalsParams; response: T.NoticeCohortApprovalList };
+  listLiveNoticeApprovals: { args: T.ListLiveNoticeApprovalsParams; response: T.LiveApprovalList };
+  approveNoticeCohort: { args: { cohort: string } & T.ApproveNoticeCohortParams; response: T.NoticeCohortApproval };
+  updateNoticeCohortApproval: { args: { cohort: string } & T.UpdateNoticeCohortApprovalParams; response: T.NoticeCohortApproval };
   listLawUpdates: { args: T.ListLawUpdatesParams; response: T.LawUpdateList };
   retrieveLawUpdate: { args: { law_update: string }; response: T.LawUpdate };
   checkDisclosure: { args: T.DisclosureCheckParams; response: T.DisclosureCheckResult };
@@ -2163,6 +2414,7 @@ export interface OperationTypes {
   checkEmail: { args: T.EmailCheckParams; response: T.EmailCheckResult };
   checkPage: { args: T.PageCheckParams; response: T.PageCheckResult };
   checkNoticeSchedule: { args: T.NoticeScheduleParams; response: T.NoticeScheduleResult };
+  getBuilderFixes: { args: T.GetBuilderFixesParams; response: string };
   getVisitorRegion: { args: Record<string, never>; response: T.VisitorRegion };
   checkRegion: { args: T.RegionCheckParams; response: T.RegionCheckResult };
   listSiteSuggestions: { args: { site: string } & T.ListSiteSuggestionsParams; response: T.SuggestionReport };
@@ -2938,7 +3190,7 @@ export class NoticeSettingsResource extends Resource {
   /**
    * Update notice settings.
    *
-   * Chooses who sends the required emails (mode: merchant = you send them and Checkbox tracks them, the default; checkbox = Checkbox sends them), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks).
+   * Chooses who sends the required emails (mode: merchant = "Your provider", "Your code" or "By hand", the default, with Checkbox tracking each email; checkbox = "From Checkbox"), and sets branding, cancel_url and the confirmed cancellation policy. add_kinds / remove_kinds turn single notices on or off and leave the others as they are; enabled_kinds replaces the whole list. In checkbox mode, turning a notice on requires cancel_url, a confirmed policy, a support email, a connected Stripe, Recharge, Chargebee, Recurly or Paddle account and a sending address; otherwise resource_conflict explains what is missing. The support email may be the Stripe account's public one (used automatically); the account owner's login address only after the human confirms it in the dashboard (support_email_to_confirm; an agent cannot confirm it). Turning notices on through the API never emails a real subscriber: on a test-mode site only test-run inboxes (and marked test copies to the owner) are emailed, and on a live site real subscribers are emailed only after a person confirms it once in the dashboard, after a preview (real_sends). The account owner is emailed when an agent turns notices on (while an agent sets up a test-mode site, that change is listed in the setup summary email instead of an email of its own). The response lists the plan tasks Notices now covers (closed_tasks). In checkbox mode charge_notice is never sent: it is left out of enabled_kinds and listed in ignored_kinds.
    *
    * @param site Unique identifier of the site (site_…).
    * @see POST /v1/sites/{site}/notice_settings (operation `updateNoticeSettings`, scope `notices:write`, live mode needs an activated account)
@@ -2949,12 +3201,38 @@ export class NoticeSettingsResource extends Resource {
 
 }
 
+/** `checkbox.noticeDeliveries` */
+export class NoticeDeliveriesResource extends Resource {
+  /**
+   * Retrieve delivery webhook forwarding.
+   *
+   * "Your code sends": your code sends each due notice (email from notice.due or retrieveDueNotice) with your own provider and calls markNoticeSent with provider and provider_message_id. Forward that provider's delivery webhooks (Resend, Postmark, SendGrid) to the forwarding_urls here, as they are: delivered and accepted events upgrade the notice's proof.level, a hard bounce reopens it. Save the provider's signing secret (updateNoticeDelivery) so Checkbox checks its signature; without one, events count on the secret URL alone (verified: false).
+   *
+   * @see GET /v1/notices/delivery (operation `retrieveNoticeDelivery`, scope `notices:read`)
+   */
+  retrieve(params: T.RetrieveNoticeDeliveryParams, options?: RequestOptions): Promise<T.NoticeDelivery> {
+    return this._request(OPERATIONS.retrieveNoticeDelivery, [], params, options) as Promise<T.NoticeDelivery>;
+  }
+
+  /**
+   * Save provider signing secrets.
+   *
+   * Saves (or, with null, removes) the signing secret Checkbox checks forwarded delivery webhooks with: Resend's endpoint signing secret (whsec_…), the basic-auth user:password on your Postmark webhook URL, SendGrid's Signed Event Webhook verification key. Stored encrypted and never returned; once saved, a forwarded webhook with a missing or wrong signature is refused (401).
+   *
+   * @see POST /v1/notices/delivery (operation `updateNoticeDelivery`, scope `notices:write`)
+   */
+  update(params: T.UpdateNoticeDeliveryParams, options?: RequestOptions): Promise<T.NoticeDelivery> {
+    return this._request(OPERATIONS.updateNoticeDelivery, [], params, options) as Promise<T.NoticeDelivery>;
+  }
+
+}
+
 /** `checkbox.notices` */
 export class NoticesResource extends Resource {
   /**
    * List due notices.
    *
-   * The legally required emails you owe subscribers (sites in "You send" mode, the default): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.
+   * The legally required emails you owe subscribers (sites in mode "merchant", the default: "Your provider", "Your code" or "By hand"): kind, the subscriber (billing-platform ids), the legal window for the subscriber's state, the recommended send date, the email (ready to send once email.missing_fields is empty) and the BCC address. Default: everything not yet sent (upcoming, due, overdue), soonest first. Live keys list live subscribers' notices, test keys test-mode ones. Send each one on its send_date (inside its window), then call markNoticeSent (or BCC the notice's bcc address). Subscribe to the notice.due webhook to get each one on its send date.
    *
    * @see GET /v1/notices/due (operation `listDueNotices`, scope `notices:read`)
    */
@@ -2992,14 +3270,14 @@ export class NoticesResource extends Resource {
    * @param notice Unique identifier of the due notice (ntd_…).
    * @see GET /v1/notices/{notice} (operation `retrieveDueNotice`, scope `notices:read`)
    */
-  retrieve(notice: string, options?: RequestOptions): Promise<T.DueNotice> {
-    return this._request(OPERATIONS.retrieveDueNotice, [notice], undefined, options) as Promise<T.DueNotice>;
+  retrieve(notice: string, params?: T.RetrieveDueNoticeParams, options?: RequestOptions): Promise<T.DueNotice> {
+    return this._request(OPERATIONS.retrieveDueNotice, [notice], params, options) as Promise<T.DueNotice>;
   }
 
   /**
    * Mark a due notice as sent.
    *
-   * Records that you sent this notice (optionally with your email provider's message id). Idempotent: a notice already marked sent is returned unchanged. A send before window_start is refused (it does not satisfy the law: send again inside the window). An overdue notice marked sent stops failing its check and is recorded as late; a sent_at earlier than when it became overdue is refused (only the BCC copy can prove an in-window send). Canceled and missed notices cannot be marked. BCC'ing the notice's bcc address does the same with the email itself as evidence.
+   * Records that you sent this notice (optionally with your email provider's message id). This is a reported send (proof.level reported_sent): it counts only until proof.reported_counts_until (window_end + 6 hours, or 6 hours after a late report). After that, without a copy of the email at the notice's bcc address (or a provider event), the notice is overdue again and its check fails. BCC the bcc address when you send so the email itself is the proof (proof.level copy_received). Idempotent: a notice already marked sent is returned unchanged. A send before window_start is refused (it does not satisfy the law: send again inside the window). A sent_at earlier than when an overdue notice became overdue is refused (only the copy can prove an in-window send). Canceled and missed notices cannot be marked.
    *
    * @param notice Unique identifier of the due notice (ntd_…).
    * @see POST /v1/notices/{notice}/sent (operation `markNoticeSent`, scope `notices:write`)
@@ -3033,6 +3311,18 @@ export class NoticeCohortsResource extends Resource {
    */
   list(params: T.ListNoticeCohortsParams, options?: RequestOptions): Promise<T.NoticeCohortList> {
     return this._request(OPERATIONS.listNoticeCohorts, [], params, options) as Promise<T.NoticeCohortList>;
+  }
+
+  /**
+   * Approve a cohort's sends.
+   *
+   * Approves the held notices of a cohort: they are sent at the next sweep (requested now), then later notices of the cohort go out on their own unless auto is false. Idempotent.
+   *
+   * @param cohort Cohort id (coh_…).
+   * @see POST /v1/notices/approvals/{cohort}/approve (operation `approveNoticeCohort`, scope `notices:write`)
+   */
+  approve(cohort: string, params: T.ApproveNoticeCohortParams, options?: RequestOptions): Promise<T.NoticeCohortApproval> {
+    return this._request(OPERATIONS.approveNoticeCohort, [cohort], params, options) as Promise<T.NoticeCohortApproval>;
   }
 
 }
@@ -3076,6 +3366,32 @@ export class NoticePlansResource extends Resource {
 
 }
 
+/** `checkbox.noticeRecords` */
+export class NoticeRecordsResource extends Resource {
+  /**
+   * List notice records.
+   *
+   * The records of one subscriber's notices (subscription), one cohort's (cohort) or one send approval's (approval: the same coh_… id): for each notice the exact content Checkbox holds with its SHA-256, the recipient's hash (never the address), the window, jurisdictions, requirement ids and rules version, the provider ids, the delivery events as received, the proof level and the schedule approval. exportNoticeRecords returns the same document as a signed, self-verifying ZIP.
+   *
+   * @see GET /v1/notices/records (operation `listNoticeRecords`, scope `notices:read`)
+   */
+  list(params: T.ListNoticeRecordsParams, options?: RequestOptions): Promise<T.NoticeRecords> {
+    return this._request(OPERATIONS.listNoticeRecords, [], params, options) as Promise<T.NoticeRecords>;
+  }
+
+  /**
+   * Download a self-verifying notice records bundle.
+   *
+   * ZIP for a lawyer or court expert: the records document (listNoticeRecords) stored as one evidence record in the site's hash-chained vault, with manifest.json (its chain links) + manifest.sig.json, RECORDS.md and verify.mjs (zero-dependency offline verifier: node verify.mjs --keys checkbox-keys.json). Give exactly one of subscription, cohort or approval (records are always scoped; there is no whole-site export).
+   *
+   * @see GET /v1/notices/records/export (operation `exportNoticeRecords`, scope `notices:read`)
+   */
+  export(params: T.ExportNoticeRecordsParams, options?: RequestOptions): Promise<T.CheckboxFile> {
+    return this._request(OPERATIONS.exportNoticeRecords, [], params, options) as Promise<T.CheckboxFile>;
+  }
+
+}
+
 /** `checkbox.stripeEmails` */
 export class StripeEmailsResource extends Resource {
   /**
@@ -3092,12 +3408,121 @@ export class StripeEmailsResource extends Resource {
   /**
    * Set the Stripe email answer.
    *
-   * Tells Checkbox whether Stripe sends its "upcoming renewal" email (and how many days before renewal) and its 7-day trial reminder. Stripe has no API for these settings. Returns what to do with each: one Stripe setting cannot fit monthly and annual plans at once, and a lead under 15 days is too late for California and New York annual renewals.
+   * Tells Checkbox whether Stripe sends its "upcoming renewal" email (and how many days before renewal) and its 7-day trial reminder. Stripe has no API for these settings. Returns what to do with each: one Stripe setting cannot fit monthly and annual plans at once, and a lead is checked against every state's renewal and trial-reminder windows from the rules catalog (for annual renewals only 30 days fits every state).
    *
    * @see POST /v1/notices/stripe-emails (operation `setStripeEmails`, scope `notices:write`)
    */
   set(params: T.SetStripeEmailsParams, options?: RequestOptions): Promise<T.StripeEmails> {
     return this._request(OPERATIONS.setStripeEmails, [], params, options) as Promise<T.StripeEmails>;
+  }
+
+}
+
+/** `checkbox.noticeProviders` */
+export class NoticeProvidersResource extends Resource {
+  /**
+   * Retrieve the connected email provider.
+   *
+   * The provider Checkbox sends this site's required notices through, its From address, the last test, the delivery webhook URL to set in the provider, and whether the connected-provider path is available on this deployment. The key is never returned.
+   *
+   * @see GET /v1/notices/provider (operation `retrieveNoticeProvider`, scope `notices:read`)
+   */
+  retrieve(params: T.RetrieveNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.retrieveNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+  /**
+   * Connect an email provider.
+   *
+   * Connects (or replaces) the provider Checkbox sends this site's due notices through: a send-only key (stored encrypted, never returned) and the From address. Checkbox sends each due notice at its send date after the content check, holds the first send of each cohort for approval (listNoticeApprovals), never adds List-Unsubscribe or tracking, and records the provider message id. The site stays in mode "merchant" (the default; dashboard: From your email; this way of sending is called "Your provider"): mode "checkbox" (From Checkbox) sends from a checkbox.site address instead. feature_unavailable while the deployment has the connected-provider path off.
+   *
+   * @see POST /v1/notices/provider (operation `connectNoticeProvider`, scope `notices:write`)
+   */
+  connect(params: T.ConnectNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.connectNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+  /**
+   * Disconnect the email provider.
+   *
+   * Deletes the saved key and From address. Notices already sent keep their records; due ones stay due for "Your code" or "By hand" (mode "merchant").
+   *
+   * @see DELETE /v1/notices/provider (operation `disconnectNoticeProvider`, scope `notices:write`)
+   */
+  disconnect(params: T.DisconnectNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.disconnectNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+  /**
+   * Pause or resume the connected provider.
+   *
+   * active: false pauses sending through the provider (due notices stay due and their checks keep counting down); true resumes it.
+   *
+   * @see POST /v1/notices/provider/active (operation `updateNoticeProvider`, scope `notices:write`)
+   */
+  update(params: T.UpdateNoticeProviderParams, options?: RequestOptions): Promise<T.NoticeProvider> {
+    return this._request(OPERATIONS.updateNoticeProvider, [], params, options) as Promise<T.NoticeProvider>;
+  }
+
+}
+
+/** `checkbox.noticeProviderTests` */
+export class NoticeProviderTestsResource extends Resource {
+  /**
+   * Send a test email through the provider.
+   *
+   * Sends one test email through the connected provider with the saved From address, to the organization owner's verified address only (never a subscriber). Checks the key and that the provider accepts the From domain.
+   *
+   * @see POST /v1/notices/provider/test (operation `createNoticeProviderTest`, scope `notices:write`)
+   */
+  create(params: T.CreateNoticeProviderTestParams, options?: RequestOptions): Promise<T.NoticeProviderTest> {
+    return this._request(OPERATIONS.createNoticeProviderTest, [], params, options) as Promise<T.NoticeProviderTest>;
+  }
+
+}
+
+/** `checkbox.noticeApprovals` */
+export class NoticeApprovalsResource extends Resource {
+  /**
+   * List cohort send approvals.
+   *
+   * Each cohort whose first send waits for approval (status waiting, with how many notices are held and the deadline to approve so none is late), and the cohorts already approved. Applies to the connected-provider path and to Checkbox sends from checkbox.site. Live keys see live subscribers' cohorts, test keys test-mode ones.
+   *
+   * @see GET /v1/notices/approvals (operation `listNoticeApprovals`, scope `notices:read`)
+   */
+  list(params: T.ListNoticeApprovalsParams, options?: RequestOptions): Promise<T.NoticeCohortApprovalList> {
+    return this._request(OPERATIONS.listNoticeApprovals, [], params, options) as Promise<T.NoticeCohortApprovalList>;
+  }
+
+}
+
+/** `checkbox.liveNoticeApprovals` */
+export class LiveNoticeApprovalsResource extends Resource {
+  /**
+   * See the live approvals the owner must give (read-only).
+   *
+   * For an agent working with a test key: the live-mode cohorts waiting for the owner's approval on the live site with the same URL as the test-mode site passed (or the live site id itself), with counts, deadlines and the dashboard link. Read-only: no subscriber ids or addresses are returned, and nothing can be approved with a test key. Tell the owner what waits and where to approve it; never approve for them unasked. A live key sees its own site's approvals (listNoticeApprovals has the full detail).
+   *
+   * @see GET /v1/notices/live_approvals (operation `listLiveNoticeApprovals`, scope `notices:read`)
+   */
+  list(params?: T.ListLiveNoticeApprovalsParams, options?: RequestOptions): Promise<T.LiveApprovalList> {
+    return this._request(OPERATIONS.listLiveNoticeApprovals, [], params, options) as Promise<T.LiveApprovalList>;
+  }
+
+}
+
+/** `checkbox.noticeCohortApprovals` */
+export class NoticeCohortApprovalsResource extends Resource {
+  /**
+   * Turn automatic sending on or off for a cohort.
+   *
+   * auto: true sends later notices of an approved cohort without asking; false makes each new batch wait for approval again.
+   *
+   * @param cohort Cohort id (coh_…).
+   * @see POST /v1/notices/approvals/{cohort} (operation `updateNoticeCohortApproval`, scope `notices:write`)
+   */
+  update(cohort: string, params: T.UpdateNoticeCohortApprovalParams, options?: RequestOptions): Promise<T.NoticeCohortApproval> {
+    return this._request(OPERATIONS.updateNoticeCohortApproval, [cohort], params, options) as Promise<T.NoticeCohortApproval>;
   }
 
 }
@@ -3134,7 +3559,7 @@ export class ChecksResource extends Resource {
   /**
    * Check checkout disclosure text.
    *
-   * Checks the automatic-renewal disclosure you are about to show next to a subscribe button: what it says (renewal until canceled, price, frequency, trial, term, how to cancel), where it sits (above the button, same page) and how it looks (size, contrast, set off), and the consent checkbox (present, not pre-checked). Returns the verdict per check and per legal requirement, plus `replacement`: suggested text that passes the checks and drop-in HTML (and the same markup as JSX for React) generated from your price/interval/trial/cancel_url and verified by the engine. Call it whenever you write or change checkout copy. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass.
+   * Checks the automatic-renewal disclosure you are about to show next to a subscribe button: what it says (renewal until canceled, price, frequency, trial, term, how to cancel), where it sits (above the button, same page) and how it looks (size, contrast, set off), and the consent checkbox (present, not pre-checked). Returns the verdict per check and per legal requirement, plus `replacement`: suggested text that passes the checks and drop-in HTML (and the same markup as JSX for React) generated from your price/interval/trial/cancel_url and verified by the engine. Call it whenever you write or change checkout copy. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass. Works with no API key (for AI app builders and anyone before sign-up): send the plan as terms and the text or HTML, not site, plan or url; calls without a key are limited per address (30 per 10 minutes per check, smaller bodies). GET /v1/checks/fixes.txt gives the same verified fixes as plain text from a URL.
    *
    * @see POST /v1/checks/disclosure (operation `checkDisclosure`, scope `checks:read`)
    */
@@ -3145,7 +3570,7 @@ export class ChecksResource extends Resource {
   /**
    * Check Stripe Checkout Session params.
    *
-   * Body: `{ params, merchant }` (or `{ params, site }`). `params` is exactly the object your code gives stripe.checkout.sessions.create; `merchant` adds merchant_name, cancel_url, and price/interval when line_items use a Price id. Checkbox models the Stripe-hosted page those params render and returns findings plus `correction`: a JSON Patch (RFC 6902) and the full corrected params, verified by the engine: by default only custom_text.submit with the renewal terms, ending with the sentence that makes the click consent (no checkbox); consent_collection only where a cited law asks for a separate opt-in. Stripe's own small grey styling keeps "clear and conspicuous" at needs_review on any Stripe-hosted page; also show the terms on your page before redirecting. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass.
+   * Body: `{ params, merchant }` (or `{ params, site }`). `params` is exactly the object your code gives stripe.checkout.sessions.create; `merchant` adds merchant_name, cancel_url, and price/interval when line_items use a Price id. Checkbox models the Stripe-hosted page those params render and returns findings plus `correction`: a JSON Patch (RFC 6902) and the full corrected params, verified by the engine: by default only custom_text.submit with the renewal terms, ending with the sentence that makes the click consent (no checkbox); consent_collection only where a cited law asks for a separate opt-in. Stripe's own small grey styling keeps "clear and conspicuous" at needs_review on any Stripe-hosted page; also show the terms on your page before redirecting. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass. Works with no API key (for AI app builders and anyone before sign-up): send the plan as terms and the text or HTML, not site, plan or url; calls without a key are limited per address (30 per 10 minutes per check, smaller bodies). GET /v1/checks/fixes.txt gives the same verified fixes as plain text from a URL.
    *
    * @see POST /v1/checks/stripe_checkout_session (operation `checkStripeCheckoutSession`, scope `checks:read`)
    */
@@ -3156,7 +3581,7 @@ export class ChecksResource extends Resource {
   /**
    * Check Stripe Payment Link params.
    *
-   * Like checkStripeCheckoutSession, for stripe.paymentLinks.create params or a retrieved Payment Link object. For an existing link (params.id) the correction also gives update_params for stripe.paymentLinks.update (same URL); Stripe cannot add a consent checkbox to an existing link, so needs_new_link_for_consent says when a new link (corrected_params) is required. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass.
+   * Like checkStripeCheckoutSession, for stripe.paymentLinks.create params or a retrieved Payment Link object. For an existing link (params.id) the correction also gives update_params for stripe.paymentLinks.update (same URL); Stripe cannot add a consent checkbox to an existing link, so needs_new_link_for_consent says when a new link (corrected_params) is required. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass. Works with no API key (for AI app builders and anyone before sign-up): send the plan as terms and the text or HTML, not site, plan or url; calls without a key are limited per address (30 per 10 minutes per check, smaller bodies). GET /v1/checks/fixes.txt gives the same verified fixes as plain text from a URL.
    *
    * @see POST /v1/checks/stripe_payment_link (operation `checkStripePaymentLink`, scope `checks:read`)
    */
@@ -3167,7 +3592,7 @@ export class ChecksResource extends Resource {
   /**
    * Check a subscription lifecycle email.
    *
-   * Checks the content of an acknowledgment (welcome) email, trial-ending reminder, renewal reminder, price-change notice, yearly terms reminder or cancellation confirmation against the requirements for that notice (renewal terms, amount, frequency, how to cancel, trial cancellation). The email is modelled as sent on time, so the verdict is about content; get send dates from checkNoticeSchedule. Prices are judged against what Stripe charges: with `site` (or, without it and without a price in terms, the account's one site with Stripe connected) the plan fields come from the site's plans and the email is matched to the plan it names ("Annual") first; a price that contradicts it fails, and `warnings` say which site and plan were used. Without `site`, a price you send in terms is judged as sent; when it differs from every plan of that site, the verdict is still judged with the terms you sent and a `site_plans_differ` warning says to update the site's plans (update_setup) once the change is deployed. Returns `required_by` (requirements that make the email mandatory for this plan) and a `template` that passes the checks, with {{merge_tags}}, verified by the engine. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass.
+   * Checks the content of an acknowledgment (welcome) email, trial-ending reminder, renewal reminder, price-change notice, yearly terms reminder or cancellation confirmation against the requirements for that notice (renewal terms, amount, frequency, how to cancel, trial cancellation). The email is modelled as sent on time, so the verdict is about content; get send dates from checkNoticeSchedule. Prices are judged against what Stripe charges: with `site` (or, without it and without a price in terms, the account's one site with Stripe connected) the plan fields come from the site's plans and the email is matched to the plan it names ("Annual") first; a price that contradicts it fails, and `warnings` say which site and plan were used. Without `site`, a price you send in terms is judged as sent; when it differs from every plan of that site, the verdict is still judged with the terms you sent and a `site_plans_differ` warning says to update the site's plans (update_setup) once the change is deployed. Returns `required_by` (requirements that make the email mandatory for this plan) and a `template` that passes the checks, with {{merge_tags}}, verified by the engine. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass. Works with no API key (for AI app builders and anyone before sign-up): send the plan as terms and the text or HTML, not site, plan or url; calls without a key are limited per address (30 per 10 minutes per check, smaller bodies). GET /v1/checks/fixes.txt gives the same verified fixes as plain text from a URL.
    *
    * @see POST /v1/checks/email (operation `checkEmail`, scope `checks:read`)
    */
@@ -3178,7 +3603,7 @@ export class ChecksResource extends Resource {
   /**
    * Check a checkout page (HTML or URL).
    *
-   * Reads a checkout page's HTML (send the rendered HTML of client-side apps) with Checkbox's static extractor — purchase buttons, terms blocks, consent checkboxes, terms links — and runs the sign-up checks on it. Without a browser, placement and conspicuousness are estimates: a passing estimate is reported as needs_review (with static_estimate), never as pass; install the snippet or run a scan after deploying for rendered measurements. `url` (instead of html) fetches a public page and needs a live-mode key on an activated account. Pass terms to compare the disclosed price with your real one and get a verified replacement. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass.
+   * Reads a checkout page's HTML (send the rendered HTML of client-side apps) with Checkbox's static extractor — purchase buttons, terms blocks, consent checkboxes, terms links — and runs the sign-up checks on it. Without a browser, placement and conspicuousness are estimates: a passing estimate is reported as needs_review (with static_estimate), never as pass; install the snippet or run a scan after deploying for rendered measurements. `url` (instead of html) fetches a public page and needs a live-mode key on an activated account. Pass terms to compare the disclosed price with your real one and get a verified replacement. Stateless and deterministic: nothing is stored, the same input on the same as_of date gives the same verdicts. Every verdict comes from the Checkbox rules engine over the legal catalog (federal ROSCA / EFTA plus the state automatic-renewal laws); the response carries rules_version, catalog_version and a disclaimer (not legal advice). Read `verdict`, then `next_action`: it tells you exactly what to change and to call the check again until verdict is pass. Works with no API key (for AI app builders and anyone before sign-up): send the plan as terms and the text or HTML, not site, plan or url; calls without a key are limited per address (30 per 10 minutes per check, smaller bodies). GET /v1/checks/fixes.txt gives the same verified fixes as plain text from a URL.
    *
    * @see POST /v1/checks/page (operation `checkPage`, scope `checks:read`)
    */
@@ -3189,12 +3614,27 @@ export class ChecksResource extends Resource {
   /**
    * Get the dates each required notice must be sent.
    *
-   * For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. Stateless. Check each email's content with checkEmail, or let Checkbox Notices send them.
+   * For a subscription plan (price, interval, trial) and where you sell, returns every legally required notice — acknowledgment, trial-ending reminder, renewal reminders, yearly terms reminder, price-change notice — with the recommended send time and the allowed send window (opens / closes), the jurisdictions each send satisfies and the citations. Uses the same timing as Checkbox Notices: per-state windows intersected, or the fewest sends that cover conflicting windows. schedule minimum_per_state with state gives only what one subscriber's billing state requires and how many fewer emails that is; without state, each state's count (by_state). Stateless, and works with no API key (send terms, not site; keyless calls are rate-limited per address). Check each email's content with checkEmail, or let Checkbox Notices send them.
    *
    * @see POST /v1/checks/notice_schedule (operation `checkNoticeSchedule`, scope `checks:read`)
    */
   noticeSchedule(params?: T.NoticeScheduleParams, options?: RequestOptions): Promise<T.NoticeScheduleResult> {
     return this._request(OPERATIONS.checkNoticeSchedule, [], params, options) as Promise<T.NoticeScheduleResult>;
+  }
+
+}
+
+/** `checkbox.builderFixes` */
+export class BuilderFixesResource extends Resource {
+  /**
+   * Get verified fixes as plain text (no key).
+   *
+   * For AI app builders (Lovable, Bolt, Replit, v0) and anyone who can read a URL but cannot keep an API key or run server code: the plan in the query string (price, interval, trial_days, cancel_url, merchant_name, checkout) gives plain text with the renewal line to paste above every subscribe button, the Stripe settings (checkout=stripe_checkout or payment_link), the emails the law requires for the plan with templates, the cancellation link, and how to check what you wrote. Add disclosure (and button) or email_kind, email_subject and email to check your own text: the same rules engine as checkDisclosure and checkEmail, read as PASS or FAIL with each fix. Works with no API key (limited per address); stateless, nothing is stored. Not legal advice.
+   *
+   * @see GET /v1/checks/fixes.txt (operation `getBuilderFixes`, scope `checks:read`)
+   */
+  retrieve(params: T.GetBuilderFixesParams, options?: RequestOptions): Promise<string> {
+    return this._request(OPERATIONS.getBuilderFixes, [], params, options) as Promise<string>;
   }
 
 }
@@ -3487,7 +3927,7 @@ export class ReceiptSettingsResource extends Resource {
   /**
    * Update receipt settings.
    *
-   * Turn receipts on or off and set the retention in days (default 1461 = 4 years: the California Unfair Competition Law limitation period; adjust to your counsel's advice). A new retention applies to receipts recorded afterwards.
+   * Turn receipts off, or set the retention in days. Turning them on with an API key is refused with owner_confirmation_required (round 9): it is the owner's decision, made signed in to the dashboard (the site's Receipts tab), once the privacy policy mentions receipts. Retention defaults to 1461 days ( = 4 years: the California Unfair Competition Law limitation period; adjust to your counsel's advice). A new retention applies to receipts recorded afterwards.
    *
    * @see POST /v1/receipt_settings (operation `updateReceiptSettings`, scope `receipts:write`)
    */
@@ -3547,7 +3987,7 @@ export class StripeCheckoutConfigsResource extends Resource {
   /**
    * Register the Checkout Session params your code uses.
    *
-   * Registers exactly the object your code passes to stripe.checkout.sessions.create, as `params` (that object sent alone as the body is accepted too; customer, URLs and secrets are not needed and are ignored; `warnings` says what was not stored). It is judged exactly like checkStripeCheckoutSession, discounts included. A config with the same name, or for the same Price ids, replaces the older one (`replaced`). Test runs mirror it into Stripe test mode; when it matches your latest live checkout, the scanned test page counts as an observation of your live checkout. Re-register after changing your checkout code, then call createTestRun.
+   * Registers exactly the object your code passes to stripe.checkout.sessions.create, as `params` (that object sent alone as the body is accepted too; customer, URLs and secrets are not needed and are ignored; `warnings` says what was not stored). It is judged exactly like checkStripeCheckoutSession, discounts included. A config with the same name, or for the same Price ids, replaces the older one (`replaced`). Region variants: when your code sends two param sets for one plan by region (with consent_collection for visitors who need a separate opt-in, Vermont or D.C., and without it for everyone else), register each with its own name and metadata.checkbox_variant_of set to the plan name on both: they are kept side by side, each is judged, and a Checkout Session from either variant confirms both (a visitor without a Vermont or D.C. address can only create one of them). Test runs mirror it into Stripe test mode; when it matches your latest live checkout, the scanned test page counts as an observation of your live checkout. Re-register after changing your checkout code, then call createTestRun.
    *
    * @param site Unique identifier of the site (site_…).
    * @see POST /v1/sites/{site}/stripe_checkout_configs (operation `createStripeCheckoutConfig`, scope `test_runs:write`)
@@ -3828,12 +4268,20 @@ export const RESOURCES = {
   certificates: CertificatesResource,
   noticeSends: NoticeSendsResource,
   noticeSettings: NoticeSettingsResource,
+  noticeDeliveries: NoticeDeliveriesResource,
   notices: NoticesResource,
   noticeCohorts: NoticeCohortsResource,
   noticePlans: NoticePlansResource,
+  noticeRecords: NoticeRecordsResource,
   stripeEmails: StripeEmailsResource,
+  noticeProviders: NoticeProvidersResource,
+  noticeProviderTests: NoticeProviderTestsResource,
+  noticeApprovals: NoticeApprovalsResource,
+  liveNoticeApprovals: LiveNoticeApprovalsResource,
+  noticeCohortApprovals: NoticeCohortApprovalsResource,
   lawUpdates: LawUpdatesResource,
   checks: ChecksResource,
+  builderFixes: BuilderFixesResource,
   visitorRegions: VisitorRegionsResource,
   regions: RegionsResource,
   suggestions: SuggestionsResource,

@@ -35,6 +35,10 @@ export interface NextAction {
   task?: string | null;
   /** The MCP tool the API maps operation_id to (`call_api` when there is none). */
   mcp_tool?: string | null;
+  /** Round 12 signed-in flow (N20): the exact request body the step needs (createTestRun: mode, advance_time, stripe). */
+  body?: Record<string, unknown> | null;
+  /** Round 13 (agent 5, N24): the call's query parameters (e.g. { site }); the endpoint never carries a query string. */
+  query?: Record<string, string> | null;
 }
 
 /** A non-2xx /v1 response (the error envelope) or a network failure (status 0). */
@@ -48,6 +52,8 @@ export class CheckboxApiError extends Error {
     readonly requestId?: string,
     readonly nextAction?: NextAction,
     readonly docUrl?: string,
+    /** Round 12 (nit): every problem of a parameter_invalid / parameter_missing request (the message names the first). */
+    readonly problems?: string[],
   ) {
     super(message);
     this.name = 'CheckboxApiError';
@@ -91,6 +97,7 @@ export function interpretResponse<T>(status: number, json: unknown, requestId?: 
         typeof e.request_id === 'string' ? e.request_id : requestId,
         e.next_action && typeof e.next_action === 'object' ? (e.next_action as NextAction) : undefined,
         typeof e.doc_url === 'string' ? e.doc_url : undefined,
+        Array.isArray(e.problems) ? e.problems.filter((x): x is string => typeof x === 'string') : undefined,
       ),
     );
   }
@@ -218,5 +225,6 @@ function toCheckboxApiError(err: unknown): CheckboxApiError {
     pick('requestId') ?? pick('request_id'),
     next && typeof next === 'object' ? next : undefined,
     pick('docUrl') ?? pick('doc_url'),
+    Array.isArray(e.problems) ? (e.problems as unknown[]).filter((x): x is string => typeof x === 'string') : Array.isArray(raw.problems) ? (raw.problems as unknown[]).filter((x): x is string => typeof x === 'string') : undefined,
   );
 }

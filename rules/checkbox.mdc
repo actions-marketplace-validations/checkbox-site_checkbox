@@ -78,7 +78,10 @@ Apply fixes only to code you changed for this task; list other failures and ask 
 - Renewal disclosure (price, interval, renews until cancelled, how to cancel online, trial length and the charge
   after it) directly above the pay button, body size or larger, set off by a border or background. If the project uses
   Checkbox, `<checkbox-disclosure>` (Checkbox Elements) renders this.
-- Consent checkbox for those terms: unchecked by default and required.
+- Consent: usually no checkbox: end the terms with "By subscribing, you agree to these renewal terms." (or "By starting
+  your free trial, …") right above the button, so the click is the consent; never disable the button. A separate,
+  unchecked, required opt-in only for Vermont (plans of a year or more) and D.C. (free trials), or when the region is
+  unknown (`POST /v1/checks/region`). Never pre-check it.
 - Acknowledgment email after sign-up; trial-ending and renewal reminders inside each state's window.
 - Online cancellation from the account page without a call or chat; retention offers keep a visible way to finish
   cancelling; confirm the cancellation on screen and by email.

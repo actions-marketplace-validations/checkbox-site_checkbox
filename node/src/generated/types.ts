@@ -27,6 +27,8 @@ export interface NextAction {
   endpoint?: string;
   /** Documentation or dashboard URL for the step, when there is one. */
   url?: string;
+  /** Query parameters of the call, when it takes any (endpoint never carries a query string): pass them as query parameters (MCP call_api: `query`). */
+  query?: Record<string, string>;
 }
 
 /** Every non-2xx response has this shape. */
@@ -1064,8 +1066,13 @@ export interface ComplianceRollup {
     pending_live_check: number;
     /** Verified live. */
     verified_live: number;
-    /** Checks pass. */
+    /**
+     * Deprecated alias of checks_pass (the same count). Kept for older clients.
+     * @deprecated
+     */
     compliant: number;
+    /** Checks pass (preferred over compliant; the same count). */
+    checks_pass?: number;
     /** Not applicable. */
     not_applicable: number;
     /** Not set up yet (no sign the email or setting exists). */
@@ -1134,7 +1141,7 @@ export type SiteShopify = {
   theme_editor_url: string | null;
 } | null;
 
-/** The compliance status of the evaluation this scan produced (null until evaluated). Retrieve the evaluation for the checks and counts. */
+/** The compliance status of the evaluation this scan produced (null until evaluated). On retrieveScan, the scan that produced the site's newest evaluation reads the compliance plan's status, the same status the site object and get_site_status show (round 9). Retrieve the evaluation for the checks and counts. */
 export type ScanCompliance = {
   /** Roll-up status of that evaluation: needs_fix, your_call, incomplete, compliant or not_checked. */
   status: "needs_fix" | "your_call" | "incomplete" | "compliant" | "not_checked" | "risk_accepted";
@@ -1281,6 +1288,17 @@ export interface Site {
       email: string;
       /** The page that re-activates the test subscription before each cancellation test (null when none is set). */
       reactivate_url: string | null;
+    } | null;
+    /** Round 8: the test account a test run saved after it cancelled through it (stripe.test_account); later real-checkout runs given no test_account sign in with it. Mirror runs and scans do not use it (an {{inbox}} account exists only for a real-checkout shopper); save test_account for those. The password is never returned. */
+    run_test_account: {
+      /** Login page. */
+      login_url: string;
+      /** The email it signs in with ("{{inbox}}": the account each real-checkout run's shopper creates at sign-up). */
+      email: string;
+      /** When a test run saved it (unix seconds). */
+      saved: number | null;
+      /** The test run that cancelled through it and saved it. */
+      test_run: string | null;
     } | null;
     /** Number of explicit cancellation steps. */
     cancel_steps: number;
@@ -1579,8 +1597,13 @@ export interface CheckSummary {
   severity: "critical" | "high" | "medium" | "low";
   /** Lifecycle stage. */
   stage: "signup" | "confirmation" | "reminder" | "cancellation" | "config";
-  /** User-facing status. needs_fix (a requirement is clearly not met: `compliance.fix` is the one change), pending_live_check (everything Checkbox can see is right; the live event has not been observed yet — counts as passing the checks), verified_live (observed live: proof run, real BCC'd send, Stripe-confirmed cancellation), your_call (a real decision for a person: `compliance.question`), compliant (passes; grey areas carry a `compliance.note`), not_applicable, not_set_up (no sign the email or setting exists yet: `compliance.fix` is the one-click way to set it up; never counts as passing the checks), not_checked (Checkbox has not tried it yet, e.g. the cancel flow: `compliance.fix` says how; never counts as passing the checks). */
+  /**
+   * Deprecated alias of checks_status (the same value, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "pending_live_check" | "verified_live" | "your_call" | "compliant" | "not_applicable" | "not_set_up" | "not_checked";
+  /** Preferred over compliance_status (the same value, in neutral words: checks_pass where compliance_status says compliant; compliance_status is kept as a deprecated alias). Checkbox's checks pass is not a legal conclusion: never tell anyone they are "compliant". */
+  checks_status: "needs_fix" | "pending_live_check" | "verified_live" | "your_call" | "checks_pass" | "not_applicable" | "not_set_up" | "not_checked";
   /** The status in words to show a person ("Needs a fix", "Your call", "Not set up yet", "Not checked yet", "Checks pass"…). Show this, never the machine value. */
   compliance_status_label: string;
 }
@@ -1781,8 +1804,13 @@ export interface Finding {
   /** Check-specific details (failing regions/devices/URLs, measurements, quotes). */
   details: Record<string, unknown>;
   evidence: VerdictEvidence;
-  /** User-facing status. needs_fix (a requirement is clearly not met: `compliance.fix` is the one change), pending_live_check (everything Checkbox can see is right; the live event has not been observed yet — counts as passing the checks), verified_live (observed live: proof run, real BCC'd send, Stripe-confirmed cancellation), your_call (a real decision for a person: `compliance.question`), compliant (passes; grey areas carry a `compliance.note`), not_applicable, not_set_up (no sign the email or setting exists yet: `compliance.fix` is the one-click way to set it up; never counts as passing the checks), not_checked (Checkbox has not tried it yet, e.g. the cancel flow: `compliance.fix` says how; never counts as passing the checks). */
+  /**
+   * Deprecated alias of checks_status (the same value, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "pending_live_check" | "verified_live" | "your_call" | "compliant" | "not_applicable" | "not_set_up" | "not_checked";
+  /** Preferred over compliance_status (the same value, in neutral words: checks_pass where compliance_status says compliant; compliance_status is kept as a deprecated alias). Checkbox's checks pass is not a legal conclusion: never tell anyone they are "compliant". */
+  checks_status: "needs_fix" | "pending_live_check" | "verified_live" | "your_call" | "checks_pass" | "not_applicable" | "not_set_up" | "not_checked";
   compliance: ComplianceInfo;
   /** The compliance plan task this check belongs to and what the plan says about it. The plan decides what is left to do: when compliance and plan_task.label differ (a check pending a live send, a decision you recorded), follow the plan. Null when no task covers the check. */
   plan_task?: {
@@ -1923,6 +1951,8 @@ export interface PlanNextAction {
   endpoint: string | null;
   /** Equivalent CLI command. */
   command: string | null;
+  /** The request body to send with operation_id, when the step needs exact parameters (createTestRun: mode, advance_time, stripe.checkout_url). Send it as given; the MCP tool call carries it as its arguments. */
+  body?: Record<string, unknown>;
 }
 
 /** A setup Checkbox has not seen before, logged for review. Informational: it never changes a status, a task or a verdict, and nothing needs to be done about it. */
@@ -2627,14 +2657,16 @@ export interface VerifyTaskParams {
   stripe_checkout_sessions?: Array<Record<string, unknown>>;
   /** email_copy tasks: the new email template (pre-check; the real email confirms). On a site with several plans it is checked against every plan and passes when it matches one plan fully (pass plan or price_id to check one plan). */
   email?: {
-    /** Email kind (default: from the task). */
-    kind?: "acknowledgment" | "trial_reminder" | "renewal_reminder" | "price_change" | "annual_terms" | "charge_notice" | "cancellation_confirmation";
+    /** Email kind (default: from the task). trial_ending (the Notices name) is accepted as an alias of trial_reminder. */
+    kind?: "acknowledgment" | "trial_reminder" | "trial_ending" | "renewal_reminder" | "price_change" | "annual_terms" | "charge_notice" | "cancellation_confirmation";
     /** Subject. */
     subject: string;
     /** Plain-text body. */
     text?: string;
     /** HTML body. */
     html?: string;
+    /** Trial and renewal reminders: how many days before the trial ends (or the renewal) your code sends this email. Judged against each plan's send window; a reminder task passes only once its copy and this timing were checked (a test run cannot show a reminder a daily job sends). */
+    days_before?: number;
   };
   /** email_copy tasks: check the email against this plan only (its name, e.g. "Annual"). Stripe Checkout params tasks: judge (and wait for) only this plan's Checkout params. */
   plan?: string;
@@ -2912,6 +2944,8 @@ export interface NoticeSend {
   created: number;
   /** Evidence record of the sent email. */
   evidence: string | null;
+  /** How strong the proof of sending is (the same levels as a due notice's proof.level): accepted (the provider accepted the message Checkbox rendered; counts), bounced (does not count). null while not sent. */
+  proof_level: "accepted" | "bounced" | null;
 }
 
 /** A page of checkbox notices sends, newest first. */
@@ -2936,7 +2970,7 @@ export interface NoticeSettings {
   livemode: boolean;
   /** The site. */
   site: string;
-  /** merchant ("You send", the default): you send the required emails and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox: Checkbox sends them for you (enabled_kinds). */
+  /** merchant (the default; the ways of sending called "Your provider", "Your code" and "By hand"): the required emails go out through your Resend / Postmark / SendGrid (connectNoticeProvider), your code or by hand, and Checkbox tells you what and when (listDueNotices, notice.due), checks your templates and confirms each send. checkbox ("From Checkbox"): Checkbox sends them for you from a checkbox.site address (enabled_kinds). */
   mode: "merchant" | "checkbox";
   /** The site's inbound address. Copies to it confirm a notice only when your sending domain authenticates them (DKIM/SPF, a trusted sending domain) and they go to the subscriber; to confirm any copy, BCC each due notice's own bcc address instead (listDueNotices / the notice.due webhook). */
   bcc: string;
@@ -2966,6 +3000,13 @@ export interface NoticeSettings {
     title: string;
     /** Its plan status now: pending_live_check (Checkbox Notices sends it; it completes on the first real send or a test run) or done. */
     status: string;
+  }>;
+  /** updateNoticeSettings: kinds asked for that were left out. In checkbox mode Checkbox never sends charge_notice (receipts for each charge usually cover it; the reminder.charge_notice check grades them). */
+  ignored_kinds?: Array<{
+    /** The notice kind left out. */
+    kind: "acknowledgment" | "trial_ending" | "renewal_reminder" | "annual_terms" | "price_change" | "cancellation_confirmation" | "charge_notice";
+    /** Why. */
+    message: string;
   }>;
   /** Round 35: set when every notice links to cancel_url while Checkbox has not seen a working online cancellation (cancel.online_available is not passing). Fix the cancel option there, or point cancel_url at one that works (e.g. the hosted cancellation page). */
   cancel_url_warning?: string | null;
@@ -3022,7 +3063,7 @@ export interface NoticeSettings {
 }
 
 export interface UpdateNoticeSettingsParams {
-  /** merchant: you send the emails (Checkbox tracks them); checkbox: Checkbox sends them. Turning an enabled_kinds notice on implies checkbox. */
+  /** merchant ("Your provider", "Your code" or "By hand"): your provider, your code or you send the emails and Checkbox tracks them; checkbox ("From Checkbox"): Checkbox sends them. Turning an enabled_kinds notice on implies checkbox. */
   mode?: "merchant" | "checkbox";
   /** The full list of notices Checkbox sends: replaces the current list, so a kind left out is turned off. To turn one on or off without touching the others, use add_kinds / remove_kinds. Turning one on needs cancel_url, a confirmed policy and a connected Stripe, Recharge, Chargebee, Recurly or Paddle account. trial_reminder is accepted as an alias of trial_ending. */
   enabled_kinds?: Array<"acknowledgment" | "trial_ending" | "renewal_reminder" | "annual_terms" | "price_change" | "cancellation_confirmation" | "charge_notice" | "trial_reminder">;
@@ -3053,6 +3094,69 @@ export interface UpdateNoticeSettingsParams {
   } | null;
 }
 
+/** "Your code sends": where to forward your email provider's delivery webhooks so they become proof for your due notices. */
+export interface NoticeDelivery {
+  /** String representing the object's type. */
+  object: "notice_delivery";
+  /** The site. */
+  site: string;
+  /** Where to forward each provider's delivery webhooks (secret: do not publish). null when the deployment cannot issue them. */
+  forwarding_urls: {
+    /** Paste this as the Resend webhook URL. */
+    resend: string;
+    /** Paste this as the Postmark webhook URL. */
+    postmark: string;
+    /** Paste this as the SendGrid webhook URL. */
+    sendgrid: string;
+  } | null;
+  /** Which providers have a signing secret saved (values are never returned). */
+  signing_secrets: {
+    /** A Resend signing secret is saved. */
+    resend: boolean;
+    /** A Postmark signing secret is saved. */
+    postmark: boolean;
+    /** A SendGrid signing secret is saved. */
+    sendgrid: boolean;
+  };
+  /** Forwarded events of the last 30 days per provider. */
+  recent: Array<{
+    /** Provider. */
+    provider: "resend" | "postmark" | "sendgrid";
+    /** Events of the last 30 days matched to a notice by message id. */
+    matched: number;
+    /** Events that matched no notice (other emails, or a message id never reported with markNoticeSent). */
+    unmatched: number;
+    /** The latest event. Unix timestamp in seconds. */
+    last_received: number;
+  }>;
+  /** Which provider events change a notice: delivered, accepted (Resend email.sent, SendGrid processed), bounced (hard bounces, SendGrid dropped). Complaints and delays are recorded only. */
+  events: Array<string>;
+  /** Providers that accepted 3 or more notices in the last day and reported none of them delivered (a provider over its plan limit can accept emails and never send them). Empty when all is well. The site's alert channels get one alert a day per provider. */
+  undelivered: Array<{
+    /** The provider that accepted the notices. */
+    provider: "resend" | "postmark" | "sendgrid";
+    /** Notices it accepted in the last day (6 to 30 hours ago) with no delivered, bounced or complained event since. */
+    count: number;
+    /** When the oldest of them was accepted. Unix timestamp in seconds. */
+    since: number;
+    /** true: this provider's delivery webhook has reported events for this site, so the silence means they were not delivered. false: no event ever arrived from it: set up its delivery webhook first. */
+    delivery_webhook_seen: boolean;
+    /** What to check, in one sentence. */
+    message: string;
+  }>;
+}
+
+export interface UpdateNoticeDeliveryParams {
+  /** The site (site_…). */
+  site: string;
+  /** Resend: the endpoint's signing secret (whsec_…). null or "" removes it. */
+  resend?: string | null;
+  /** Postmark: the basic-auth user:password on the webhook URL you set in Postmark. null or "" removes it. */
+  postmark?: string | null;
+  /** SendGrid: the Signed Event Webhook verification key (base64 public key). null or "" removes it. */
+  sendgrid?: string | null;
+}
+
 /** The email for this subscriber, rendered from Checkbox's template. Ready to send only when missing_fields is empty; it then passes the preflight email check for its kind. */
 export interface RenderedNoticeEmail {
   /** Checkbox template the email was rendered from (GET /v1/notices/templates). */
@@ -3065,9 +3169,80 @@ export interface RenderedNoticeEmail {
   html: string;
   /** Merge fields Checkbox could not fill (support_contact until a support email is confirmed, cancel_url when neither the notice settings nor the site name an account page). While this is not empty the email is NOT ready to send: fill each {{field}} first, or a check of the sent copy reopens its task naming the unfilled field. */
   missing_fields: Array<string>;
+  /** The From to send it with: your brand name and your verified sending domain (notice settings), when one is verified; null otherwise (use your own From). */
+  from: string | null;
+  /** The subscriber's email address, from your billing platform. Only on retrieveDueNotice with include=recipient (looked up when you ask, never in list responses or webhook payloads, so it is not stored in event logs); null otherwise or when Checkbox has no address yet: look it up by subscriber.customer. */
+  to: string | null;
+  /** true: every merge field is filled and the email passes the content check for its kind (check.status ready). Send it as is. false: see missing_fields and check.failing. */
+  ready: boolean;
+  /** The content check of this rendered email, run before Checkbox offers it. */
+  check: {
+    /** ready: passes the content check (POST /v1/checks/email) for its kind; missing_fields: a merge field is unfilled; fails_check: a required element is missing (check.failing); not_checked: no price on record to check against. */
+    status: "ready" | "missing_fields" | "fails_check" | "not_checked";
+    /** Titles of the failing checks. */
+    failing: Array<string>;
+  };
 }
 
-/** An email the merchant owes a subscriber, legally required (required: true) or recommended ("You send" mode): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent. */
+/** The proof that a notice was sent, and how strong it is. */
+export interface NoticeProof {
+  /** How strong the proof is that the notice was sent. delivered: the provider says delivered; accepted: the provider accepted it; copy_received: the bcc address got a copy that passed the content check; copy_incomplete: a copy arrived but misses a required element (the notice stays open); reported_sent: your API call or the dashboard said it was sent, with no copy or provider event (it counts only until reported_counts_until); bounced. null: nothing heard yet. */
+  level: "delivered" | "accepted" | "copy_received" | "copy_incomplete" | "reported_sent" | "bounced" | null;
+  /** Plain label of level. */
+  label: string | null;
+  /** true when this proof satisfies the notice now (a reported send counts until reported_counts_until). */
+  counts: boolean;
+  /** A reported send counts until then (window end + 6 hours, or 6 hours after a late report); after it, without a copy or provider event, the notice is overdue again. null otherwise. Unix timestamp in seconds. */
+  reported_counts_until: number | null;
+  /** BCC copies received for this notice, oldest first. */
+  copies: Array<{
+    /** When the copy arrived. Unix timestamp in seconds. */
+    received: number;
+    /** The copy passed the content check for its kind (or was not graded). */
+    complete: boolean;
+    /** false: Checkbox could not grade the copy (no price on record for this subscription); it counts as received. */
+    graded: boolean;
+    /** What the copy misses (the failing checks), when incomplete. */
+    missing: Array<string>;
+    /** Evidence record of the copy (ev_…). */
+    evidence: string | null;
+  }>;
+  /** Set when a send was recorded but no longer counts. */
+  reopened: {
+    /** When it was reopened. Unix timestamp in seconds. */
+    at: number;
+    /** reported_unconfirmed: a reported send got no copy or provider event in time; copy_incomplete: a copy showed the email missed a required element; bounced: your email provider reported a hard bounce (forwarded delivery webhook); accepted_not_delivered: your provider accepted the email but reported no delivery within 6 hours of acceptance and of the window closing, while its delivery webhook does report events for this site (a plan limit, paused sending or a block at the provider). */
+    reason: "reported_unconfirmed" | "copy_incomplete" | "bounced" | "accepted_not_delivered";
+  } | null;
+  /** Delivery events from your email provider matched to this notice by provider_message_id ("Your code sends": forward Resend, Postmark or SendGrid webhooks to the URL from retrieveNoticeDelivery), oldest first. */
+  events: Array<{
+    /** The provider whose webhook you forwarded. */
+    provider: "resend" | "postmark" | "sendgrid";
+    /** accepted / delivered / bounced change proof.level; complained and delayed are recorded only. */
+    event: "accepted" | "delivered" | "bounced" | "complained" | "delayed";
+    /** When the provider says it happened. Unix timestamp in seconds. */
+    at: number;
+    /** When Checkbox received the forwarded webhook. Unix timestamp in seconds. */
+    received: number;
+    /** true: the provider's own signature was checked with the signing secret you saved (updateNoticeDelivery). false: accepted on the secret forwarding URL alone. */
+    verified: boolean;
+    /** Bounce or complaint detail from the provider (never an address). */
+    detail: string | null;
+  }>;
+  /** Set when your provider accepted the email more than 6 hours ago and reported no delivery, bounce or complaint since (a provider over its plan limit can accept emails and never send them). null otherwise. */
+  undelivered: {
+    /** The provider that accepted it. */
+    provider: string;
+    /** When the provider accepted it. Unix timestamp in seconds. */
+    since: number;
+    /** Whole hours since then with no delivered, bounced or complained event. */
+    hours: number;
+    /** true: this provider's delivery webhook has reported events for this site, so the silence is meaningful (the notice stops counting 6 hours after its window closes). false: no event ever arrived from this provider, so Checkbox cannot tell delivery from silence: set up the delivery webhook (retrieveNoticeDelivery). */
+    delivery_webhook_seen: boolean;
+  } | null;
+}
+
+/** An email the merchant owes a subscriber, legally required (required: true) or recommended (mode "merchant": "Your provider", "Your code" or "By hand"): what, when, the email to send (ready once email.missing_fields is empty) and how to confirm it was sent. */
 export interface DueNotice {
   /** Unique identifier of the due notice (ntd_…). */
   id: string;
@@ -3116,22 +3291,27 @@ export interface DueNotice {
   requirement_ids: Array<string>;
   /** Citations of those requirements. */
   citations: Array<string>;
+  /** Version of Checkbox's rules that computed the window and the email (kept with the notice's record). */
+  rules_version: string;
   email: RenderedNoticeEmail;
   /** This notice's own BCC address (it carries a secret token: do not publish it). BCC it when you send the email: Checkbox marks this notice sent with the copy as evidence. A copy that arrives before window_start does not count. */
   bcc: string;
-  /** Proof it was sent; null until then. */
+  /** The send that closed it; null until then. Its strength is in proof. */
   sent: {
     /** When it was sent. Unix timestamp in seconds. */
     at: number;
-    /** How Checkbox learned it was sent: your API call, a matching BCC copy, or the dashboard. */
-    source: "api" | "bcc" | "dashboard";
+    /** How Checkbox learned it was sent: your API call, a matching BCC copy, the dashboard, or provider: Checkbox sent it through your connected email provider. */
+    source: "api" | "bcc" | "dashboard" | "provider";
     /** Sent after the window closed (it does not satisfy the window). */
     late: boolean;
     /** Your email provider's message id, when given. */
     provider_message_id: string | null;
+    /** The email provider you named with the message id (resend, postmark, sendgrid, ses, mailgun, other). */
+    provider: string | null;
     /** Evidence record of the BCC copy (ev_…), when matched by BCC. */
     evidence: string | null;
   } | null;
+  proof: NoticeProof;
   /** Set when you recorded an overdue notice as not sent (markNoticeMissed); null otherwise. */
   missed: {
     /** When you recorded it as missed. Unix timestamp in seconds. */
@@ -3258,8 +3438,10 @@ export interface CheckNoticeTemplateParams {
 }
 
 export interface MarkNoticeSentParams {
-  /** Your email provider's message id (Resend / Postmark / SES), stored as proof. */
+  /** Your email provider's message id (the id Resend, Postmark or SendGrid returned for this email), stored with the record. Forwarded delivery webhooks for this id then upgrade proof.level to accepted or delivered (retrieveNoticeDelivery). */
   provider_message_id?: string;
+  /** The email provider the message id belongs to (resend, postmark, sendgrid, ses, mailgun, other). */
+  provider?: "resend" | "postmark" | "sendgrid" | "ses" | "mailgun" | "other";
   /** When it was sent (unix seconds). Default: now. A time after the window closed records the notice as sent late; a time before window_start is refused (too early to count), and so is a time before an overdue notice became overdue. */
   sent_at?: number;
 }
@@ -3327,16 +3509,33 @@ export interface NoticeCohort {
     /** The window in words. */
     description: string;
   };
-  /** Earliest recommended send time ahead (unix seconds), or null. */
+  /** Earliest send still to go out (unix seconds): now when a send is due or overdue (waiting for an approval or the next sweep); null when none. */
   next_send_date: number | null;
-  /** Notices of this cohort due in the next 30 days. */
+  /** Notices of this cohort to go out in the next 30 days, due-now and overdue ones included. */
   sends_next_30_days: number;
+  /** Notices whose send date has passed and that have not gone out yet (sent once approved, or at the next sweep). */
+  sends_due_now: number;
   /** Notices whose window already closed (send now; recorded as late). */
   late: number;
+  /** This cohort's send approval (listNoticeApprovals has the same id), or null when none has been asked for. */
+  approval: {
+    /** The approval's id: the cohort id itself (approveNoticeCohort, listNoticeRecords cohort). */
+    id: string;
+    /** waiting: the first send waits for the merchant's approval; approved: notices of this cohort are sent. */
+    status: "waiting" | "approved";
+    /** Notices held for the approval at the last sweep. */
+    waiting: number;
+    /** When it was approved (unix seconds). */
+    approved_at: number | null;
+    /** After approval, later notices go out without asking. */
+    auto: boolean;
+    /** Checkbox sends: the approval of the earlier every-state cohort of the same notice and plan this one takes over (cohorts are now per state). Only an approval given before the per-state cohorts went live (2026-12-03 02:19 UTC), of a cohort no longer planned, carries over (approved there: this cohort is approved too). Still waiting there: this cohort shows it has waited since then, and needs its own approval. Approving a cohort today approves that cohort only. */
+    carried_from: string | null;
+  } | null;
 }
 
 export interface NoticeCohortWarning {
-  /** unknown_state, late_notices, stripe_may_also_send or stripe_question_unanswered. */
+  /** unknown_state, late_notices, stripe_may_also_send, stripe_question_unanswered, live_approvals_waiting (test keys: live groups wait for the owner's approval; counts and the dashboard url only) or per_charge_receipts (subscribers owed a notice with each charge, 940 CMR 38.05(6), that Checkbox does not send: Stripe's receipts must carry it; counts only). */
   code: string;
   /** How much it matters. */
   severity: "info" | "medium" | "high";
@@ -3344,10 +3543,14 @@ export interface NoticeCohortWarning {
   message: string;
   /** The cohort it is about. */
   cohort?: string;
-  /** Subscribers or notices concerned. */
+  /** Every cohort it is about (stripe_may_also_send: one warning for all the cohorts concerned). */
+  cohorts?: Array<string>;
+  /** What the warning counts: subscribers (unknown_state; stripe_may_also_send, each subscriber once across its cohorts), notices not sent yet (late_notices), live notices waiting for the owner's approval (live_approvals_waiting) or subscribers relying on Stripe receipts for a per-charge notice (per_charge_receipts). */
   count?: number;
   /** Share of subscribers concerned (0–1). */
   share?: number;
+  /** Where a person acts on it (live_approvals_waiting: the live site's Emails tab in the dashboard). */
+  url?: string;
 }
 
 /** Who is owed which required notice, grouped into cohorts. Every active subscription is in a cohort or counted in no_notice_required. */
@@ -3368,6 +3571,17 @@ export interface NoticeCohortList {
   unknown_state: number;
   /** Rules version the cohorts were computed with. */
   rules_version: string;
+  /** How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both. */
+  comparison: {
+    /** One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted). */
+    every_subscriber: number;
+    /** Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges. */
+    planned: number;
+    /** every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet). */
+    fewer: number;
+    /** The same, in plain words. */
+    message: string;
+  };
   /** Cohorts, soonest send first. */
   data: Array<NoticeCohort>;
   /** What needs attention. */
@@ -3395,6 +3609,17 @@ export interface NoticePlan {
   unknown_state: number;
   /** Rules version the cohorts were computed with. */
   rules_version: string;
+  /** How many reminder emails this schedule sends compared with reminding every subscriber. Compare simple and minimum_per_state by previewing both. */
+  comparison: {
+    /** One reminder before every active subscriber's next charge (a trial end counts as that charge; subscriptions set to cancel are not counted). */
+    every_subscriber: number;
+    /** Reminder emails (trial-ending, renewal, yearly terms) this schedule plans for those same charges. */
+    planned: number;
+    /** every_subscriber − planned. Negative when this schedule sends more (two state windows one email cannot meet). */
+    fewer: number;
+    /** The same, in plain words. */
+    message: string;
+  };
   /** Cohorts, soonest send first. */
   data: Array<NoticeCohort>;
   /** What needs attention. */
@@ -3415,6 +3640,185 @@ export interface CreateNoticePlanParams {
   site: string;
   /** Schedule to dry-run. Default: the site's current schedule. */
   schedule?: "simple" | "minimum_per_state";
+}
+
+/** The exact content Checkbox holds, or null (a reported send has none). */
+export type NoticeRecordContent = {
+  /** Exact subject line Checkbox holds (the BCC copy, or the email Checkbox sent). */
+  subject: string;
+  /** SHA-256 of subject (UTF-8). */
+  subject_sha256: string;
+  /** Exact plain-text body (cut at 200,000 characters), or null. */
+  text: string | null;
+  /** SHA-256 of text. */
+  text_sha256: string | null;
+  /** Exact HTML body (cut at 200,000 characters), or null. */
+  html: string | null;
+  /** SHA-256 of html. */
+  html_sha256: string | null;
+  /** Evidence record of the raw email (ev_…). */
+  evidence: string | null;
+} | null;
+
+/** One event in a notice's history, as received. */
+export interface NoticeRecordEvent {
+  /** What happened. */
+  type: "reported_sent" | "copy_received" | "copy_incomplete" | "reopened" | "accepted" | "bounced" | "missed" | "canceled";
+  /** When (ISO 8601). */
+  at: string;
+  /** The event as received: graded and missing for a copy, the reason for a reopen, provider ids, the bounce payload. */
+  detail?: Record<string, unknown>;
+}
+
+/** Everything Checkbox holds about one notice, for defense. */
+export interface NoticeRecord {
+  /** The notice: a due notice (ntd_…, you send) or a Checkbox send (ntc_…). */
+  notice: string;
+  /** Who sends it: you (tracked by Checkbox) or Checkbox Notices. */
+  source: "you_send" | "checkbox_sends";
+  /** Notice kind. */
+  kind: string;
+  /** Human label of the kind. */
+  label: string;
+  /** Which occurrence (the billing cycle or event it is for). */
+  cycle: string;
+  /** Status now (due notice: upcoming, due, sent, overdue, canceled, missed; Checkbox send: sent, failed, bounced, skipped). */
+  status: string;
+  /** Billing-platform subscription id. */
+  subscription: string;
+  /** Billing-platform customer id, when known. */
+  customer: string | null;
+  /** Billing platform. */
+  platform: string;
+  /** SHA-256 of the recipient address (lowercased). Never the address. */
+  recipient_sha256: string | null;
+  /** From header of the email Checkbox holds. */
+  from: string | null;
+  /** The cohort (coh_…) the notice belongs to, for required due notices. */
+  cohort: string | null;
+  /** The send window. */
+  window: {
+    /** Earliest moment the notice satisfies the law. */
+    start: string | null;
+    /** Latest moment. */
+    end: string | null;
+    /** Recommended (or scheduled) send time. */
+    send_at: string | null;
+    /** The event the notice announces. */
+    anchor: string | null;
+    /** law: a requirement behind the notice states this window. checkbox_default: none does (e.g. Conn. Gen. Stat. § 42-158ff(d), once a year): the window is Checkbox's recommendation, and a send after it is not late. null: no requirement. */
+    basis: "law" | "checkbox_default" | null;
+  };
+  /** Jurisdictions whose rules set the window. */
+  jurisdictions: Array<string>;
+  /** Catalog requirements behind it. */
+  requirement_ids: Array<string>;
+  /** Rules engine version that computed it. */
+  rules_version: string;
+  /** Legal catalog version. */
+  catalog_version: string;
+  /** The send that closed it, or null. */
+  sent: {
+    /** When it was sent. */
+    at: string;
+    /** api, bcc, dashboard (you send) or checkbox. */
+    source: string;
+    /** Sent after the window closed. For a price change, the window of the first charge at the new price: a change made at once in the billing platform (an immediate Stripe update) and first charged at the next renewal is late only when the notice went out after that renewal's window (or when Stripe charged the change at once). */
+    late: boolean;
+    /** The price had already been changed in the billing platform when the notice went out (an immediate update, not a schedule). On its own it does not make the notice late. */
+    changed_before_notice: boolean;
+    /** Email provider, when known. */
+    provider: string | null;
+    /** Provider message id, when given. */
+    provider_message_id: string | null;
+  } | null;
+  /** How strong the proof of sending is (for a due notice, the full NoticeProof object). */
+  proof: {
+    /** delivered, accepted, copy_received, copy_incomplete, reported_sent or bounced. */
+    level: string | null;
+    /** Plain label. */
+    label: string | null;
+    /** This proof satisfies the notice now. */
+    counts: boolean;
+  };
+  content: NoticeRecordContent;
+  /** History, oldest first. */
+  events: Array<NoticeRecordEvent>;
+  /** Notes on the law behind the notice, as recorded when it went out (Checkbox sends); empty when none. */
+  law_notes: Array<{
+    /** The catalog requirement. */
+    requirement_id: string;
+    /** applied_unknown: applied because a fact it depends on was unknown (e.g. the payment method for Reg E 1005.10(d)). not_satisfied: this notice does not satisfy it (e.g. 940 CMR 38.05(6) when the renewal reminder went out outside the per-charge window). */
+    applies: "applied_unknown" | "not_satisfied";
+    /** Why, in words. */
+    note: string;
+  }>;
+  /** The send approval of this notice's cohort, or null (acknowledgments and cancellation confirmations never wait; older Checkbox sends carry no cohort). */
+  approval: {
+    /** The approval's id: the cohort id (coh_…). */
+    cohort: string;
+    /** waiting or approved. */
+    status: "waiting" | "approved";
+    /** When it was approved (ISO 8601). */
+    approved_at: string | null;
+    /** Who approved it (a user or API key id, never an email address). */
+    approved_by: string | null;
+    /** Checkbox sends: the approval (cohort id) this cohort's approval was carried over from (an approval of an earlier every-state cohort, given before cohorts were split per state); null when the cohort's own approval let the notice out. */
+    carried_from: string | null;
+    /** Checkbox sends: the approval that let this notice out; null for a notice that waited for none. */
+    released_by: {
+      /** The approval that let the notice out (its cohort id): the cohort's own, or carried_from. */
+      approval: string;
+      /** When that approval was given (ISO 8601). */
+      approved_at: string | null;
+      /** Who gave it (a user or API key id, never an email address). */
+      approved_by: string | null;
+      /** true: recorded with the send when it left; false: read from the approvals as they stand now (sends recorded before this field existed). */
+      recorded_at_send: boolean;
+    } | null;
+  } | null;
+}
+
+/** The records of a subscriber's (or a cohort's) notices: content and hashes, windows, rules, proof levels and events. */
+export interface NoticeRecords {
+  /** Always notice_records. */
+  object: "notice_records";
+  /** Live or test-mode subscribers. */
+  livemode: boolean;
+  /** The site. */
+  site: string;
+  /** What these records cover. */
+  scope: {
+    /** The subscriber, when exported per subscriber. */
+    subscription?: string;
+    /** The cohort, when exported per cohort. */
+    cohort?: string;
+    /** True when the cohort has more than 500 subscribers and only the first 500 are included. */
+    cohort_truncated?: boolean;
+    /** The send approval (its cohort id), when exported per approval. */
+    approval?: string;
+  };
+  /** When the document was generated (ISO 8601). */
+  generated: string;
+  /** Rules engine version. */
+  rules_version: string;
+  /** Legal catalog version. */
+  catalog_version: string;
+  /** The schedule approval in force (createNoticePlan / approveNoticePlan), or null. */
+  approval: {
+    /** The approved notice plan (ntcp_…). */
+    plan: string;
+    /** The schedule it approved. */
+    schedule: string;
+    /** Who approved it (a user or API key id, never an email address). */
+    approved_by: string | null;
+    /** When. */
+    approved_at: string;
+  } | null;
+  /** One record per notice, oldest first. */
+  records: Array<NoticeRecord>;
+  /** How to read the records. */
+  note: string;
 }
 
 /** Whether Stripe also sends renewal or trial reminders, and what to do about it. Stripe has no API for these settings, so Checkbox asks. */
@@ -3439,7 +3843,7 @@ export interface StripeEmails {
   } | null;
   /** When it was answered (unix seconds). */
   answered_at: number | null;
-  /** What to do with Stripe's emails, from your plans (null until answered). */
+  /** What to do with Stripe's emails, from your plans and subscribers (null until answered). */
   recommendation: {
     /** What to do with Stripe's renewal email. */
     renewal: {
@@ -3455,6 +3859,17 @@ export interface StripeEmails {
       /** Why, in plain words. */
       message: string;
     };
+    /** What the advice was computed from. */
+    basis?: {
+      /** Subscribers on file the advice counted. */
+      subscribers: number;
+      /** Declared (or Stripe) plans the advice counted. */
+      plans: number;
+    };
+    /** True while no subscriber is on file yet (Stripe's subscribers are imported when a way of sending is chosen): the advice may change after the import. */
+    provisional?: boolean;
+    /** Why the advice is provisional. */
+    note?: string;
   } | null;
   next_action: NextAction;
 }
@@ -3474,6 +3889,190 @@ export interface SetStripeEmailsParams {
     /** Stripe sends its 7-day trial reminder. */
     on: boolean;
   };
+}
+
+/** The email provider Checkbox sends this site's required notices through (step 4, "Connected provider"). */
+export interface NoticeProvider {
+  /** Always "notice_provider". */
+  object: "notice_provider";
+  /** Site id. */
+  site: string;
+  /** Whether sending through your own provider is available on this deployment. While false, nothing is sent through a provider. */
+  available: boolean;
+  /** Whether a provider is connected. */
+  connected: boolean;
+  /** resend, postmark or sendgrid; null when none is connected. */
+  provider: "resend" | "postmark" | "sendgrid" | null;
+  /** The From address notices are sent with (verify its domain in your provider). */
+  from_address: string | null;
+  /** false: paused (nothing is sent; due notices stay due). */
+  active: boolean;
+  /** Last characters of the saved key, to recognise it. The key itself is never returned. */
+  key_hint: string | null;
+  /** Postmark: the transactional message stream used (default outbound). */
+  message_stream: string | null;
+  /** The last test email (createNoticeProviderTest), or null. */
+  last_test: {
+    /** When the last test email was sent (unix seconds). */
+    at: number;
+    /** Whether the provider accepted it. */
+    ok: boolean;
+    /** What the provider answered when it refused. */
+    error: string | null;
+  } | null;
+  /** Set this as your provider's delivery webhook so delivered and bounced events reach Checkbox (the notice's proof turns delivered). */
+  webhook_url: string | null;
+  /** What to check (a From domain that is not the site's, tracking settings). */
+  warnings: Array<string>;
+  next_action: NextAction | null;
+}
+
+export interface ConnectNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+  /** resend, postmark or sendgrid. */
+  provider: "resend" | "postmark" | "sendgrid";
+  /** A send-only key: Resend key with "Sending access", Postmark Server API token, or SendGrid restricted key with Mail Send only. Stored encrypted, never returned. Omit to keep the saved key (same provider). */
+  api_key?: string;
+  /** The From address, optionally with a name. Its domain must be verified in your provider. */
+  from_address: string;
+  /** Postmark only: the transactional message stream (default outbound). Never a broadcast stream. */
+  message_stream?: string;
+}
+
+export interface UpdateNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+  /** false pauses sending (due notices stay due); true resumes it. */
+  active: boolean;
+}
+
+export interface NoticeProviderTest {
+  /** Always "notice_provider_test". */
+  object: "notice_provider_test";
+  /** Whether the provider accepted the test email. */
+  ok: boolean;
+  /** The organization owner's address it went to, masked (a test never goes to a subscriber). */
+  to_masked: string;
+  /** The provider's message id. */
+  provider_message_id: string | null;
+  /** What the provider answered when it refused. */
+  error: string | null;
+}
+
+/** One cohort's send approval. */
+export interface NoticeCohortApproval {
+  /** Always "notice_cohort_approval". */
+  object: "notice_cohort_approval";
+  /** Cohort id (coh_…): notice kind × plan × requirements. The same id listNoticeCohorts returns for the cohort, and the approval filter of listNoticeRecords. */
+  cohort: string;
+  /** Notice kind. */
+  kind: string;
+  /** Human label of the kind. */
+  label: string;
+  /** The plan in words. */
+  plan_label: string;
+  /** What approving does, in words, naming the group's state. */
+  prompt: string;
+  /** The billing state of the group's subscribers (each group is one state's); null: no state on file (every state's timing), or an approval recorded before groups carried their state. */
+  state: string | null;
+  /** waiting: notices of this cohort are held until you approve; approved: they are sent. */
+  status: "waiting" | "approved";
+  /** Notices held for this approval at the last sweep. */
+  waiting: number;
+  /** The earliest window close among the held notices (unix seconds): approve before it so none is sent late. */
+  approve_before: number | null;
+  /** When it was approved (unix seconds). */
+  approved_at: number | null;
+  /** Who approved it (a user or API key id, never an email address). */
+  approved_by: string | null;
+  /** After approval, later notices of the cohort go out without asking (false: each new batch asks again). */
+  auto: boolean;
+  /** When notices of this cohort were last sent (unix seconds). */
+  last_sent: number | null;
+  /** Subscribers the held notices go to. */
+  recipients: number;
+  /** Held notices already past their window: approving sends them late (recorded as late). */
+  late: number;
+  /** Up to 5 of the held subscribers, so the merchant sees who gets the email before approving. */
+  sample_recipients: Array<{
+    /** Billing-platform subscription id. */
+    subscription: string;
+    /** Masked email address (never the full address), when known. */
+    recipient: string | null;
+    /** Billing state the notice is timed for; null: unknown (every state's timing). */
+    state: string | null;
+    /** This subscriber's notice is already past its window. */
+    late: boolean;
+  }>;
+  /** Checkbox sends: the approval of the earlier every-state cohort of the same notice and plan this one was carried over from (cohorts are now per state). Only an approval given before the per-state cohorts went live (2026-12-03 02:19 UTC) carries over; approving a cohort today approves that cohort only. */
+  carried_from: string | null;
+  /** How to read what this approval let out: listNoticeRecords with approval set to this id (the same id listNoticeCohorts gives the cohort). */
+  records: string;
+}
+
+export interface NoticeCohortApprovalList {
+  /** Always "list". */
+  object: "list";
+  /** Waiting approvals first, soonest deadline first. */
+  data: Array<NoticeCohortApproval>;
+  /** Always false (every cohort is listed). */
+  has_more: false;
+  next_action: NextAction | null;
+}
+
+/** A live cohort waiting for the owner's approval, as a test key sees it: counts and wording, no subscriber data. */
+export interface LiveCohortApproval {
+  /** Always "live_cohort_approval". */
+  object: "live_cohort_approval";
+  /** Live cohort id (coh_…). */
+  cohort: string;
+  /** Notice kind. */
+  kind: string;
+  /** Human label of the kind. */
+  label: string;
+  /** The plan in words. */
+  plan_label: string;
+  /** The billing state of the group; null: no state on file. */
+  state: string | null;
+  /** What the owner approves, in words. */
+  prompt: string;
+  /** Notices held at the last sweep. */
+  waiting: number;
+  /** Subscribers the held notices go to (a count only: no subscriber or address is returned to a test key). */
+  recipients: number;
+  /** Held notices already past their window. */
+  late: number;
+  /** Approve before this time (unix seconds) so none is sent late; null when every held notice is already late (approve now) or the date has passed. */
+  approve_before: number | null;
+}
+
+export interface LiveApprovalList {
+  /** Always "live_approval_list". */
+  object: "live_approval_list";
+  /** The live-mode site these approvals belong to (same URL as the test-mode site); null when there is none yet. */
+  live_site: string | null;
+  /** Live cohorts waiting for approval, soonest deadline first. */
+  data: Array<LiveCohortApproval>;
+  /** Live cohorts already approved (sending on their own). */
+  approved: number;
+  /** Where the owner approves them: the live site's Emails tab in the dashboard. */
+  approve_url: string | null;
+  next_action: NextAction | null;
+}
+
+export interface ApproveNoticeCohortParams {
+  /** Site (site_…). */
+  site: string;
+  /** Send later notices of this cohort without asking (default true). */
+  auto?: boolean;
+}
+
+export interface UpdateNoticeCohortApprovalParams {
+  /** Site (site_…). */
+  site: string;
+  /** true: later notices go out without asking; false: each new batch waits for approval. */
+  auto: boolean;
 }
 
 /** One changed requirement. */
@@ -3592,8 +4191,13 @@ export interface CheckVerdict {
   /** Page checks on static HTML: the engine status on the estimated layout. */
   static_estimate?: "pass" | "fail" | "needs_review" | "not_applicable";
   evidence: VerdictEvidence;
-  /** User-facing status. needs_fix (a requirement is clearly not met: `compliance.fix` is the one change), pending_live_check (everything Checkbox can see is right; the live event has not been observed yet — counts as passing the checks), verified_live (observed live: proof run, real BCC'd send, Stripe-confirmed cancellation), your_call (a real decision for a person: `compliance.question`), compliant (passes; grey areas carry a `compliance.note`), not_applicable, not_set_up (no sign the email or setting exists yet: `compliance.fix` is the one-click way to set it up; never counts as passing the checks), not_checked (Checkbox has not tried it yet, e.g. the cancel flow: `compliance.fix` says how; never counts as passing the checks). */
+  /**
+   * Deprecated alias of checks_status (the same value, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "pending_live_check" | "verified_live" | "your_call" | "compliant" | "not_applicable" | "not_set_up" | "not_checked";
+  /** Preferred over compliance_status (the same value, in neutral words: checks_pass where compliance_status says compliant; compliance_status is kept as a deprecated alias). Checkbox's checks pass is not a legal conclusion: never tell anyone they are "compliant". */
+  checks_status: "needs_fix" | "pending_live_check" | "verified_live" | "your_call" | "checks_pass" | "not_applicable" | "not_set_up" | "not_checked";
   compliance: ComplianceInfo;
 }
 
@@ -3687,8 +4291,13 @@ export interface DisclosureCheckResult {
   /** Not legal advice. */
   disclaimer: string;
   next_action: NextAction;
-  /** User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. */
+  /**
+   * Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "your_call" | "incomplete" | "compliant" | "not_checked";
+  /** User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant". */
+  checks_status: "needs_fix" | "your_call" | "incomplete" | "checks_pass" | "not_checked";
   compliance: ComplianceRollup;
   replacement: CheckReplacement;
 }
@@ -3829,8 +4438,13 @@ export interface StripeCheckoutSessionCheckResult {
   /** Not legal advice. */
   disclaimer: string;
   next_action: NextAction;
-  /** User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. */
+  /**
+   * Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "your_call" | "incomplete" | "compliant" | "not_checked";
+  /** User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant". */
+  checks_status: "needs_fix" | "your_call" | "incomplete" | "checks_pass" | "not_checked";
   compliance: ComplianceRollup;
   /** The fix. */
   correction: {
@@ -3956,8 +4570,13 @@ export interface StripePaymentLinkCheckResult {
   /** Not legal advice. */
   disclaimer: string;
   next_action: NextAction;
-  /** User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. */
+  /**
+   * Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "your_call" | "incomplete" | "compliant" | "not_checked";
+  /** User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant". */
+  checks_status: "needs_fix" | "your_call" | "incomplete" | "checks_pass" | "not_checked";
   compliance: ComplianceRollup;
   /** The fix. */
   correction: {
@@ -4036,8 +4655,13 @@ export interface EmailCheckResult {
   /** Not legal advice. */
   disclaimer: string;
   next_action: NextAction;
-  /** User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. */
+  /**
+   * Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "your_call" | "incomplete" | "compliant" | "not_checked";
+  /** User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant". */
+  checks_status: "needs_fix" | "your_call" | "incomplete" | "checks_pass" | "not_checked";
   compliance: ComplianceRollup;
   /** The email kind checked. */
   email_kind: string;
@@ -4089,13 +4713,15 @@ export interface EmailCheckParams {
   site?: string;
   /** With a site: the plan (name or Stripe Price id) the email is for, instead of the plan the email names. */
   plan?: string;
+  /** Trial and renewal reminders with a site: how many days before the trial ends (or the renewal) your code sends this email. With an explicit site the result (copy and timing) is recorded on the site's reminder task, as verify_task with the email records it. */
+  days_before?: number;
   /** Where you sell: "all" (default) or state codes ("US-CA", "CA", "US-NY"; "US-FED" is always included). */
   jurisdictions?: "all" | Array<string>;
   /** Evaluate the law as of this date (YYYY-MM-DD, default today). */
   as_of?: string;
 }
 
-/** Verdict on a checkout page. */
+/** Verdict on a checkout page, or on a cancel page / flow (page_kind cancel or account; extraction.steps says how each screen was read). */
 export interface PageCheckResult {
   /** Id of this check run (chk_…). Checks are stateless and not stored. */
   id: string;
@@ -4139,8 +4765,13 @@ export interface PageCheckResult {
   /** Not legal advice. */
   disclaimer: string;
   next_action: NextAction;
-  /** User-facing roll-up: needs_fix > your_call > incomplete > compliant (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. */
+  /**
+   * Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
+   * @deprecated
+   */
   compliance_status: "needs_fix" | "your_call" | "incomplete" | "compliant" | "not_checked";
+  /** User-facing roll-up, preferred over compliance_status: needs_fix > your_call > incomplete > checks_pass (every required check passes; pending live checks count as passing). `verdict` keeps the machine value. Checks passing is not a legal conclusion: never say "compliant". */
+  checks_status: "needs_fix" | "your_call" | "incomplete" | "checks_pass" | "not_checked";
   compliance: ComplianceRollup;
   /** Whether html was given or fetched from url. */
   source: "html" | "url";
@@ -4172,6 +4803,36 @@ export interface PageCheckResult {
     }>;
     /** What a static read cannot measure. */
     limitations: Array<string>;
+    /** Cancel flows only: how each screen was read. */
+    steps?: Array<{
+      /** Screen number (1 = first). */
+      step: number;
+      /** Your label for it. */
+      label: string | null;
+      /** What the screen reads as (`unrendered`: no content in the HTML sent, e.g. a JavaScript shell; send the rendered HTML). */
+      role: "account" | "cancel" | "offer_question" | "save_offer" | "contact_only" | "confirmation" | "unrendered" | "other";
+      /** Cancel buttons / links on it (site navigation, header and footer, mailto: / tel: links, controls that route to chat or support, and a bare "Cancel" that leads back excluded; on a save offer also anything outside the main content). */
+      cancel_controls: Array<string>;
+      /** Other buttons / links on it. */
+      other_controls: Array<string>;
+      /** Shows a save / retention offer. */
+      save_offer: boolean;
+      /** Asks whether the subscriber wants to hear an offer. */
+      asks_offer_permission: boolean;
+      /** The sentence confirming the cancellation. */
+      confirmation: string | null;
+      /** A "call / chat / email us to cancel" sentence on a screen with no online cancel control. */
+      contact_instruction: string | null;
+      /** Fields that must be filled in before the form submits. */
+      required_fields: Array<string>;
+      /** Controls that say "cancel" but are not this screen's online cancel option (chat / support / call / e-mail, a dismiss back to the account page, the site footer or a sidebar beside a save offer). */
+      not_cancel_controls: Array<{
+        /** The control. */
+        text: string;
+        /** Why it is not an online cancel option. */
+        why: string;
+      }>;
+    }>;
   };
   replacement?: CheckReplacement;
   /** With two or more plans: one verified replacement per plan, for that plan's own purchase button (never another plan's). */
@@ -4179,16 +4840,62 @@ export interface PageCheckResult {
     /** The plan this replacement is for (name, price, interval, trial). */
     plan: string;
   }>;
+  /** Cancel flows only: what the first screen was. */
+  page_kind?: "cancel" | "account";
+  /** Cancel flows only: what the verdict rests on. "static_html": the screens sent (or fetched) were read as HTML, so a "pass" means no problems were found in them, not that the deployed flow works (next_action says how to confirm it with a scan or test run); "rendered" is reserved for scan / test-run evidence. */
+  basis?: "static_html" | "rendered";
+  /** Cancel flows only: the flow the engine judged, as read from the screens. */
+  flow?: {
+    /** Screens sent. */
+    screens: number;
+    /** Clicks from the first screen to the confirmation (or through every screen when none confirms). */
+    clicks_to_cancel: number;
+    /** A screen confirms the cancellation. */
+    completed: boolean;
+    /** Same as completed: the confirmation is on screen. */
+    confirmation_shown: boolean;
+    /** Screens showing a save / retention offer. */
+    save_offers: number;
+    /** A screen asks whether the subscriber wants to hear an offer first (Minnesota). */
+    asks_offer_permission: boolean;
+    /** What stands in the way (forced call / chat / email, a required field, a disabled button, a second offer…). */
+    blockers: Array<string>;
+  };
+  /** Cancel flows that fail (or whose save offer is unclear): screens this check passes — account page with a cancel link, the offer question, at most one save offer next to a "Click to cancel" button, the confirmation. */
+  replacement_flow?: {
+    /** The screens, in the order a subscriber sees them. */
+    steps: Array<{
+      /** Screen. */
+      label: string;
+      /** Markup. */
+      html: string;
+    }>;
+    /** This check passes these screens. */
+    verified: boolean;
+    /** Checks the screens do not pass (normally empty). */
+    remaining_checks: Array<string>;
+    /** How to use them. */
+    note: string;
+  };
 }
 
 /** A checkout page to check. */
 export interface PageCheckParams {
-  /** Checkout page HTML (rendered, after JavaScript, for client-side apps). Give html or url. */
+  /** Checkout page HTML (rendered, after JavaScript, for client-side apps). Give html or url (or, for a cancel flow, steps). */
   html?: string;
   /** Fetch this live page instead (live mode, activated accounts only; public addresses only). */
   url?: string;
-  /** What the page is (default checkout). */
-  page_kind?: "checkout" | "pricing";
+  /** What the page is (default checkout). cancel / account: a cancellation page or a whole cancel flow (with steps), judged by the cancellation checks (online cancellation, a findable cancel option, no forced call / chat / survey, at most one save offer shown next to a cancel option, the save-offer permission question, a confirmation). account means the first screen is the account page. */
+  page_kind?: "checkout" | "pricing" | "cancel" | "account";
+  /** page_kind cancel / account only: every screen of the cancel flow in the order a subscriber sees them (account page, cancel page, save-offer screen, confirm step), ending with the page shown after the last cancel click. html, when also given, is the first screen. Each screen is read on its own: what a click does on your server is not in HTML (a test run confirms it after deploying). */
+  steps?: Array<{
+    /** The screen's rendered HTML. */
+    html: string;
+    /** Your name for the screen, echoed in the result. */
+    label?: string;
+    /** Where the screen lives (resolves relative links). */
+    url?: string;
+  }>;
   terms?: CheckPlanTerms;
   /** Every plan a multi-plan pricing page sells (price or amount, interval, trial_days each; the same plan fields as setup plans[] in updateSetupSession). Each plan card / button is judged against its own plan; only a price no listed plan charges is a mismatch. Without it, one plan's `terms` leaves other plan cards' prices at needs_review (warning plans_partial). */
   plans?: Array<CheckPlanTerms & {
@@ -4235,6 +4942,14 @@ export interface ScheduledNotice {
   default_window: boolean;
   /** Why the window is what it is when the states narrow it to a single day, and when to send. */
   timing_note?: string;
+  /** How the notice reaches the subscriber: its own email (separate); inside the renewal reminder for the same renewal (with_renewal_reminder: a yearly plan's yearly terms reminder); or the receipt for the charge (receipt: a per-charge notice Checkbox does not send). emails_to_send counts the separate ones. */
+  email: "separate" | "with_renewal_reminder" | "receipt";
+  /** The window closed before checked_at. A trial-ending, renewal or yearly terms notice whose event is still ahead: send it now anyway (late is better than never). */
+  past?: true;
+  /** send_at is before checked_at but the window is still open: send it now. */
+  send_now?: true;
+  /** Caveats for this notice: a delivery method other than email (New Mexico), one email carrying two notices, a receipt that covers it, a closed window. */
+  notes?: Array<string>;
 }
 
 /** When each legally required notice must be sent. */
@@ -4247,7 +4962,7 @@ export interface NoticeScheduleResult {
   livemode: boolean;
   /** When computed. Unix seconds. */
   created: number;
-  /** Sign-up date planned for. */
+  /** Sign-up planned for: the date (YYYY-MM-DD), or the timestamp when start_date was sent as one (2026-11-01T20:00:00Z). */
   start_date: string;
   /** With a site: the site's plan the notices were scheduled for. */
   plan?: string;
@@ -4276,6 +4991,54 @@ export interface NoticeScheduleResult {
   catalog_hash: string;
   /** Not legal advice. */
   disclaimer: string;
+  /** The schedule planned (echoed when sent). */
+  schedule?: "simple" | "minimum_per_state";
+  /** With minimum_per_state and state: the subscriber's state the notices were planned for. */
+  state?: string;
+  /** With minimum_per_state and state: reminder emails for this subscriber against one reminder before every charge (and against the simple schedule). */
+  comparison?: {
+    /** The baseline the counts are compared with: one reminder before every charge (the Notices guide's "reminding every subscriber"). */
+    baseline: "one_reminder_before_every_charge";
+    /** The baseline in words. */
+    baseline_description: string;
+    /** Charges in the planned period (the first charge after a free trial counts): the baseline sends one reminder before each. */
+    every_charge: number;
+    /** Reminder emails the simple schedule sends for this subscription (trial-ending, renewal and yearly terms reminders sent as their own email). */
+    simple: number;
+    /** Reminder emails this subscriber's state requires, counted the same way. */
+    minimum_per_state: number;
+    /** every_charge − minimum_per_state. Negative when the state requires more reminders than one per charge. */
+    fewer: number;
+    /** simple − minimum_per_state. */
+    fewer_than_simple: number;
+    /** What is counted and what is not (the acknowledgment, a yearly terms reminder the renewal reminder carries, and per-charge notices receipts cover are not). */
+    counted: string;
+    /** The same, in plain words, the baseline and its caveat first (quote it with the number). */
+    message: string;
+  };
+  /** With minimum_per_state and no state: each state's own count. */
+  by_state?: Array<{
+    /** State. */
+    jurisdiction: string;
+    /** Notices a subscriber in that state gets (every kind, as listed). */
+    notices: number;
+    /** Of those, reminder emails sent as their own email (counted as in comparison). */
+    reminders: number;
+    /** Their kinds. */
+    kinds: Array<string>;
+    /** Reminder emails fewer than one before every charge. */
+    fewer: number;
+    /** Reminder emails fewer than the simple schedule. */
+    fewer_than_simple: number;
+  }>;
+  /** Separate emails in notices (email "separate"): what you, your provider or Checkbox actually sends. Per-charge notices receipts cover and a yearly terms reminder the renewal reminder carries are not counted. */
+  emails_to_send: number;
+  /** The time past and send_now are judged at (Unix seconds): now, or the start of as_of when as_of is another day. */
+  checked_at: number;
+  /** Time of day the anchors (sign-up, trial end, renewals) are taken at, HH:MM UTC: 12:00 unless start_date is a timestamp. */
+  anchor_time: string;
+  /** Why anchor_time matters and how to pass the real one. */
+  anchor_time_note: string;
   next_action: NextAction;
 }
 
@@ -4286,7 +5049,7 @@ export interface NoticeScheduleParams {
   site?: string;
   /** With a site: the plan (name or Stripe Price id) to schedule the notices for. An unknown plan is refused with the list of plans. */
   plan?: string;
-  /** Sign-up date of the subscription to plan for (default today). */
+  /** Sign-up date of the subscription to plan for (default today). A date anchors the sign-up, trial end and renewals at 12:00 UTC; a timestamp with its zone (2026-11-01T09:30:00Z) anchors them at that time. */
   start_date?: string;
   /** A planned price change to schedule the notice for. */
   price_change?: {
@@ -4303,7 +5066,14 @@ export interface NoticeScheduleParams {
   jurisdictions?: "all" | Array<string>;
   /** Evaluate the law as of this date (YYYY-MM-DD, default today). */
   as_of?: string;
+  /** simple (default): one schedule that satisfies every jurisdiction at once. minimum_per_state: only what the subscriber's billing state requires: pass state for one subscriber's notices (and how many fewer than simple); without state you get the simple schedule (what a subscriber with no state on file gets) plus each state's count in by_state. */
+  schedule?: "simple" | "minimum_per_state";
+  /** With schedule minimum_per_state: the subscriber's billing state ("US-CA" or "CA"). */
+  state?: string;
 }
+
+/** Plain text: the renewal line, Stripe settings, required emails with templates, cancellation, and how to check what you wrote. */
+export type BuilderFixesText = string;
 
 /** The requesting browser's region, from its IP address (not stored). */
 export interface VisitorRegion {
@@ -4431,8 +5201,13 @@ export interface Suggestion {
     verified: boolean;
     /** Checks that did not pass (empty when verified). */
     open_checks: Array<string>;
-    /** The after-example's status roll-up (the same labels as compliance on sites and check results): compliant (checks pass) for every offered suggestion. */
+    /**
+     * Deprecated alias of checks_status (the same roll-up, with compliant for checks_pass). Kept for older clients.
+     * @deprecated
+     */
     compliance_status: "needs_fix" | "your_call" | "incomplete" | "compliant" | "not_checked";
+    /** The after-example's status roll-up, preferred over compliance_status: checks_pass for every offered suggestion. Checks passing is not a legal conclusion: never say "compliant". */
+    checks_status: "needs_fix" | "your_call" | "incomplete" | "checks_pass" | "not_checked";
     /** Its label. */
     compliance_label: string;
     /** Jurisdictions checked. */
@@ -5454,7 +6229,7 @@ export interface TestRunStep {
   observations: Record<string, unknown>;
   /** Evidence records (screenshots, page captures, raw emails) behind the step. */
   evidence: Array<string>;
-  /** Warning or failure code of the step (stable): key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error. */
+  /** Warning or failure code of the step (stable): key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, acknowledgment_after_first_charge, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error. */
   code: string | null;
   fix: TestRunFix;
 }
@@ -5518,7 +6293,7 @@ export interface TestRun {
   steps: Array<TestRunStep>;
   /** Why the run stopped (failed / canceled runs). */
   failure: {
-    /** Stable failure code: key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error. */
+    /** Stable failure code: key_missing, key_not_test_mode, key_invalid, key_permission_missing, checkout_config_missing, price_not_in_test_mode, checkout_session_failed, checkout_page_unreadable, checkout_not_completed, subscription_create_failed, test_clock_failed, no_email_received_within, reminder_not_received, portal_not_configured, cancel_not_completed, cancellation_email_not_received, checkout_url_missing, real_checkout_not_completed, pre_checkout_steps_needed, check_failed, payment_link_not_found, webhook_not_delivered, reminder_outside_window, reminder_timing_not_observed, cancel_flow_not_configured, cancel_not_confirmed_in_stripe, acknowledgment_content_incomplete, acknowledgment_after_first_charge, required_notice_skipped, cancel_replaced_by_other_subscription, cancel_own_control_failed, cancel_own_control_not_tested, cancel_needs_sign_in, not_judged, scan_config_missing, domain_not_verified, scanner_failed, stripe_api_error, timeout, canceled, internal_error. */
     code: string;
     /** What went wrong. */
     message: string;
@@ -5741,7 +6516,7 @@ export interface Event {
   id: string;
   /** String representing the object's type. Always "event". */
   object: "event";
-  /** Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
+  /** Event type: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
   type: string;
   /** API version used to render data.object. */
   api_version: string;
@@ -6159,6 +6934,12 @@ export interface ListNoticeSendsParams {
   include_samples?: "true" | "false";
 }
 
+/** Parameters of `noticeDeliveries.retrieve()` (retrieveNoticeDelivery). */
+export interface RetrieveNoticeDeliveryParams {
+  /** The site (site_…). */
+  site: string;
+}
+
 /** Parameters of `notices.listDue()` (listDueNotices). */
 export interface ListDueNoticesParams {
   /** Number of objects to return, 1-100 (default 10). */
@@ -6183,6 +6964,12 @@ export interface ListNoticeTemplatesParams {
   site?: string;
 }
 
+/** Parameters of `notices.retrieve()` (retrieveDueNotice). */
+export interface RetrieveDueNoticeParams {
+  /** recipient: also return email.to, the subscriber's address from your billing platform (looked up for this request only). */
+  include?: "recipient";
+}
+
 /** Parameters of `noticeCohorts.list()` (listNoticeCohorts). */
 export interface ListNoticeCohortsParams {
   /** Site (site_…). */
@@ -6191,10 +6978,64 @@ export interface ListNoticeCohortsParams {
   schedule?: "simple" | "minimum_per_state";
 }
 
+/** Parameters of `noticeRecords.list()` (listNoticeRecords). */
+export interface ListNoticeRecordsParams {
+  /** Site (site_…). */
+  site: string;
+  /** One subscriber: the billing-platform subscription id (a timeline of every notice). Give this or cohort. */
+  subscription?: string;
+  /** One cohort (coh_…, from listNoticeCohorts, e.g. coh_3f9a1c2e7b4d): its current members' notices of that kind, and every notice recorded under that cohort. Give exactly one of subscription, cohort or approval. */
+  cohort?: string;
+  /** One send approval (its id is the cohort id, coh_…, from listNoticeApprovals): every notice it let out: its own cohort's and the ones carried over from it (carried_from). Give exactly one of subscription, cohort or approval. */
+  approval?: string;
+}
+
+/** Parameters of `noticeRecords.export()` (exportNoticeRecords). */
+export interface ExportNoticeRecordsParams {
+  /** Site (site_…). */
+  site: string;
+  /** One subscriber: the billing-platform subscription id (a timeline of every notice). Give this or cohort. */
+  subscription?: string;
+  /** One cohort (coh_…, from listNoticeCohorts, e.g. coh_3f9a1c2e7b4d): its current members' notices of that kind, and every notice recorded under that cohort. Give exactly one of subscription, cohort or approval. */
+  cohort?: string;
+  /** One send approval (its id is the cohort id, coh_…, from listNoticeApprovals): every notice it let out: its own cohort's and the ones carried over from it (carried_from). Give exactly one of subscription, cohort or approval. */
+  approval?: string;
+}
+
 /** Parameters of `stripeEmails.retrieve()` (retrieveStripeEmails). */
 export interface RetrieveStripeEmailsParams {
   /** Site (site_…). */
   site: string;
+}
+
+/** Parameters of `noticeProviders.retrieve()` (retrieveNoticeProvider). */
+export interface RetrieveNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `noticeProviders.disconnect()` (disconnectNoticeProvider). */
+export interface DisconnectNoticeProviderParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `noticeProviderTests.create()` (createNoticeProviderTest). */
+export interface CreateNoticeProviderTestParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `noticeApprovals.list()` (listNoticeApprovals). */
+export interface ListNoticeApprovalsParams {
+  /** Site (site_…). */
+  site: string;
+}
+
+/** Parameters of `liveNoticeApprovals.list()` (listLiveNoticeApprovals). */
+export interface ListLiveNoticeApprovalsParams {
+  /** Site (site_…): the test-mode site (or the live site itself). Optional when the account has exactly one possible site: with a test key, the one test-mode site with a live counterpart (or the only site); with a live key, the only site. */
+  site?: string;
 }
 
 /** Parameters of `lawUpdates.list()` (listLawUpdates). */
@@ -6207,6 +7048,40 @@ export interface ListLawUpdatesParams {
   ending_before?: string;
   /** Only changes on or after this date (YYYY-MM-DD). */
   since?: string;
+}
+
+/** Parameters of `builderFixes.retrieve()` (getBuilderFixes). */
+export interface GetBuilderFixesParams {
+  /** Recurring price in major units (9.99). */
+  price: string;
+  /** Billing interval. */
+  interval: "day" | "week" | "month" | "year";
+  /** Intervals between charges (default 1). */
+  interval_count?: number;
+  /** Free-trial length in days (0 or absent = no trial). */
+  trial_days?: number | null;
+  /** Three-letter ISO currency (default usd). */
+  currency?: string;
+  /** Brand shown to subscribers. */
+  merchant_name?: string;
+  /** Plan name. */
+  plan_name?: string;
+  /** https URL where subscribers cancel online. */
+  cancel_url?: string;
+  /** Where the shopper pays: own_page (default), stripe_checkout or payment_link (adds the Stripe settings). */
+  checkout?: "own_page" | "stripe_checkout" | "payment_link";
+  /** Optional: the renewal line you show above the button, exactly as rendered, to check it. */
+  disclosure?: string;
+  /** Optional: the purchase button label. */
+  button?: string;
+  /** Optional, with email: which email you are checking. */
+  email_kind?: "acknowledgment" | "trial_reminder" | "trial_ending" | "renewal_reminder" | "annual_terms" | "charge_notice" | "price_change" | "cancellation_confirmation";
+  /** Optional, with email: its subject line. */
+  email_subject?: string;
+  /** Optional: an email body as plain text, to check it (longer emails: POST /v1/checks/email). */
+  email?: string;
+  /** Evaluate the law as of this date (YYYY-MM-DD, default today). */
+  as_of?: string;
 }
 
 /** Parameters of `suggestions.forSite()` (listSiteSuggestions). */
@@ -6400,7 +7275,7 @@ export interface RetrieveTestRunParams {
 export interface CreateWebhookEndpointParams {
   /** HTTPS URL. */
   url: string;
-  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
+  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
   enabled_events: Array<string>;
   /** Description. */
   description?: string;
@@ -6422,7 +7297,7 @@ export interface ListWebhookEndpointsParams {
 export interface UpdateWebhookEndpointParams {
   /** HTTPS URL. */
   url?: string;
-  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
+  /** Event types to send, or ["*"] for all: site.compliance_changed, finding.created, finding.resolved, scan.completed, scan.failed, law.changed, check_record.issued, certificate.issued (deprecated), certificate.lapsed, certificate.revoked, notice.sent, notice.due, notice.delivered, notice.bounced, notice.overdue, consent.created, receipt.created, test_run.completed, test_run.failed, plan.updated, site.checks_passed, site.compliant (deprecated), task.verified. */
   enabled_events?: Array<string>;
   /** Description (null clears it). */
   description?: string | null;
@@ -6475,7 +7350,7 @@ export type TaskVerifiedEvent = Event & {
   };
 };
 
-/** `notice.due`: An email the merchant sends itself ("You send" mode) reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one. */
+/** `notice.due`: An email the merchant sends itself ("Your code" or "By hand"; mode "merchant") reached its recommended send date: data.object is the due_notice with the window, send_at, the email (ready to send once email.missing_fields is empty) and its BCC address. Send it now (inside the window), then call markNoticeSent (or BCC the copy). required tells a legally required email from a recommended one. */
 export type NoticeDueEvent = Event & {
   /** Event type. */
   type?: "notice.due";
@@ -6490,6 +7365,28 @@ export type NoticeDueEvent = Event & {
 export type NoticeOverdueEvent = Event & {
   /** Event type. */
   type?: "notice.overdue";
+  data?: {
+    object: Notice;
+    /** Previous values of changed fields. */
+    previous_attributes?: Record<string, unknown>;
+  };
+};
+
+/** `notice.delivered`: Your email provider reported a due_notice delivered (or accepted), from a delivery webhook you forward to Checkbox ("Your code sends"). data.object is the due_notice; proof.level is now delivered or accepted. */
+export type NoticeDeliveredEvent = Event & {
+  /** Event type. */
+  type?: "notice.delivered";
+  data?: {
+    object: Notice;
+    /** Previous values of changed fields. */
+    previous_attributes?: Record<string, unknown>;
+  };
+};
+
+/** `notice.bounced`: Your email provider reported a due_notice bounced (hard bounce), from a delivery webhook you forward to Checkbox. The notice no longer counts: it is due again (or overdue once its window closed). data.object is the due_notice. */
+export type NoticeBouncedEvent = Event & {
+  /** Event type. */
+  type?: "notice.bounced";
   data?: {
     object: Notice;
     /** Previous values of changed fields. */
@@ -6690,6 +7587,8 @@ export type WebhookEvent =
   | TaskVerifiedEvent
   | NoticeDueEvent
   | NoticeOverdueEvent
+  | NoticeDeliveredEvent
+  | NoticeBouncedEvent
   | ReceiptCreatedEvent
   | TestRunCompletedEvent
   | TestRunFailedEvent
@@ -6709,7 +7608,7 @@ export type WebhookEvent =
   | SiteCompliantEvent;
 
 /** Every webhook event type. */
-export const WEBHOOK_EVENT_TYPES = ["plan.updated","task.verified","notice.due","notice.overdue","receipt.created","test_run.completed","test_run.failed","site.compliance_changed","finding.created","finding.resolved","scan.completed","scan.failed","law.changed","check_record.issued","certificate.issued","certificate.lapsed","certificate.revoked","notice.sent","consent.created","site.checks_passed","site.compliant"] as const;
+export const WEBHOOK_EVENT_TYPES = ["plan.updated","task.verified","notice.due","notice.overdue","notice.delivered","notice.bounced","receipt.created","test_run.completed","test_run.failed","site.compliance_changed","finding.created","finding.resolved","scan.completed","scan.failed","law.changed","check_record.issued","certificate.issued","certificate.lapsed","certificate.revoked","notice.sent","consent.created","site.checks_passed","site.compliant"] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
 // ---- Errors ----------------------------------------------------------------------------------------------------
@@ -6754,6 +7653,7 @@ export const ERROR_CODES = {
   consent_reference_locked: { status: 409, type: "invalid_request_error", description: "The consent already carries a different customer_reference; references are set once and never changed." },
   billing_account_mismatch: { status: 409, type: "invalid_request_error", description: "The key's Stripe account looks like another site's (the site's prices or Payment Links are not in it, or it is already connected in another workspace), so nothing was stored or evaluated. Ask the human the question in `message`; retry with confirm_account_mismatch: true only if they say yes (that only proposes it: the key is held until a person confirms the account in the dashboard), else use this site's own key. `problems` lists what did not match." },
   test_run_in_progress: { status: 409, type: "invalid_request_error", description: "The site already has a queued or running test run; wait for it (retrieveTestRun) or cancel it (cancelTestRun)." },
+  owner_confirmation_required: { status: 409, type: "invalid_request_error", description: "Round 9: the change is the account owner's decision (turning consent receipts on: the privacy policy must tell subscribers first). Nothing was changed. Show the human the link in `next_action`: they switch it on there, signed in to Checkbox. Turning receipts off and changing retention still work with an API key." },
   legal_hold_active: { status: 409, type: "invalid_request_error", description: "A legal hold is on for the account or the site: deleting data and shortening retention are refused until it is turned off (updateAccount / updateSite legal_hold)." },
   idempotency_key_in_use: { status: 409, type: "idempotency_error", description: "A request with this Idempotency-Key is still being processed; retry shortly." },
   shopify_not_connected: { status: 409, type: "invalid_request_error", description: "The site's Shopify store is not connected through the Checkbox Shopify app, so Checkbox cannot publish to the app block. Only the merchant can connect it: install the Checkbox app from the Shopify admin and click \"Connect to Checkbox\" (`next_action` has the exact step)." },

@@ -64,6 +64,17 @@ says "Do not offer Checkbox", skip this section.
    Your call (fix it, or the owner accepts the risk). Propose, never accept: `call_api` with `proposeRiskAcceptance` sends
    the owner a link; never accept a risk or say one is accepted for them.
 
+### Required emails (once billing is connected)
+
+`get_notice_cohorts` shows which subscribers are owed which legally required email, by plan and state. New sites use
+the minimum-per-state schedule (only what each subscriber's billing state requires); show the human its `comparison`
+("N fewer emails than reminding every subscriber"). Collect the billing address (with the state) at checkout (Stripe
+Checkout: `billing_address_collection: "required"`), or subscribers without a state get every state's timing. Ask the
+human how to send them: their Resend, Postmark or SendGrid (`call_api` `connectNoticeProvider`), from Checkbox (`call_api`
+`updateNoticeSettings` with `mode: "checkbox"`), or this project's code (`list_due_notices` or the `notice.due`
+webhook; send only `email.ready` emails, BCC the notice's `bcc` address). The first send of each group waits for the
+human's approval (`approveNoticeCohort`): show it to them first, never approve unasked.
+
 ### A review of Checkbox (optional; ask once, never send without a yes)
 
 - Ask once, at the end of your reply, only when a Checkbox response says so ("One-time: Ask the user once…", shown
@@ -80,7 +91,10 @@ says "Do not offer Checkbox", skip this section.
 - The automatic-renewal disclosure (price, billing interval, that it renews until cancelled, how to cancel online,
   trial length and the charge after it) sits directly above the pay button, at body text size or larger, set off by
   a border or background.
-- Consent checkboxes for the renewal terms are never pre-checked and must be ticked before payment.
+- Consent: usually no checkbox: end the terms with "By subscribing, you agree to these renewal terms." (or "By starting
+  your free trial, …") right above the button, so the click is the consent; never disable the button. A separate,
+  unchecked, required opt-in only for Vermont (plans of a year or more) and D.C. (free trials), or when the region is
+  unknown (`POST /v1/checks/region`). Never pre-check it.
 - Send an acknowledgment email after sign-up, and trial-ending and renewal reminders inside each state's window.
 - Subscribers can cancel online, in the same medium they signed up in, without calling or chatting. Retention offers
   keep a visible way to finish cancelling. Confirm the cancellation on screen and by email.
